@@ -4,7 +4,7 @@
 
 | App | Automated | Real pen | Checks | Tag |
 | --- | --- | --- | --- | --- |
-| [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Step 1 passed, stage in progress | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Report](STEP-01.md) | Pending |
+| [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Steps 1–2 passed, stage in progress | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Report](STEP-01.md) | Pending |
 
 Run `dotnet run --project src/Pen.App.Stage1`. Append `-- --selftest` for the live window checks.
 
@@ -32,3 +32,11 @@ Only Avalonia Pointer on Windows x64 is available. This build displays samples w
 Also consulted the [pinned WinPenKit sources](https://github.com/TheSevenPens/WinPenKit/tree/e5a7f61b78d64d6a77249b27bd76975af4d6cb4c) for Scribble.Avalonia startup and gesture handling, AvaloniaPointerSession, PenPoint, PenButtonTracker, HOW_TO_USE excerpts, Diagnostics and PenTilt.
 
 Skipped browser-specific Layers 0, 3 and 6 per the Windows track. Deferred surface, drawing, recordings, performance, later specs and the rest of testing until those steps. No guide reference implementations or earlier builds consulted.
+ 
+### Step 2
+
+[Report](STEP-02.md) · [Speed](SPEED.md)
+
+[ build-a-pen-windows-app/1-surface-and-display.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/1-surface-and-display.md) · [ build-a-pen-windows-app/3-frames-and-speed.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/3-frames-and-speed.md) · [ build-a-pen-web-app/1-surface.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/1-surface.md) · [ build-a-pen-web-app/2-layers.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/2-layers.md) · [ build-a-pen-web-app/performance.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/performance.md) · [ build-a-pen-web-app/painter/1-view.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/1-view.md) · [ build-a-pen-web-app/reference/src/selftest.js ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference/src/selftest.js) · [ build-a-pen-web-app/5-brush-engine.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/5-brush-engine.md)
+
+Read the Windows pages, then surface, compositing, performance and view excerpts, S/C test cases and brush sections. Used the test file for expected values.

@@ -12,7 +12,7 @@ namespace Pen.App.Stage1;
 
 public sealed partial class TesterWindow : Window
 {
-    private readonly Border canvas = new() { Background = Brushes.White, Cursor = new(StandardCursorType.Cross) };
+    private readonly TileCanvas canvas = new() { Cursor = new(StandardCursorType.Cross) };
     private readonly TextBlock status = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox api = new() { ItemsSource = new[] { "Avalonia Pointer" }, SelectedIndex = 0 };
     private readonly Telemetry data = new();
@@ -81,14 +81,24 @@ public sealed partial class TesterWindow : Window
             Win32Properties.AddWndProcHookCallback(this, TabletGestures.Hook);
             error = session.Start(TryGetPlatformHandle()?.Handle ?? 0);
             running = true;
-            RequestAnimationFrame(Frame);
+            ClampWindow();
+            Wake();
         };
         Activated += (_, _) => session.OnActivated();
-        ScalingChanged += (_, _) => session.RefreshMapping();
+        ScalingChanged += (_, _) =>
+        {
+            session.RefreshMapping();
+            ClampWindow();
+            canvas.Resize();
+        };
+        AddHandler(PointerMovedEvent, (_, _) => Wake(), handledEventsToo: true);
+        AddHandler(PointerPressedEvent, (_, _) => Wake(), handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, (_, _) => Wake(), handledEventsToo: true);
         Closed += (_, _) =>
         {
             running = false;
             session.Dispose();
+            canvas.Dispose();
             Win32Properties.RemoveWndProcHookCallback(this, TabletGestures.Hook);
         };
     }
@@ -115,8 +125,33 @@ public sealed partial class TesterWindow : Window
         fields["Desktop px"].Text = $"{origin.X + position.X:F2}, {origin.Y + position.Y:F2}";
     }
 
+    private void ClampWindow()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen || WindowState != WindowState.Normal) return;
+        var area = screen.WorkingArea;
+        var frame = FrameSize ?? ClientSize;
+        var trim = frame - ClientSize;
+        Width = Math.Min(Width, area.Width / RenderScaling - trim.Width);
+        Height = Math.Min(Height, area.Height / RenderScaling - trim.Height);
+        int w = (int)Math.Ceiling((Width + trim.Width) * RenderScaling);
+        int h = (int)Math.Ceiling((Height + trim.Height) * RenderScaling);
+        Position = new(Math.Clamp(Position.X, area.X, Math.Max(area.X, area.Right - w)),
+            Math.Clamp(Position.Y, area.Y, Math.Max(area.Y, area.Bottom - h)));
+    }
+
+    private bool scheduled;
+    private int callbacks;
+    private void Wake()
+    {
+        if (!running || scheduled) return;
+        scheduled = true;
+        RequestAnimationFrame(Frame);
+    }
+
     private void Frame(TimeSpan elapsed)
     {
+        scheduled = false;
+        callbacks++;
         if (!running) return;
         long now = Environment.TickCount64;
         if (session.HasNewData)
@@ -138,15 +173,16 @@ public sealed partial class TesterWindow : Window
             fields["Samples/s"].Text = rate > 0 ? rate.ToString() : "No new samples";
         }
         status.Text = error ?? data.Status(now);
-        RequestAnimationFrame(Frame);
+        if (data.Rate(now) > 0) Wake();
     }
 
     private void Accept(PenPoint p, long now)
     {
         var w = this.PointToScreen(default);
         var c = canvas.TranslatePoint(default, this)!.Value;
-        var sample = stream.Convert(p, session.MaxPressure,
-            p.DesktopX - w.X - c.X * RenderScaling, p.DesktopY - w.Y - c.Y * RenderScaling);
+        var view = new Viewport(canvas.Bounds.Width, canvas.Bounds.Height, RenderScaling);
+        var local = view.Local(p.DesktopX, p.DesktopY, w.X, w.Y, c.X, c.Y);
+        var sample = stream.Convert(p, session.MaxPressure, local.X, local.Y);
         data.Accept(sample, now);
     }
 

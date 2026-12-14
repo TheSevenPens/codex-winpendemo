@@ -50,6 +50,7 @@ public sealed partial class TesterWindow
             api.ItemCount == 1 && api.SelectedIndex == 0, error ?? $"{session.Api}, max {session.MaxPressure}");
         test.Check("L0.layout", canvas.Bounds.Width > 0 && chart.Bounds.Height > 0 &&
             fields.Values.All(v => v.Bounds.Width > 0), $"{canvas.Bounds.Size}, {fields.Count} fields");
+        await SurfaceChecks(test, handle);
         // Exercise the presentation with a known packet, independently of hardware.
         var origin = canvas.PointToScreen(default);
         var packet = new PenPoint
