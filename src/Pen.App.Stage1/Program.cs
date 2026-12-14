@@ -14,7 +14,7 @@ public sealed class TesterApp : Application
                 Win32CompositionMode.DirectComposition,Win32CompositionMode.RedirectionSurface]
         }).UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
 
-    public override void Initialize() => Styles.Add(new FluentTheme());
+    public override void Initialize() => Styles.Add(new FluentTheme { DensityStyle = DensityStyle.Compact });
 
     public override void OnFrameworkInitializationCompleted()
     {

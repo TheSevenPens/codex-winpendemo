@@ -29,66 +29,20 @@ public sealed partial class TesterWindow : Window
 
     public TesterWindow()
     {
-        Title = "Pen tester";
+        Title = "Pen tester · Stage 1";
         Width = 960;
         Height = 680;
         MinWidth = 800;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         session = new AvaloniaPointerSession(this);
-        chart = new(data) { Height = 92 };
-        var header = new Grid { ColumnDefinitions = new("Auto,Auto,Auto,Auto,Auto,*"), Margin = new(20, 12) };
-        header.Children.Add(new TextBlock { Text = Title, FontSize = 21, FontWeight = FontWeight.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center });
-        var label = new TextBlock { Text = "Input API", Margin = new(30, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-        Grid.SetColumn(label, 1);
-        Grid.SetColumn(api, 2);
-        Grid.SetColumn(brush,3);
-        brush.Margin = new(10,0);
-        var clear = new Button { Content = "Clear" };
-        Grid.SetColumn(clear,4);
-        header.Children.Add(brush);
-        header.Children.Add(clear);
-        Grid.SetColumn(status, 5);
-        clear.Click += (_,_) => ClearInk();
+        chart = new(data) { Height = 84 };
+        BuildLayout();
         brush.SelectionChanged += (_,_) =>
         {
             selected = new((BrushKind)brush.SelectedIndex);
             HideOutline();
         };
-        status.HorizontalAlignment = HorizontalAlignment.Right;
-        header.Children.Add(label);
-        header.Children.Add(api);
-        header.Children.Add(status);
-
-        var panel = new StackPanel { Margin = new(20, 18), Spacing = 10 };
-        panel.Children.Add(Heading("READOUTS"));
-        foreach (string key in new[] { "Pointer", "Desktop px", "Canvas px", "Pressure", "Raw / max",
-            "Tilt X, Y", "Azimuth, altitude", "Twist", "Buttons", "Cursor", "Eraser", "Proximity", "Samples/s" })
-        {
-            var row = new Grid { ColumnDefinitions = new("Auto,*") };
-            row.Children.Add(new TextBlock { Text = key, Opacity = 0.75 });
-            var value = new TextBlock { Text = "—", TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap };
-            Grid.SetColumn(value, 1);
-            row.Children.Add(value);
-            fields.Add(key, value);
-            panel.Children.Add(row);
-        }
-        fields["Proximity"].Text = "Unavailable";
-        panel.Children.Add(Heading("PRESSURE  /  LAST 180 SAMPLES"));
-        panel.Children.Add(chart);
-        panel.Children.Add(new TextBlock { Text = "Tester only. No layers, undo, zoom, colors or saving. Eraser draws red. Touch is ignored.",
-            TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.75 });
-        var sidebar = new ScrollViewer { Content = panel };
-        var root = new Grid { RowDefinitions = new("Auto,*"), ColumnDefinitions = new("*,320") };
-        Grid.SetColumnSpan(header, 2);
-        Grid.SetRow(canvas, 1);
-        Grid.SetRow(sidebar, 1);
-        Grid.SetColumn(sidebar, 1);
-        root.Children.Add(header);
-        root.Children.Add(canvas);
-        root.Children.Add(sidebar);
-        Content = root;
 
         canvas.PointerMoved += OtherPointer;
         canvas.PointerPressed += OtherPointer;
@@ -125,11 +79,6 @@ public sealed partial class TesterWindow : Window
             Win32Properties.RemoveWndProcHookCallback(this, TabletGestures.Hook);
         };
     }
-
-    private static TextBlock Heading(string text) => new()
-    {
-        Text = text, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.Teal, Margin = new(0, 6)
-    };
 
     private void OtherPointer(object? sender, PointerEventArgs e)
     {

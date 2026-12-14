@@ -7,8 +7,9 @@ namespace Pen.App.Stage1;
 
 internal sealed class PressureChart(Telemetry data) : Control
 {
-    private static readonly IPen Line = new Avalonia.Media.Pen(Brushes.Teal, 2);
-    private static readonly IPen GridLine = new Avalonia.Media.Pen(Brushes.Gainsboro);
+    private static readonly IBrush Trace = Brush.Parse("#357DF5");
+    private static readonly IPen Line = new Avalonia.Media.Pen(Trace, 2);
+    private static readonly IPen GridLine = new Avalonia.Media.Pen(Brush.Parse("#508296AF"));
 
     public override void Render(DrawingContext context)
     {
@@ -24,7 +25,7 @@ internal sealed class PressureChart(Telemetry data) : Control
         {
             Point next = new(index++ * width / 179, 2 + height * (1 - p));
             if (last is Point start) context.DrawLine(Line, start, next);
-            else context.DrawEllipse(Brushes.Teal, null, next, 1, 1);
+            else context.DrawEllipse(Trace, null, next, 1, 1);
             last = next;
         }
     }

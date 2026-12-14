@@ -25,6 +25,7 @@ public sealed partial class TesterWindow
     {
         var test = new SelfTest { AppName = "Pen.App.Stage1" };
         var handle = TryGetPlatformHandle()?.Handle ?? 0;
+        Topmost=true;
         Activate();
         await Task.Delay(400);
         byte[] last = Capture();
@@ -50,6 +51,21 @@ public sealed partial class TesterWindow
             api.ItemCount == 1 && api.SelectedIndex == 0, error ?? $"{session.Api}, max {session.MaxPressure}");
         test.Check("L0.layout", canvas.Bounds.Width > 0 && chart.Bounds.Height > 0 &&
             fields.Values.All(v => v.Bounds.Width > 0), $"{canvas.Bounds.Size}, {fields.Count} fields");
+        var original = canvas.Bounds;
+        bool stable = true;
+        foreach (var toggle in toggles)
+        {
+            toggle();
+            UpdateLayout();
+            stable &= canvas.Bounds == original;
+            toggle();
+            UpdateLayout();
+        }
+        var end = panel.TranslatePoint(new Avalonia.Point(panel.Bounds.Width, panel.Bounds.Height), this);
+        test.Check("L0.compact", stable && Math.Abs(api.Bounds.Center.Y - brush.Bounds.Center.Y) < 1
+            && Math.Abs(api.Bounds.Center.Y - 20) < 1 && fields.Count == 13 && original.Width >= ClientSize.Width - 265
+            && original.Top <= 41 && end is { } corner && corner.Y <= ClientSize.Height,
+            $"canvas {original}, dock ends {end}");
         await SurfaceChecks(test, handle);
         // Exercise the presentation with a known packet, independently of hardware.
         var origin = canvas.PointToScreen(default);
@@ -70,6 +86,7 @@ public sealed partial class TesterWindow
             data.History.Last() == 0.5 && canvas.Bounds == bounds,
             $"constructed packet, canvas {fields["Canvas px"].Text}, pressure {fields["Pressure"].Text}, {fields["Buttons"].Text}");
         await ContactChecks(test,handle);
+        Topmost=false;
         if (speed) await SpeedChecks(test);
         if (inject && test.AllPassed && !await InjectAsync(test, handle))
         {
