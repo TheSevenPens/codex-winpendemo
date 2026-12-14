@@ -128,3 +128,11 @@ Revisited shell and curve requirements in the 2B spec. Used the two-level editor
 [ build-a-pen-web-app/checklist.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/checklist.md) · [ build-a-pen-web-app/performance.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/performance.md) · [ build-a-pen-web-app/reference-painter/check-faults.mjs ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference-painter/check-faults.mjs) · [ build-a-pen-windows-app/5-testing.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/5-testing.md)
 
 Rechecked the evaluation rows, PF8, painter fault descriptions and Windows-specific substitutions. See [2B acceptance](src/Pen.App.Stage2B/CHECKS.md).
+
+### Step 13
+
+[Report](STEP-13.md)
+
+[ build-a-pen-web-app/specs/brief-template.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/brief-template.md) · [ build-a-pen-windows-app/stages.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/stages.md)
+
+Checked the review headings, test file locations, measurement and platform wording against the pinned tree. Later stages, browser implementation pages and other agents’ work were outside this run.
