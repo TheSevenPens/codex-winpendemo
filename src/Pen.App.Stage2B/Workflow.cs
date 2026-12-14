@@ -36,8 +36,10 @@ internal sealed partial class PainterWindow
         var centre=board.View.Inverse(board.W/2,board.H/2);
         ToggleCanvas();UpdateLayout();
         var now=board.View.Inverse(board.W/2,board.H/2);
+        bool reclaimed=!status.IsVisible && Math.Abs(board.Bounds.Bottom-root.Bounds.Bottom)*RenderScaling<=1.001;
         test.Check("Tab",double.Hypot(now.X-centre.X,now.Y-centre.Y)<1,"preserve center");
         ToggleCanvas();UpdateLayout();
+        test.Check("Status.CanvasOnly",reclaimed && status.IsVisible && status.Bounds.Height>0,"footer hides and returns");
         ShowSettings();UpdateLayout();await Task.Delay(120);
         test.Check("T6.plot",Math.Abs(curve!.Bounds.Width-curve.Bounds.Height)*RenderScaling<=1 && curve.Bounds.Width>100,curve.Bounds.ToString());
         Promote("Opacity",false);Promote("Hardness",true);

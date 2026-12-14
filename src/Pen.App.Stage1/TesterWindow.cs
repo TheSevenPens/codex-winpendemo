@@ -24,7 +24,7 @@ public sealed partial class TesterWindow : Window
             _ => kind.ToString()
         }, fieldWidth: 138);
     private Brush selected = new();
-    private readonly TextBlock status = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly StatusBar status = new(inline: true);
     private readonly CompactSelector<string> api = new("Input API", ["Avalonia Pointer"], "Avalonia Pointer", fieldWidth: 154);
     private readonly Telemetry data = new();
     private readonly PenStream stream = new();

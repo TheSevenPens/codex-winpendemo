@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -26,6 +26,7 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Section title, semibold | 11.5 |
 | Section header | 28 |
 | Labeled selector | 27 |
+| Status bar | 34 |
 | Numeric row | 29 |
 | Numeric text field height | 24 |
 | Minimum numeric field width | 48 |
@@ -33,6 +34,16 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Painter sidebar inset | 10 |
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## StatusBar
+
+The gallery opens on Status bar. Try a 210 DIP width, change the simulated input device, tap the zoom controls and tap a shortened message to read it in full. The example actions update only the gallery.
+
+Use `new StatusBar(inline: true)` for the right-aligned readout in a header. For a footer, pass the existing action panel to `new StatusBar(actions)`. Put it in an auto-sized grid row so hiding the bar returns the space to the canvas. The host supplies the status text and handles the actions.
+
+- Update Text in place. The readout stays on one line and gives space to the action panel first. Keep the action panel small enough for the minimum supported window width.
+- Tapping a truncated readout opens the full message. Keep the expanded message current while it is open. Short messages and action taps should not open the flyout.
+- Check a very long layer name, a blank message, both themes, and the actual view controls. Message length must not move the canvas or shift the action buttons. Confirm that canvas-only mode hides the footer and restores it on exit.
 
 ## CompactSelector
 
@@ -47,7 +58,7 @@ size.Value = 20; // silent model refresh
 
 Use fieldWidth for a fixed toolbar field or labelWidth to align a stack of rows. The dropdown fills the available width by default. Long selections trim with an ellipsis and the tooltip gives the full label. Check dimensions within one physical pixel at fractional display scales.
 
-The gallery opens on Selectors. Change Brush or Linked and check that both match with a single event. Reset restores defaults silently. Try the long preset at 210 DIPs, switch themes and press Escape with the dropdown open. The Page and Width controls stay available when examples are disabled.
+Choose Selectors in the Page dropdown. Change Brush or Linked and check that both match with a single event. Reset restores defaults silently. Try the long preset at 210 DIPs, switch themes and press Escape with the dropdown open. The Page and Width controls stay available when examples are disabled.
 
 ## LayerRow and LayerList
 

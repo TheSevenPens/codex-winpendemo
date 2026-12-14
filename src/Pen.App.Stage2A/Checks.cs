@@ -31,6 +31,15 @@ internal sealed partial class PainterWindow
         }
         Topmost=true;
         var bounds=board.Bounds;
+        var message=status.Text;
+        var anglePosition=angle.TranslatePoint(default,root);
+        status.Text=new string('W',300);
+        UpdateLayout();
+        test.Check("Status.Layout",board.Bounds==bounds && anglePosition!=null && angle.TranslatePoint(default,root)==anglePosition
+            && Math.Abs(status.Bounds.Height-34)*RenderScaling<=1.001 && status.Bounds.Top>=bounds.Bottom-.5,
+            $"footer {status.Bounds}, angle {anglePosition}");
+        status.Text=message;
+        UpdateLayout();
         foreach(string theme in new[]{"Light","Dark","System"})
         {
             ApplyTheme(theme,false);

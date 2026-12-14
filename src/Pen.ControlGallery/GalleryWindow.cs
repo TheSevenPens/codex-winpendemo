@@ -32,14 +32,14 @@ public sealed class GalleryWindow : Window
         var dark = new CheckBox { Content = "Dark theme", IsChecked = ActualThemeVariant == ThemeVariant.Dark };
         dark.IsCheckedChanged += (_, _) => RequestedThemeVariant =
             dark.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
-        var page = new CompactSelector<string>("Page", ["Selectors", "Layers", "Brush controls"], "Selectors",
+        var page = new CompactSelector<string>("Page", ["Status bar", "Selectors", "Layers", "Brush controls"], "Status bar",
             fieldWidth: 164, labelWidth: 72);
         var width = new CompactSelector<int>("Width", [210, 260, 320, 380], 260,
             n => $"{n} DIPs", fieldWidth: 164, labelWidth: 72);
         samples.Width = width.Value;
 
         var enabled = new CheckBox { Content = "Enabled", IsChecked = true };
-        enabled.IsCheckedChanged += (_, _) => samples.IsEnabled = enabled.IsChecked == true;
+
         var reset = new Button { Content = "Reset" };
         reset.Click += (_, _) =>
         {
@@ -62,13 +62,26 @@ public sealed class GalleryWindow : Window
             dense: true) { IsExpanded = false };
         help.ExpansionChanged += open => Log(open ? "Expanded   Editing" : "Collapsed  Editing");
         var layers = new LayerExamples(Log) { Width = samples.Width };
-        var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(enabled), BuildToolExamples(enabled), brush, help } };
-        var selectors = BuildSelectorExamples();
-        selectors.Width = samples.Width;
-        width.Changed += n => layers.Width = examples.Width = samples.Width = selectors.Width = n;
-        enabled.IsCheckedChanged += (_, _) => layers.IsEnabled = selectors.IsEnabled = enabled.IsChecked == true;
-
-        preview.Child = selectors;
+        var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(), BuildToolExamples(), brush, help } };
+        var pages = new Dictionary<string, Control>
+        {
+            ["Status bar"] = BuildStatusExamples(),
+            ["Selectors"] = BuildSelectorExamples(),
+            ["Layers"] = layers,
+            ["Brush controls"] = examples
+        };
+        void SetWidth(int n)
+        {
+            samples.Width = n;
+            foreach (var view in pages.Values) view.Width = n;
+        }
+        SetWidth(width.Value);
+        width.Changed += SetWidth;
+        enabled.IsCheckedChanged += (_, _) =>
+        {
+            foreach (var view in pages.Values) view.IsEnabled = enabled.IsChecked == true;
+        };
+        preview.Child = pages[page.Value];
         var left = new StackPanel { Margin = new(16, 10), Spacing = 12 };
         left.Children.Add(Header("Control gallery", dark));
         left.Children.Add(new StackPanel { Spacing = Compact.Gap, Children =
@@ -76,17 +89,18 @@ public sealed class GalleryWindow : Window
             page, new WrapPanel { ItemSpacing = 14, Children = { width, enabled } }
         } });
         left.Children.Add(preview);
-        const string selectorTips = "Change either brush to update both lists. Try the longest preset at 210 DIPs, then use Reset to restore the defaults.";
-        var tips = new TextBlock { Text = selectorTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
+        const string statusTips = "Tap shortened text for the full message. Change the sample input or zoom, then try a narrower width. The action buttons stay in place.";
+        var tips = new TextBlock { Text = statusTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
         left.Children.Add(tips);
         page.Changed += choice =>
         {
-            preview.Child = choice switch { "Layers" => layers, "Brush controls" => examples, _ => selectors };
+            preview.Child = pages[choice];
             tips.Text = choice switch
             {
                 "Layers" => "Tap a name to select. Drag the Stage 2B handle to reorder. Visibility and locks act on their own row. Both lists share one document.",
                 "Brush controls" => "Try #F80, use 1–3 for tips, or drag a slider. Enter applies and Escape cancels.",
-                _ => selectorTips
+                "Selectors" => "Change either brush to update both lists. Try the longest preset at 210 DIPs, then use Reset to restore the defaults.",
+                _ => statusTips
             };
         };
 
@@ -104,6 +118,54 @@ public sealed class GalleryWindow : Window
         Content = new Grid { ColumnDefinitions = new("440,*"), Children = { new ScrollViewer { Content = left }, activity } };
         ActualThemeVariantChanged += (_, _) => ApplyPalette();
         ApplyPalette();
+    }
+
+    private StackPanel BuildStatusExamples()
+    {
+        var input = new CompactSelector<string>("Input", ["Pen", "Mouse", "Touch", "Idle"], "Pen", labelWidth: 65);
+        var inline = new StatusBar(inline: true) { Text = "Pen detected" };
+        input.Changed += device =>
+        {
+            inline.Text = device switch
+            {
+                "Mouse" => "Mouse: no pressure", "Touch" => "Touch ignored",
+                "Idle" => "No new samples", _ => "Pen detected"
+            };
+            Log($"Input      {inline.Text}");
+        };
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
+        var painter = new StatusBar(actions);
+        int zoom = 100;
+        void Refresh() => painter.Text = $"{zoom}% · 0° · Round 16 px · Sketch · 4000 × 3000";
+        Refresh();
+        foreach (var (caption, name, step) in new[] { ("−", "Zoom out", -25), ("100%", "Actual size", 0), ("+", "Zoom in", 25) })
+        {
+            var button = new Button { Content = caption, MinWidth = 26, MinHeight = 0,
+                Height = 26, Padding = new(5, 1), HorizontalContentAlignment = HorizontalAlignment.Center };
+            AutomationProperties.SetName(button, name);
+            ToolTip.SetTip(button, name);
+            button.Click += (_, _) =>
+            {
+                zoom = step == 0 ? 100 : Math.Clamp(zoom + step, 25, 400);
+                Refresh();
+                Log($"Zoom       {zoom}%");
+            };
+            actions.Children.Add(button);
+        }
+
+        return new StackPanel
+        {
+            Children =
+            {
+                new CollapsibleSection("Stage 1", new StackPanel { Children = { input, inline } }),
+                new CollapsibleSection("Stage 2A / 2B", painter),
+                new CollapsibleSection("Long message", new StatusBar
+                {
+                    Text = "The selected layer is locked. Unlock it or choose another layer to continue painting."
+                })
+            }
+        };
     }
 
     private StackPanel BuildSelectorExamples()
@@ -130,7 +192,7 @@ public sealed class GalleryWindow : Window
         };
     }
 
-    private Control BuildColorExample(CheckBox enabled)
+    private Control BuildColorExample()
     {
         uint background = 0x0044ff;
         var back = new Border { Width = 26, Height = 26, BorderThickness = new(1),
@@ -158,11 +220,10 @@ public sealed class GalleryWindow : Window
             Refresh();
             Log($"Swap       {ColorHex.Format(color.Value)}");
         };
-        enabled.IsCheckedChanged += (_, _) => color.IsEnabled = enabled.IsChecked == true;
         return new CollapsibleSection("Color", color, channels);
     }
 
-    private Control BuildToolExamples(CheckBox enabled)
+    private Control BuildToolExamples()
     {
         static PathIcon Tip(string path) => new() { Width = 15, Height = 15, Data = Geometry.Parse(path) };
         var tips = new ToolGroup(
@@ -178,7 +239,6 @@ public sealed class GalleryWindow : Window
         tips.Invoked += id => { Refresh(); Log($"Tip        {id}"); };
         modes.Invoked += id => { Refresh(); Log($"Mode       {id}"); };
         var content = new StackPanel { Spacing = Compact.Gap, Children = { tips, modes } };
-        enabled.IsCheckedChanged += (_, _) => content.IsEnabled = enabled.IsChecked == true;
         KeyDown += (_, e) =>
         {
             if (e.Source is TextBox || e.KeyModifiers != KeyModifiers.None ||

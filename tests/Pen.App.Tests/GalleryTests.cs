@@ -21,6 +21,33 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void StatusExamplesUpdateIndependentlyAtMinimumWidth()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Status bar");
+            ComboBox Find(string name) => window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == name);
+            Find("Width").SelectedItem = 210;
+            Find("Input").SelectedItem = "Touch";
+            window.UpdateLayout();
+            var bars = window.GetVisualDescendants().OfType<StatusBar>().ToArray();
+            Assert.Equal(3, bars.Length);
+            Assert.All(bars, bar => Assert.Equal(210, bar.Bounds.Width));
+            var plus = bars[1].GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "+"));
+            var center = plus.TranslatePoint(new Point(plus.Bounds.Width / 2, plus.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(center);
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Assert.Equal("Touch ignored", bars[0].Text);
+            Assert.StartsWith("125%", bars[1].Text);
+            Assert.Contains("locked", bars[2].Text);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void LinkedSelectorsReportOnlyTheOriginatingChange()
     {
         var window = new GalleryWindow();

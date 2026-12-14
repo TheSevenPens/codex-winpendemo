@@ -46,7 +46,6 @@ internal sealed partial class PainterWindow
         foreach(var c in root.Children) if(c!=board && c!=settingsPanel) c.IsVisible=!canvasOnly;
         root.ColumnDefinitions[0].Width=root.ColumnDefinitions[2].Width=new(canvasOnly?0:240);
         root.RowDefinitions[1].Height=new(canvasOnly?0:28);
-        root.RowDefinitions[3].Height=new(canvasOnly?0:34);
     }
 
     private void Shortcuts()

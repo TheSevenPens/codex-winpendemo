@@ -67,6 +67,14 @@ public sealed partial class TesterWindow
             && Fits(inputBox.Bounds.Width, 154) && Fits(brushBox.Bounds.Width, 138)
             && Fits(inputBox.Bounds.Height, 27) && Fits(brushBox.Bounds.Height, 27),
             $"API {inputBox.Bounds.Size}, brush {brushBox.Bounds.Size}, mapped {mapped}");
+        string message = status.Text;
+        var brushPosition = brush.Bounds;
+        status.Text = new string('W', 300);
+        UpdateLayout();
+        test.Check("L0.status", canvas.Bounds == original && brush.Bounds == brushPosition &&
+            status.Bounds.Width > 0 && Fits(status.Bounds.Height, 34), $"inline status {status.Bounds}");
+        status.Text = message;
+        UpdateLayout();
         bool stable = true;
         foreach (var section in sections)
         {

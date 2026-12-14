@@ -29,8 +29,6 @@ public sealed partial class TesterWindow
             Padding = new(14, 1), CornerRadius = new(4), VerticalContentAlignment = VerticalAlignment.Center };
         clear.Click += (_, _) => ClearInk();
         Add(clear, 2);
-        status.HorizontalAlignment = HorizontalAlignment.Right;
-        status.TextTrimming = TextTrimming.CharacterEllipsis;
         Add(status, 3);
 
         Readouts("Position and rate", "Pointer", "Desktop px", "Canvas px", "Samples/s");

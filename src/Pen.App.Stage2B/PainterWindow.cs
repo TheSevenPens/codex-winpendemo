@@ -17,12 +17,12 @@ namespace Pen.App.Stage2B;
 internal sealed partial class PainterWindow : Window
 {
     private readonly Board board=new() { ClipToBounds=true, Cursor=new(StandardCursorType.Cross) };
-    private readonly TextBlock status=new() { VerticalAlignment=VerticalAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis };
+    private readonly StatusBar status;
     private readonly TextBlock notice=new() { HorizontalAlignment=HorizontalAlignment.Center, VerticalAlignment=VerticalAlignment.Top, IsHitTestVisible=false,Margin=new(12) };
     private readonly StackPanel options=new(),layers=new(),colors=new();
     private ToolGroup tools=null!;
     private readonly Menu menu=new();
-    private readonly Grid root=new() { ColumnDefinitions=new("240,*,240"),RowDefinitions=new("Auto,28,*,34") };
+    private readonly Grid root=new() { ColumnDefinitions=new("240,*,240"),RowDefinitions=new("Auto,28,*,Auto") };
     private readonly TextBox angle=new() { Width=54,MinWidth=0,MinHeight=0,Height=25,Padding=new(5,2),VerticalContentAlignment=VerticalAlignment.Center };
     private readonly Dictionary<string,MenuItem> themes=[];
     private readonly IPenSession session;
@@ -68,6 +68,7 @@ internal sealed partial class PainterWindow : Window
         session=new AvaloniaPointerSession(this);
         var view=new MenuItem { Header="_View" };
         var bar=Row();
+        status=new StatusBar(bar);
         var edit=new MenuItem { Header="_Edit" };
         var help=new MenuItem { Header="_Help" };
         menu.Items.Add(edit);menu.Items.Add(view);menu.Items.Add(help);
@@ -99,7 +100,7 @@ internal sealed partial class PainterWindow : Window
         ActualThemeVariantChanged+=(_,_)=>Palette();
         ApplyTheme(!testing && File.Exists(Preference) ? File.ReadAllText(Preference) : "System",false);
         BuildTools(edit);
-        BuildLayout(bar);
+        BuildLayout();
         board.Changed+=UpdateStatus;
         board.Focusable=true;
         board.PointerWheelChanged+=(_,e)=>

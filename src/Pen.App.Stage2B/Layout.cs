@@ -13,7 +13,7 @@ internal sealed partial class PainterWindow
     private readonly List<CollapsibleSection> sections=[];
     private ToolGroup brushTypes=null!, modes=null!;
     private readonly TextBlock lightness=new() { VerticalAlignment=VerticalAlignment.Center,FontSize=11 };
-    private readonly Border tab=new(),tabs=new(),footer=new();
+    private readonly Border tab=new(),tabs=new();
     private readonly StackPanel dock=new() {Margin=new(Compact.Gutter,0),VerticalAlignment=VerticalAlignment.Top};
     private readonly StackPanel layerActions=Row();
     private bool Dark=>ActualThemeVariant==ThemeVariant.Dark;
@@ -55,7 +55,7 @@ internal sealed partial class PainterWindow
         return section;
     }
 
-    private void BuildLayout(StackPanel bar)
+    private void BuildLayout()
     {
         Put(menu,0,0,3);
         tab.Child=new TextBlock {Text="Untitled",FontWeight=FontWeight.SemiBold};
@@ -74,11 +74,8 @@ internal sealed partial class PainterWindow
         var right=Section("Layers",layers,layerActions);
         right.Margin=new(Compact.Gutter,0);right.VerticalAlignment=VerticalAlignment.Top;
         Put(new ScrollViewer {Content=right},2,2);
-        var bottom=new Grid {ColumnDefinitions=new("*,Auto"),Margin=new(Compact.Gutter,0)};
         zoom.Padding=new(6,1);zoom.MinHeight=0;zoom.Height=26;
-        bar.VerticalAlignment=VerticalAlignment.Center;
-        bottom.Children.Add(status);Grid.SetColumn(bar,1);bottom.Children.Add(bar);
-        footer.Child=bottom;footer.BorderThickness=new(0,1,0,0);Put(footer,0,3,3);
+        Put(status,0,3,3);
         StyleLayout();
     }
 
@@ -90,7 +87,7 @@ internal sealed partial class PainterWindow
         root.Background=tab.Background=paletteColors.Surface;
         tabs.Background=paletteColors.Strip;
         var line=paletteColors.Divider;
-        footer.BorderBrush=tabs.BorderBrush=tab.BorderBrush=line;
+        tabs.BorderBrush=tab.BorderBrush=line;
         settingsPanel.Background=root.Background;
     }
 
