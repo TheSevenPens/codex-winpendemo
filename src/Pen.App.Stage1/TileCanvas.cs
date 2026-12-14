@@ -47,6 +47,7 @@ internal sealed class TileCanvas : Control, IDisposable
     private Ink? ink;
     public Ink Ink => ink ??= new(Paper);
     public (Sample Point, Nib Shape)? Outline { get; set; }
+    public long LastRenderStart { get; private set; }
     public double RenderMs { get; private set; }
 
     public TileCanvas()
@@ -118,7 +119,7 @@ internal sealed class TileCanvas : Control, IDisposable
 
     public override void Render(DrawingContext context)
     {
-        long start = Stopwatch.GetTimestamp();
+        long start = LastRenderStart = Stopwatch.GetTimestamp();
         context.FillRectangle(Brushes.White, new Rect(Bounds.Size));
         foreach (var (id, bitmap) in tiles)
         {

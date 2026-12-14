@@ -25,6 +25,19 @@ Stage 1 times start at packet processing and end after presentation requests. No
 | 2A document | 200 strokes plus 3 changes | peak 52,828,120 / 25,151,224 bytes | 512 / 24 MiB budgets |
 | 2A pressure | Q1–6 and T5 | interaction suite 173 ms | 32, 200 and 300 px tapers |
 
+### Stage 1 callback investigation · 2026-12-14
+
+Compared Release builds with identical timing instrumentation on the RTX 3060 at 225% scaling. Ran `--selftest --speed` five times per path, alternating paths for the last three pairs. Each run collected 199 hover intervals and 99 per brush, or 694 intervals. Counts include all six modes. The existing zero-drop requirement applies to hover, Width and Opacity. All limits and workloads stayed unchanged.
+
+| Rendering preference | Drops by run | Drops in required modes | Longest callback interval | Runs passing 43/43 |
+| --- | --- | ---: | ---: | ---: |
+| Original ANGLE / DXGI | 6, 7, 6, 6, 5 | 18 | 33.14 ms | 0/5 |
+| Native OpenGL (WGL) first | 0, 0, 0, 1, 1 | 0 | 28.16 ms | 5/5 |
+
+The original animation timestamps and stopwatch both jumped about 33 ms, including hover frames with under 1 ms of measured work through canvas rendering and no generation-zero collection. Changing composition preference or batching chart lines did not resolve it. Preferring WGL reduced total gaps from 30 to 2 across 3,470 intervals per path. Both remaining gaps were in Rotation (26.16 and 28.16 ms). This comparison implicates the presentation path on this machine. It does not isolate a driver fault or measure physical display latency.
+
+Stage 1 retains ANGLE and software fallbacks. Other stages are unchanged. Repeat on target hardware before generalizing. Check the recorded interval maximum and individual gaps even on passing runs. The average now divides by the number of measured intervals, excluding the first callback with no predecessor.
+
 ## Stage 2A
 
 | Workload | Averages by second (ms) | p95 / lift (ms) | Long callback gaps |

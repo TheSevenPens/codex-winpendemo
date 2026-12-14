@@ -71,20 +71,28 @@ public sealed partial class TesterWindow
             int frames = mode<0 ? 200 : 100;
             double[] times = new double[frames];
             double[] renders = new double[frames];
-            int drops = 0, changed = 0;
-            int gc = GC.CollectionCount(0);
-            var gaps = new double[frames];
+            int changed = 0;
+            int gc = GC.CollectionCount(0), previousGc = gc;
+            var intervals = new FrameInterval[frames-1];
+            TimeSpan previousTick = default;
             long previous = 0;
             var complete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             int frame=0;
             void DrawFrame(TimeSpan timestamp)
             {
                 long start = Stopwatch.GetTimestamp();
-                if (previous!=0)
+                int collections = GC.CollectionCount(0);
+                if (frame > 0)
                 {
-                    gaps[frame] = Stopwatch.GetElapsedTime(previous,start).TotalMilliseconds;
-                    if (gaps[frame]>1500d/59) drops++;
+                    // The canvas render observed here belongs to the preceding callback.
+                    intervals[frame-1] = new(Stopwatch.GetElapsedTime(previous,start).TotalMilliseconds,
+                        (timestamp-previousTick).TotalMilliseconds, times[frame-1],
+                        canvas.LastRenderStart >= previous
+                            ? Stopwatch.GetElapsedTime(previous,canvas.LastRenderStart).TotalMilliseconds : null,
+                        canvas.RenderMs, collections-previousGc);
                 }
+                previousTick = timestamp;
+                previousGc = collections;
                 previous = start;
                 PenPoint packet = default;
                 for (int j=0;j<3;j++)
@@ -114,12 +122,13 @@ public sealed partial class TesterWindow
             Accept(new PenPoint { DesktopX=origin.X+50,DesktopY=origin.Y+50,Source=session.Api },Environment.TickCount64);
             Present();
             double lift = Stopwatch.GetElapsedTime(up).TotalMilliseconds;
+            int drops = intervals.Count(interval => interval.Dropped);
             Array.Sort(times);
             Array.Sort(renders);
             int p95 = frames*95/100-1;
             bool ok = mode<0 ? times[p95]<.5 && changed==0 && canvas.Paper.Pixels.All(p=>p.W==0) : times[94]<5;
             test.Check(mode<0 ? "PF4" : "PF5."+selected.Kind,ok && (mode>1 || drops==0),
-                $"work {times[frames/2-1]:F3}/{times[p95]:F3} ms, up {lift:F3}, render p95 {renders[p95]:F3}, drops {drops}, GC {GC.CollectionCount(0)-gc}, avg {gaps.Average():F2}, gaps {string.Join(",",gaps.Select((g,i)=>(g,i)).Where(t=>t.g>25).Select(t=>$"{t.i}={t.g:F2}"))}");
+                $"work {times[frames/2-1]:F3}/{times[p95]:F3} ms, up {lift:F3}, render p95 {renders[p95]:F3}, drops {drops}, GC {GC.CollectionCount(0)-gc}, {FrameInterval.Report(intervals)}");
         }
         selected = new();
         HideOutline();

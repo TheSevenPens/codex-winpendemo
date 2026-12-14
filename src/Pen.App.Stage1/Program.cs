@@ -10,6 +10,9 @@ public sealed class TesterApp : Application
     public static int Main(string[] args) => AppBuilder.Configure<TesterApp>()
         .UseWin32().With(new Win32PlatformOptions
         {
+            // Stage 1 at 225% showed intermittent two-refresh gaps on ANGLE/DXGI.
+            // Prefer native OpenGL, retaining the previous path on machines without WGL.
+            RenderingMode = [Win32RenderingMode.Wgl, Win32RenderingMode.AngleEgl, Win32RenderingMode.Software],
             CompositionMode = [Win32CompositionMode.LowLatencyDxgiSwapChain,
                 Win32CompositionMode.DirectComposition,Win32CompositionMode.RedirectionSurface]
         }).UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
