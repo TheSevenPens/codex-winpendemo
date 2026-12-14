@@ -92,7 +92,6 @@ internal sealed partial class PainterWindow
         var line=paletteColors.Divider;
         footer.BorderBrush=tabs.BorderBrush=tab.BorderBrush=line;
         settingsPanel.Background=root.Background;
-        StyleRows();
     }
 
     private static void CompactNumber(NumericUpDown input)

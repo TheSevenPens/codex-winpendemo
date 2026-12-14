@@ -10,13 +10,55 @@ using Pen.Controls;
 
 public class GalleryTests
 {
+    private static void ShowBrushControls(GalleryWindow window)
+    {
+        window.Show();
+        window.UpdateLayout();
+        var button = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Brush controls"));
+        var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        window.UpdateLayout();
+    }
+
+    [AvaloniaFact]
+    public void BothLayerViewsFollowAddDeleteUndoAndRedo()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var lists = window.GetVisualDescendants().OfType<LayerList>().ToArray();
+            Assert.Equal(2, lists.Length);
+            void Click(string label, int count)
+            {
+                var button = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+                var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                window.MouseMove(point);
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+                window.UpdateLayout();
+                Assert.All(lists, list => Assert.Equal(count, list.Rows.Count));
+                Assert.Same(lists[0].Rows.Values.Single(r => r.IsSelected).Layer,
+                    lists[1].Rows.Values.Single(r => r.IsSelected).Layer);
+            }
+            Click("Add", 4);
+            Click("Delete", 3);
+            Click("Undo", 4);
+            Click("Redo", 3);
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void TipShortcutDoesNotInvokeTwiceOrChangePaintMode()
     {
         var window = new GalleryWindow();
         try
         {
-            window.Show();
+            ShowBrushControls(window);
             window.UpdateLayout();
             var groups = window.GetVisualDescendants().OfType<ToolGroup>().ToArray();
             var erase = window.GetVisualDescendants().OfType<ToolButton>().Single(b => b.Id == "Erase");
@@ -43,7 +85,7 @@ public class GalleryTests
         var window = new GalleryWindow();
         try
         {
-            window.Show();
+            ShowBrushControls(window);
             var rows = window.GetVisualDescendants().OfType<NumericSetting>().ToArray();
             Assert.Equal(5, rows.Length);
             var width = window.GetVisualDescendants().OfType<ComboBox>().Single();
@@ -83,7 +125,7 @@ public class GalleryTests
         var window = new GalleryWindow();
         try
         {
-            window.Show();
+            ShowBrushControls(window);
             window.UpdateLayout();
             var row = window.GetVisualDescendants().OfType<NumericSetting>().First();
             var input = row.GetVisualDescendants().OfType<TextBox>().Single();

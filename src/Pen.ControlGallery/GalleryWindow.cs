@@ -59,14 +59,20 @@ public sealed class GalleryWindow : Window
         }, new TextBlock { Text = "Tips", VerticalAlignment = VerticalAlignment.Center, Opacity = .7 },
             dense: true) { IsExpanded = false };
         help.ExpansionChanged += open => Log(open ? "Expanded   Editing" : "Collapsed  Editing");
+        var layers = new LayerExamples(Log) { Width = samples.Width };
         var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(enabled), BuildToolExamples(enabled), brush, help } };
         width.SelectionChanged += (_, _) =>
         {
-            if (width.SelectedItem is int n) examples.Width = samples.Width = n;
+            if (width.SelectedItem is int n) layers.Width = examples.Width = samples.Width = n;
         };
-        preview.Child = examples;
+        enabled.IsCheckedChanged += (_, _) => layers.IsEnabled = enabled.IsChecked == true;
+
+        preview.Child = layers;
         var left = new StackPanel { Margin = new(16, 10), Spacing = 12 };
-        left.Children.Add(Header("Color value editor", dark));
+        var switchPage = new Button { Content = "Brush controls" };
+        var headingText = new TextBlock { Text = "Layers", FontSize = 16, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16,
+            Children = { headingText, switchPage, dark } });
         left.Children.Add(new WrapPanel
         {
             Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 4,
@@ -74,11 +80,17 @@ public sealed class GalleryWindow : Window
                 width, new TextBlock { Text = "DIPs", VerticalAlignment = VerticalAlignment.Center }, enabled }
         });
         left.Children.Add(preview);
-        left.Children.Add(new TextBlock
+        const string layerTips = "Tap a name to select. Drag the Stage 2B handle to reorder. Visibility and locks act on their own row. Both lists share one document.";
+        var tips = new TextBlock { Text = layerTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
+        left.Children.Add(tips);
+        switchPage.Click += (_, _) =>
         {
-            Text = "Try #F80 or #3366CC. Enter or leaving the field applies the color. Escape restores it. Use Swap to test an external update.",
-            Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap
-        });
+            bool showLayers = preview.Child == examples;
+            preview.Child = showLayers ? layers : examples;
+            headingText.Text = showLayers ? "Layers" : "Brush";
+            switchPage.Content = showLayers ? "Brush controls" : "Layer controls";
+            tips.Text = showLayers ? layerTips : "Try #F80, use 1–3 for tips, or drag a slider. Enter applies and Escape cancels.";
+        };
 
         var clear = new Button { Content = "Clear" };
         var scroll = new ScrollViewer { Content = events };
@@ -148,7 +160,7 @@ public sealed class GalleryWindow : Window
         KeyDown += (_, e) =>
         {
             if (e.Source is TextBox || e.KeyModifiers != KeyModifiers.None ||
-                !content.IsEffectivelyEnabled || !content.IsEffectivelyVisible) return;
+                TopLevel.GetTopLevel(content) == null || !content.IsEffectivelyEnabled || !content.IsEffectivelyVisible) return;
             var id = e.Key switch { Key.D1 => "Round", Key.D2 => "Square", Key.D3 => "Triangle", _ => null };
             if (id == null) return;
             tips.SelectedId = id;

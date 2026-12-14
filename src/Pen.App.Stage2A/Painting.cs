@@ -30,6 +30,14 @@ internal sealed partial class PainterWindow
         var color=new ColorValueEditor(painter.Color);
         color.Committed+=rgb=>painter.Color=rgb;
         colors.Children.Add(color);
+        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>layerList.Refresh(Doc),78);
+        layers.Children.Add(layerOpacity);
+        layers.Children.Add(layerList);
+        layerList.Requested+=(layer,action)=>
+        {
+            if(action==LayerAction.Visibility) Edit(()=>Doc.Visibility(layer));
+            else if(action==LayerAction.Select) Edit(()=>Doc.Select(layer));
+        };
         Choose(Tool.Round);
         RebuildLayers();
     }
@@ -41,37 +49,14 @@ internal sealed partial class PainterWindow
         Flush();
     }
 
+    private readonly LayerList layerList=new();
+    private NumericSetting layerOpacity=null!;
+
     private void RebuildLayers()
     {
-        layers.Children.Clear();
-        rows.Clear();
-        var selected=Doc.Current;
-        var percent=new TextBlock { Width=45,TextAlignment=TextAlignment.Right,
-            VerticalAlignment=VerticalAlignment.Center,Opacity=.8 };
-        void UpdatePercent() => percent.Text=selected.Opacity.ToString("P0");
-        UpdatePercent();
-        layers.Children.Add(LayerOpacity.Create(Doc,Wake,UpdatePercent,78));
-        foreach(var layer in Doc.Layers.Reverse())
-        {
-            var line=Row();
-            var eye=Symbol(ButtonFor("","Toggle visibility",()=>Edit(()=>Doc.Visibility(layer))),
-                layer.Visible?"\uE7B3":"\uED1A");
-            eye.Opacity=layer.Visible?1:.55;
-            eye.Background=eye.BorderBrush=Brushes.Transparent;
-            line.Children.Add(eye);
-            var select=ButtonFor(layer.Name,"Select "+layer.Name,()=>Edit(()=>Doc.Select(layer)));
-            select.Width=124;
-            select.HorizontalContentAlignment=HorizontalAlignment.Left;
-            select.Background=select.BorderBrush=Brushes.Transparent;
-            if(layer==selected) select.FontWeight=FontWeight.SemiBold;
-            line.Children.Add(select);
-            line.Children.Add(layer==selected ? percent : new TextBlock {Text=layer.Opacity.ToString("P0"),Width=45,TextAlignment=TextAlignment.Right,
-                VerticalAlignment=VerticalAlignment.Center,Opacity=.8});
-            var row=rows[layer]=new Border {Child=line,Padding=new(3,4),Margin=new(0,2),
-                BorderThickness=new(1),CornerRadius=new(4)};
-            layers.Children.Add(row);
-        }
-        StyleRows();
+        layerOpacity.Cancel();
+        layerOpacity.Value=Doc.Current.Opacity*100;
+        layerList.Refresh(Doc);
         UpdateStatus();
     }
 

@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -32,6 +32,16 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Painter sidebar inset | 10 |
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## LayerRow and LayerList
+
+The gallery opens on Layers. Stage 2A and Stage 2B examples share one small document. The colored thumbnail placeholders illustrate the space reserved for the painter’s bitmap previews. Choose Brush controls to reach the earlier examples.
+
+- Use a basic LayerList for selection, visibility, name and opacity. Use the advanced layout for drag handles, locks, alpha locks and double-tap rename. Pass a thumbnail factory for advanced previews. The host owns bitmap updates and disposal.
+- Handle Requested in the host. Select only on a selection request. Visibility and lock actions target the specified layer even when another layer is selected. Attach context menus once in RowCreated.
+- Handle MoveRequested with Document.Move. The list converts the visual drop destination to a bottom-first document index. Dropping outside the rows or on the source row does nothing.
+- Call Refresh(document) after edits, selection changes, undo and redo. Rows are keyed by layer identity, never by name or position. A refresh is silent. Keep the opacity control attached and synchronize its value when the active layer changes.
+- Test with a pen by toggling an unselected layer, dragging the top grip to the bottom row, then undoing. Check both views, the current name and the opacity. Try a long name at 210 DIPs. The full name should remain available via the tooltip while the percentage stays visible.
 
 ## ColorValueEditor
 

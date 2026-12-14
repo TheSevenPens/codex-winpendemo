@@ -45,7 +45,7 @@ internal sealed partial class PainterWindow
             var actions=layerActions.TranslatePoint(default,root);
             test.Check("Dock."+theme,end is { } corner && corner.Y<=bounds.Bottom && corner.X<=bounds.Left
                 && actions is { } top && Math.Abs(top.Y-bounds.Top)<15 && top.X>=bounds.Right
-                && rows.Count==3 && rows.Values.All(r=>r.Bounds.Height is >32 and <46)
+                && layerList.Rows.Count==3 && layerList.Rows.Values.All(r=>r.Bounds.Height is >32 and <46)
                 && options.Children.OfType<NumericSetting>().Count(g=>g.Bounds.Height<32)==9,
                 $"color ends {end}, layer actions {actions}, canvas {bounds}");
             test.Check("Shell."+theme,board.Bounds==bounds && bounds.Width>0,bounds.ToString());

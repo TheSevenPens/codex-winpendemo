@@ -75,8 +75,8 @@ internal sealed partial class PainterWindow
         Choose(Tool.Round);
         var old=Doc.Current;
         var target=Doc.Layers[0];
-        var popup=rows[target].ContextMenu!;
-        popup.Open(rows[target]);await Task.Delay(150);
+        var popup=layerList.Rows[target].ContextMenu!;
+        popup.Open(layerList.Rows[target]);await Task.Delay(150);
         bool selected=Doc.Current==target;
         bool Hit(MenuItem item)
         {

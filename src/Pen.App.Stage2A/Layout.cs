@@ -10,12 +10,10 @@ namespace Pen.App.Stage2A;
 internal sealed partial class PainterWindow
 {
     private readonly List<CollapsibleSection> sections=[];
-    private readonly Dictionary<Pen.Core.Layer,Border> rows=[];
     private readonly Border tab=new(),tabs=new(),footer=new();
     private readonly StackPanel dock=new() {Margin=new(Compact.Gutter,0),VerticalAlignment=VerticalAlignment.Top};
     private readonly StackPanel layerActions=Row();
     private bool Dark=>ActualThemeVariant==ThemeVariant.Dark;
-    private static readonly IBrush Accent=Compact.Accent;
     private static readonly FontFamily Symbols=new("Segoe Fluent Icons, Segoe MDL2 Assets");
     private static Button Symbol(Button b,string glyph)
     {
@@ -24,16 +22,6 @@ internal sealed partial class PainterWindow
     }
 
     private void UpdateSelection() => tools.SelectedId=painter.Effective.ToString();
-
-    private void StyleRows()
-    {
-        foreach(var (layer,row) in rows)
-        {
-            bool active=layer==Doc.Current;
-            row.BorderBrush=active?Accent:Brushes.Transparent;
-            row.Background=active ? Compact.Palette(Dark).Selected : Compact.Palette(Dark).Item;
-        }
-    }
 
     private CollapsibleSection Section(string name,Control body,Control? action=null)
     {
@@ -76,7 +64,6 @@ internal sealed partial class PainterWindow
         var line=paletteColors.Divider;
         footer.BorderBrush=tabs.BorderBrush=tab.BorderBrush=line;
 
-        StyleRows();
     }
 
 }

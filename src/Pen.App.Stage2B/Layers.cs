@@ -4,11 +4,9 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Pen.Core;
 using Pen.Controls;
-using Brush=Avalonia.Media.Brush;
 using System.Runtime.InteropServices;
 
 namespace Pen.App.Stage2B;
@@ -16,10 +14,9 @@ namespace Pen.App.Stage2B;
 internal sealed partial class PainterWindow
 {
     private readonly Dictionary<Layer,(Image Image,WriteableBitmap Bitmap,int Version)> thumbnails=[];
-    private readonly Dictionary<Layer,Border> rows=[];
+    private LayerList layerList=null!;
     private bool showThumbs=true;
     private NumericSetting layerOpacity=null!;
-    private readonly Dictionary<Layer,TextBlock> opacityLabels=[];
 
     private void RegisterLayers(MenuItem edit)
     {
@@ -45,18 +42,8 @@ internal sealed partial class PainterWindow
         layerOpacity.Cancel();
         Doc.Select(l);
         layerOpacity.Value=l.Opacity*100;
-        StyleRows();
+        layerList.Refresh(Doc);
         UpdateStatus();
-    }
-
-    private void StyleRows()
-    {
-        foreach(var (key,row) in rows)
-        {
-            bool active=key==Doc.Current;
-            row.BorderBrush=active?Accent:Brushes.Transparent;
-            row.Background=active ? Compact.Palette(Dark).Selected : Compact.Palette(Dark).Item;
-        }
     }
 
     private sealed class Transparency : Control
@@ -82,81 +69,69 @@ internal sealed partial class PainterWindow
         _=dialog.ShowDialog(this);
     }
 
+    private void BuildLayerList()
+    {
+        layerList=new LayerList(advanced:true,thumbnail:CreateThumbnail);
+        layerList.RowCreated+=AttachMenu;
+        layerList.Requested+=(layer,action)=>
+        {
+            switch(action)
+            {
+                case LayerAction.Select: SelectLayer(layer);break;
+                case LayerAction.Visibility: Edit(()=>Doc.Visibility(layer));break;
+                case LayerAction.Lock: Edit(()=>Doc.Lock(layer));break;
+                case LayerAction.AlphaLock: Edit(()=>Doc.Lock(layer,true));break;
+                case LayerAction.Rename: Rename(layer);break;
+            }
+        };
+        layerList.MoveRequested+=(layer,index)=>Edit(()=>Doc.Move(layer,index));
+        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>layerList.Refresh(Doc));
+        layers.Children.Add(layerOpacity);
+        layers.Children.Add(layerList);
+        RebuildLayers();
+    }
+
+    private Control CreateThumbnail(Layer layer)
+    {
+        var bitmap=new WriteableBitmap(new(84,64),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
+        var thumb=new Image { Width=36,Height=28,Source=bitmap };
+        thumbnails.Add(layer,(thumb,bitmap,-1));
+        return new Grid { Width=36,Height=28,Children={new Transparency(),thumb} };
+    }
+
+    private void AttachMenu(LayerRow row)
+    {
+        var popup=new ContextMenu();
+        foreach(var id in new[]{"rename","copy","visible","lock","alpha","clear","delete"}) popup.Items.Add(CommandItem(id));
+        row.ContextMenu=popup;
+        popup.Opened+=(_,_)=>SelectLayer(row.Layer);
+        Point? pressed=null;
+        int sequence=0;
+        row.PointerPressed+=async (_,e)=>
+        {
+            if(e.Pointer.Type==PointerType.Mouse) return;
+            int current=++sequence;
+            pressed=e.GetPosition(row);
+            await Task.Delay(500);
+            if(sequence==current && pressed!=null && Doc.Current==row.Layer && row.IsAttachedToVisualTree()) popup.Open(row);
+        };
+        row.PointerMoved+=(_,e)=>{if(pressed is Point p && double.Hypot(e.GetPosition(row).X-p.X,e.GetPosition(row).Y-p.Y)>5) pressed=null;};
+        row.PointerReleased+=(_,_)=>pressed=null;
+        row.PointerCaptureLost+=(_,_)=>pressed=null;
+    }
+
     private void RebuildLayers()
     {
-        layers.Children.Clear();
-        rows.Clear();
+        layerOpacity.Cancel();
+        layerOpacity.Value=Doc.Current.Opacity*100;
+        layerList.Refresh(Doc);
         foreach(var key in thumbnails.Keys.Except(Doc.Layers).ToArray())
         {
             thumbnails[key].Bitmap.Dispose();
             thumbnails.Remove(key);
         }
-        opacityLabels.Clear();
-        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>
-            opacityLabels[Doc.Current].Text=Doc.Current.Opacity.ToString("P0"));
-        layers.Children.Add(layerOpacity);
-        foreach(var l in Doc.Layers.Reverse())
-        {
-            var line=Row();line.Spacing=1;
-            var grip=new TextBlock { Text="≡",FontSize=16,Width=16,VerticalAlignment=VerticalAlignment.Center,Cursor=new(StandardCursorType.SizeNorthSouth) };
-            ToolTip.SetTip(grip,"Drag to reorder");
-            grip.PointerPressed+=(_,e)=>{SelectLayer(l);e.Pointer.Capture(grip);e.Handled=true;};
-            grip.PointerReleased+=(_,e)=>
-            {
-                if(e.Pointer.Captured!=grip) return;
-                e.Pointer.Capture(null);
-                var dest=rows.FirstOrDefault(pair=>new Rect(pair.Value.Bounds.Size).Contains(e.GetPosition(pair.Value))).Key;
-                if(dest!=null) Edit(()=>Doc.Move(l,Doc.Layers.ToList().IndexOf(dest)));
-            };
-            line.Children.Add(grip);
-            void Toggle(string glyph,string label,bool on,Action action)
-            {
-                var b=ButtonFor(glyph,label,()=>Edit(action));
-                if(glyph[0]>=0xe000) Symbol(b,glyph);
-                b.Padding=new(0);b.Width=26;
-                b.Background=on?Brush.Parse("#302563EB"):Brushes.Transparent;
-                b.BorderBrush=Brushes.Transparent;b.Opacity=on?1:.58;
-                line.Children.Add(b);
-            }
-            Toggle(l.Visible?"\uE7B3":"\uED1A","Visibility",l.Visible,()=>Doc.Visibility(l));
-            Toggle(l.Locked?"\uE72E":"\uE785","Lock",l.Locked,()=>Doc.Lock(l));
-            Toggle("▣","Alpha lock",l.AlphaLock,()=>Doc.Lock(l,true));
-            var thumb=new Image { Width=36,Height=28 };
-            var bitmap=thumbnails.TryGetValue(l,out var prior) ? prior.Bitmap :
-                new WriteableBitmap(new(84,64),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
-            thumbnails[l]=(thumb,bitmap,prior.Bitmap==null?-1:prior.Version);
-            thumb.Source=bitmap;
-            var preview=new Grid {Width=36,Height=28,Margin=new(3,0,5,0)};
-            preview.Children.Add(new Transparency());preview.Children.Add(thumb);
-            line.Children.Add(preview);
-            var title=new TextBlock {Text=l.Name,TextTrimming=TextTrimming.CharacterEllipsis};
-            title.DoubleTapped+=(_,_)=>Rename(l);
-            var detail=new StackPanel {Width=66,VerticalAlignment=VerticalAlignment.Center};
-            detail.Children.Add(title);
-            detail.Children.Add(opacityLabels[l]=new TextBlock {Text=l.Opacity.ToString("P0"),FontSize=10,Opacity=.75});
-            ToolTip.SetTip(detail,l.Name);
-            line.Children.Add(detail);
-            var row=rows[l]=new Border {Child=line,CornerRadius=new(4),
-                BorderThickness=new(1),Padding=new(3,4),Margin=new(0,2)};
-            var popup=new ContextMenu();
-            foreach(var id in new[]{"rename","copy","visible","lock","alpha","clear","delete"}) popup.Items.Add(CommandItem(id));
-            row.ContextMenu=popup;
-            popup.Opened+=(_,_)=>SelectLayer(l);
-            Point? pressed=null;
-            row.PointerPressed+=async (_,e)=>
-            {
-                SelectLayer(l);
-
-                if(e.Pointer.Type==PointerType.Mouse) return;
-                pressed=e.GetPosition(row);
-                await Task.Delay(500);
-                if(pressed!=null && Doc.Current==l && row.IsAttachedToVisualTree()) popup.Open(row);
-            };
-            row.PointerMoved+=(_,e)=>{if(pressed is Point p && double.Hypot(e.GetPosition(row).X-p.X,e.GetPosition(row).Y-p.Y)>5) pressed=null;};
-            row.PointerReleased+=(_,_)=>pressed=null;
-            layers.Children.Add(row);
-        }
-        StyleRows();UpdateThumbs();UpdateStatus();
+        UpdateThumbs();
+        UpdateStatus();
     }
 
     private void UpdateThumbs()

@@ -24,7 +24,7 @@ internal sealed partial class PainterWindow
         RegisterLayers(edit);
         BuildColors();
         Choose(Tool.Round);
-        RebuildLayers();
+        BuildLayerList();
     }
 
     private void Edit(Action action)
@@ -139,7 +139,7 @@ internal sealed partial class PainterWindow
         if(p.Phase==Phase.Down) used=true;
         Process(p);
         notice.Text=painter.Message;
-        if(p.Phase==Phase.Down && rows.TryGetValue(Doc.Current,out var selected))
+        if(p.Phase==Phase.Down && layerList.Rows.TryGetValue(Doc.Current,out var selected))
             selected.BorderBrush=painter.Message.Length>0?Avalonia.Media.Brushes.OrangeRed:Accent;
         lastPen=Environment.TickCount64;
         if(p.Phase==Phase.Down && !testing) _=TimeoutStroke();
