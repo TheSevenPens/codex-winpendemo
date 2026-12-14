@@ -1,0 +1,265 @@
+namespace Pen.Core;
+
+public sealed class Layer(string name, int length)
+{
+    public string Name { get; internal set; } = name;
+    public uint[] Pixels { get; } = new uint[length];
+    public double Opacity { get; internal set; } = 1;
+    public bool Visible { get; internal set; } = true;
+    public bool Locked { get; internal set; }
+    public bool AlphaLock { get; internal set; }
+}
+
+public sealed class Document
+{
+    public const int Tile=64;
+    public int Width { get; }
+    public int Height { get; }
+    public int Columns => (Width+Tile-1)/Tile;
+    public long Budget { get; }
+    public long Bytes { get; private set; }
+    public int Dropped { get; private set; }
+    public int Count => past.Count;
+    public int RedoCount => future.Count;
+    public int Revision { get; private set; }
+    private readonly List<Layer> layers=[];
+    public IReadOnlyList<Layer> Layers => layers;
+    public Layer Current { get; private set; }
+    public HashSet<int> Dirty { get; }=[];
+
+    private readonly HashSet<int> touched=[];
+    private readonly Stack<float[]> spare=[];
+    private readonly Dictionary<int,float[]> masks=[];
+    private Layer? target;
+    private uint color;
+    private bool erase;
+    private float opacity;
+    public bool Active => target!=null;
+    private int serial=3;
+
+    public Document(int width=4000,int height=3000,long budget=512L*1024*1024)
+    {
+        Width=width;Height=height;Budget=budget;
+        for(int i=1;i<=3;i++) layers.Add(new($"Layer {i}",checked(width*height)));
+        Current=layers[1];
+
+    }
+
+    public (int X,int Y,int W,int H) Bounds(int id)
+    {
+        int x=id%Columns*Tile,y=id/Columns*Tile;
+        return (x,y,Math.Min(Tile,Width-x),Math.Min(Tile,Height-y));
+    }
+
+    private void Invalidate()
+    {
+        for(int i=0;i<Columns*((Height+Tile-1)/Tile);i++) Dirty.Add(i);
+    }
+
+    private sealed record Edit(Action Undo,Action Redo,long Cost);
+    private readonly LinkedList<Edit> past=[];
+    private readonly Stack<Edit> future=[];
+
+    private void Record(Edit edit)
+    {
+        while(future.TryPop(out var discarded)) Bytes-=discarded.Cost;
+        past.AddLast(edit);
+        Bytes+=edit.Cost;
+        Revision++;
+        while(Bytes>Budget && past.First!=null)
+        {
+            Bytes-=past.First.Value.Cost;
+            past.RemoveFirst();
+            Dropped++;
+        }
+    }
+
+    public void Undo()
+    {
+        Cancel();
+        if(past.Last is not { } last) return;
+        last.Value.Undo();
+        future.Push(last.Value);
+        past.RemoveLast();
+        Revision++;
+    }
+
+    public void Redo()
+    {
+        Cancel();
+        if(!future.TryPeek(out var edit)) return;
+        edit.Redo();
+        past.AddLast(future.Pop());
+        Revision++;
+    }
+
+    public void Select(Layer layer)
+    {
+        if(layers.Contains(layer)) { Cancel();Current=layer; }
+    }
+
+    private void Change(Action undo,Action redo,long bytes=128)
+    {
+        Cancel();
+        void Apply(Action action) { action();Invalidate(); }
+        Apply(redo);
+        Record(new(()=>Apply(undo),()=>Apply(redo),bytes));
+    }
+
+    public void Add(Layer? layer=null)
+    {
+        var old=Current;
+        int index=layers.IndexOf(old)+1;
+        var next=layer??new Layer($"Layer {++serial}",Width*Height);
+        Change(()=>{ layers.Remove(next);Current=old; },
+            ()=>{layers.Insert(index,next);Current=next;},next.Pixels.LongLength*4);
+    }
+
+    public void Delete()
+    {
+        if(layers.Count==1) return;
+        var old=Current;
+        int index=layers.IndexOf(old);
+        Change(()=>{layers.Insert(index,old);Current=old;},
+            ()=>{layers.RemoveAt(index);Current=layers[Math.Max(0,index-1)];},old.Pixels.LongLength*4);
+    }
+
+    public void Visibility(Layer layer)
+    {
+        bool old=layer.Visible;
+        Change(()=>layer.Visible=old,()=>layer.Visible=!old);
+    }
+
+    public void SetOpacity(Layer layer,double value)
+    {
+        double old=layer.Opacity;
+        if(old!=value) Change(()=>layer.Opacity=old,()=>layer.Opacity=Math.Clamp(value,0,1));
+    }
+
+    public bool Begin(uint rgb,double strength,bool removing)
+    {
+        Cancel();
+        if(!Current.Visible || Current.Locked || (removing && Current.AlphaLock)) return false;
+        target=Current;
+        color=rgb;
+        opacity=(float)strength;
+        erase=removing;
+        return true;
+    }
+
+    public void Dab(double x,double y,double diameter,double amount=1,bool flow=false)
+    {
+        if(target==null || diameter<=0) return;
+        double r=diameter/2,outer=r+.5,inner=Math.Max(0,r-.5);
+        int x0=Math.Max(0,(int)(x-outer)),y0=Math.Max(0,(int)(y-outer));
+        int x1=Math.Min(Width,(int)Math.Ceiling(x+outer)),y1=Math.Min(Height,(int)Math.Ceiling(y+outer));
+        if(x1<=x0 || y1<=y0) return;
+        for(int ty=y0/Tile;ty<=(y1-1)/Tile;ty++)
+        for(int tx=x0/Tile;tx<=(x1-1)/Tile;tx++)
+        {
+            int id=ty*Columns+tx;
+            if(!masks.TryGetValue(id,out var coverage))
+            {
+                if(!spare.TryPop(out coverage)) coverage=new float[Tile*Tile];
+                masks[id]=coverage;
+                touched.Add(id);
+            }
+            Dirty.Add(id);
+            for(int j=Math.Max(y0,ty*Tile);j<Math.Min(y1,(ty+1)*Tile);j++)
+            {
+                double dy=j+.5-y;
+                int start=Math.Max(x0,tx*Tile),end=Math.Min(x1,(tx+1)*Tile);
+                int k=(j-ty*Tile)*Tile+start-tx*Tile;
+                for(int i=start;i<end;i++,k++)
+                {
+                    double dx=i+.5-x,d2=dx*dx+dy*dy;
+                    if(d2>=outer*outer) continue;
+                    float f=(float)(amount*(d2<=inner*inner ? 1 : outer-Math.Sqrt(d2)));
+                    coverage[k]=flow ? f+coverage[k]*(1-f) : Math.Max(coverage[k],f);
+                }
+            }
+        }
+    }
+
+    private static uint Pack(float r,float g,float b,float a) =>
+        (uint)(r+.5f)|((uint)(g+.5f)<<8)|((uint)(b+.5f)<<16)|((uint)(a+.5f)<<24);
+
+    private uint Paint(uint pixel,float coverage)
+    {
+        if(coverage<=0) return pixel;
+        float a=coverage*opacity,k=1-a;
+        float alpha=pixel>>24;
+        bool locked=target!.AlphaLock;
+        float weight=erase ? 0 : locked ? a*alpha/255 : a;
+        return Pack((pixel&255)*k+(color&255)*weight,((pixel>>8)&255)*k+((color>>8)&255)*weight,
+            ((pixel>>16)&255)*k+((color>>16)&255)*weight,locked ? alpha : alpha*k+255*weight);
+    }
+
+    public uint Composite(int x,int y,bool paper=true)
+    {
+        float r=paper?255:0,g=r,b=r,a=r;
+        int offset=y*Width+x;
+        for(int i=0;i<layers.Count;i++)
+        {
+            var l=layers[i];
+            if(!l.Visible || l.Opacity<=0) continue;
+            uint p=l.Pixels[offset];
+            if(l==target && masks.TryGetValue(y/Tile*Columns+x/Tile,out var coverage))
+                p=Paint(p,coverage[y%Tile*Tile+x%Tile]);
+            if(p==0) continue;
+            float f=(float)l.Opacity, k=1-(p>>24)*f/255;
+            r=r*k+(p&255)*f;g=g*k+((p>>8)&255)*f;b=b*k+((p>>16)&255)*f;a=a*k+(p>>24)*f;
+        }
+        return Pack(r,g,b,a);
+    }
+
+    private void Release()
+    {
+        foreach(var tile in masks.Values) { Array.Clear(tile);spare.Push(tile); }
+        masks.Clear();touched.Clear();target=null;
+    }
+
+    public void Cancel()
+    {
+        if(!Active) return;
+        Dirty.UnionWith(touched);
+        Release();
+    }
+
+    public void Commit()
+    {
+        if(target is not { } layer) return;
+        if(touched.Count==0) { Release();return; }
+        var ids=touched.ToArray();
+        var old=new uint[ids.Length*Tile*Tile];
+        void Swap()
+        {
+            for(int t=0;t<ids.Length;t++)
+            {
+                int id=ids[t];
+                var (x,y,w,h)=Bounds(id);
+                Dirty.Add(id);
+                for(int j=0;j<h;j++)
+                {
+                    int pos=(y+j)*Width+x, saved=t*Tile*Tile+j*Tile;
+                    for(int i=0;i<w;i++)
+                        (old[saved+i],layer.Pixels[pos+i])=(layer.Pixels[pos+i],old[saved+i]);
+                }
+            }
+            Current=layer;
+        }
+        for(int t=0;t<ids.Length;t++)
+        {
+            var (x,y,w,h)=Bounds(ids[t]);
+            var coverage=masks[ids[t]];
+            for(int j=0;j<h;j++)
+            {
+                int pos=(y+j)*Width+x;
+                Array.Copy(layer.Pixels,pos,old,t*Tile*Tile+j*Tile,w);
+                for(int i=0;i<w;i++) layer.Pixels[pos+i]=Paint(layer.Pixels[pos+i],coverage[j*Tile+i]);
+            }
+        }
+        Record(new(Swap,Swap,old.LongLength*4+ids.Length*4+128));
+        Release();
+    }
+}

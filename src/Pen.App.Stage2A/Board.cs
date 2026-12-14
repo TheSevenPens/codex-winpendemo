@@ -43,6 +43,11 @@ internal sealed class Board : Control, IDisposable
         Changed?.Invoke();
     }
 
+    public void Remove(int x,int y)
+    {
+        if(tiles.Remove((x,y),out var tile)) tile.Dispose();
+    }
+
     public void Upload(int x,int y,int w,int h,int[] bgra)
     {
         if (!tiles.TryGetValue((x,y),out var tile))
