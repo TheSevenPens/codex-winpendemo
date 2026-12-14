@@ -21,6 +21,37 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void ReadoutsHoldPenPressureAndClearItForMouseInput()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Readouts");
+            var grid = window.GetVisualDescendants().OfType<ReadoutGrid>().Single();
+            var pad = window.GetVisualDescendants().OfType<Border>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetName(b) == "Sample pointer");
+            var pen = new Pointer(53, PointerType.Pen, true);
+            var props = new PointerPointProperties(RawInputModifiers.LeftMouseButton,
+                PointerUpdateKind.LeftButtonPressed, 0, .25f, 0, 0);
+            var point = pad.TranslatePoint(new Point(20, 15), window)!.Value;
+            pad.RaiseEvent(new PointerPressedEventArgs(pad, pen, window, point, 0, props, KeyModifiers.None, 1));
+            pen.Capture(null);
+            Assert.Equal($"{.25:F4}", grid.Fields["Pressure"].Text);
+            Assert.Equal("Pen", grid.Fields["Pointer"].Text);
+            window.MouseMove(point);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Assert.Equal("Mouse", grid.Fields["Pointer"].Text);
+            Assert.Equal("Unavailable", grid.Fields["Pressure"].Text);
+            Assert.Equal("Unavailable", grid.Fields["Tilt X, Y"].Text);
+            window.RequestedThemeVariant = ThemeVariant.Dark;
+            window.UpdateLayout();
+            Assert.Same(Compact.Dark.Emphasis, grid.Fields["Pressure"].Foreground);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void PressurePadUsesPenPressureAndCurveControlsStayLinked()
     {
         var window = new GalleryWindow();

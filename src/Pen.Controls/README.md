@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -23,6 +23,7 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Element | Default in DIPs |
 | --- | ---: |
 | Body text | 12 |
+| Diagnostic row minimum | 22 |
 | Section title, semibold | 11.5 |
 | Section header | 28 |
 | Labeled selector | 27 |
@@ -35,9 +36,17 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## ReadoutGrid
+
+The gallery opens on Readouts. Press and drag in the pad, then lift to keep the last sample. Mouse input should clear pen-only values. Try Long values at 210 DIPs, switch themes and reset. The pad measures local DIPs. Stage 1 reports desktop and canvas pixels.
+
+Use one [ReadoutGrid](ReadoutGrid.cs) per diagnostic section. Supply distinct, nonblank labels in display order. Keep the grid alive and update the existing blocks through `grid.Fields["Pressure"].Text`, even when collapsed. The host owns units, precision, unavailable states and theme emphasis. Use an em dash before the first sample and distinguish an unavailable measurement from a measured zero.
+
+Share an automatic label column capped at 104 DIPs, a 5 DIP gap and a right-aligned monospaced value column. Let either side wrap and grow the row above its 22 DIP minimum. Associate each value with its label for accessibility. Test changing values at all four gallery widths, including long button lists, and verify matching column edges in the real window.
+
 ## PressureCurveEditor
 
-The gallery opens on Pressure curve. Change either endpoint or the Bend field and press on the test pad. The orange marker and readout show input pressure and the resulting brush response. A pen supplies pressure directly. A mouse simulates pressure through its horizontal position. The pad retains the last sample for comparison after edits.
+Choose Pressure curve in the Page dropdown. Change either endpoint or the Bend field and press on the test pad. The orange marker and readout show input pressure and the resulting brush response. A pen supplies pressure directly. A mouse simulates pressure through its horizontal position. The pad retains the last sample for comparison after edits.
 
 - Pass the active brush Settings to the editor. Use Settings.Node to enforce the one percentage point gap and Settings.Curve for rendering and sampling. The graph stays square. A fine grid marks quarters and the dashed diagonal shows a linear response.
 - Press in the lower half to move the low threshold or the upper half to move the high threshold. Capture the initiating pointer and keep the same endpoint throughout the drag. Escape or capture loss restores its starting value.

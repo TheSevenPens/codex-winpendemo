@@ -5,7 +5,7 @@ namespace Pen.Controls;
 /// <summary>Shared compact sizes in device-independent pixels.</summary>
 public static class Compact
 {
-    public const int Body = 12, Row = 29, Header = 28, Gap = 5, Gutter = 10;
+    public const int Body = 12, Row = 29, ReadoutHeight = 22, Header = 28, Gap = 5, Gutter = 10;
     public const int StatusHeight = 34, Selector = 27, NumericEditor = 24, MinNumberWidth = 48;
     public const double Heading = 11.5;
     public static readonly IBrush Accent = Brush.Parse("#2563EB");

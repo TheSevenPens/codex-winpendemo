@@ -68,19 +68,8 @@ public sealed partial class TesterWindow
 
     private void Readouts(string title, params string[] keys)
     {
-        var group = new StackPanel();
-        foreach (string key in keys)
-        {
-            var row = new Grid { ColumnDefinitions = new("Auto,*"), MinHeight = 22 };
-            row.Children.Add(new TextBlock { Text = key, Opacity = .78, VerticalAlignment = VerticalAlignment.Center });
-            var value = new TextBlock { Text = "—", FontFamily = new FontFamily("Consolas"),
-                TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap,
-                VerticalAlignment = VerticalAlignment.Center, Margin = new(5, 0, 0, 0) };
-            Grid.SetColumn(value, 1);
-            row.Children.Add(value);
-            fields.Add(key, value);
-            group.Children.Add(row);
-        }
+        var group = new ReadoutGrid(keys);
+        foreach (var (key, value) in group.Fields) fields.Add(key, value);
         Section(title, group);
     }
 

@@ -102,6 +102,12 @@ public sealed partial class TesterWindow
         Accept(packet, Environment.TickCount64);
         ShowPoint(packet);
         UpdateLayout();
+        var groups = fields.Values.GroupBy(v => v.Parent).ToArray();
+        test.Check("L0.readoutColumns", groups.Length == 3 && groups.All(g =>
+            g.Key is Pen.Controls.ReadoutGrid grid && g.All(v =>
+                Math.Abs(v.Bounds.Left - g.First().Bounds.Left) <= 1 / RenderScaling &&
+                Math.Abs(v.Bounds.Right - grid.Bounds.Width) <= 1 / RenderScaling)),
+            $"{fields.Count} fields across {groups.Length} grids");
         test.Check("L0.readouts", fields["Pressure"].Text == $"{0.5:F4}" &&
             fields["Canvas px"].Text == $"{17.25:F2}, {22.75:F2}" &&
             fields["Buttons"].Text == "1 · tip, barrel 1" &&
