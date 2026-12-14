@@ -1,0 +1,94 @@
+using Avalonia;
+using Avalonia.Controls;
+using WinPenKit;
+using WinPenKit.Diagnostics;
+using System.Text.Json;
+
+namespace Pen.App.Stage2A;
+
+internal sealed partial class PainterWindow
+{
+    internal async Task<int> Check(string[] args)
+    {
+        var test=new SelfTest { AppName=typeof(PainterWindow).Namespace! };
+        Activate();
+        await Task.Delay(650);
+        if(!IsActive) return 2;
+        var handle=TryGetPlatformHandle()!.Handle;
+        test.CheckDpiAwareness();
+        test.CheckWindowPlacement(handle);
+        test.CheckGestureQuery(handle);
+        test.ReportScale(RenderScaling);
+        var bounds=board.Bounds;
+        foreach(string theme in new[]{"Light","Dark","System"})
+        {
+            ApplyTheme(theme,false);
+            foreach(var expander in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<Expander>())
+            {
+                expander.IsExpanded=false;UpdateLayout();
+                if(board.Bounds!=bounds) test.Check("Shell",false,"fold moved canvas");
+                expander.IsExpanded=true;
+            }
+            UpdateLayout();
+            test.Check("Shell."+theme,board.Bounds==bounds && bounds.Width>0,bounds.ToString());
+        }
+        var origin=board.PointToScreen(default);
+        var view=board.View;
+        view.Set(0,0,1,0);
+        view.Pan(20-view.X,20-view.Y);
+        var patch=new int[300*200];
+        for(int i=0;i<patch.Length;i++) patch[i]=unchecked((int)0xff000000) | ((i*314159)&0xffffff);
+        board.Upload(0,0,300,200,patch);
+        board.Refresh();
+        await Task.Delay(250);
+        using var bitmap=new System.Drawing.Bitmap(300,200);
+        using(var g=System.Drawing.Graphics.FromImage(bitmap)) g.CopyFromScreen(origin.X+20,origin.Y+20,0,0,bitmap.Size);
+        int bad=0;
+        for(int i=0;i<patch.Length;i++)
+            if(bitmap.GetPixel(i%300,i/300).ToArgb()!=patch[i]) bad++;
+        test.Check("V9",bad==0,$"{bad} incorrect pixels");
+        board.Dispose();
+        int[] checker = Enumerable.Range(0,4096).Select(i=>((i/64+i)%2==0 ? -1 : unchecked((int)0xff000000))).ToArray();
+        board.Upload(0,0,64,64,checker);
+        foreach(int zoom in new[]{25,400,100})
+        {
+            view.Set(0,0,zoom/100d,zoom==100?90:0);
+            view.Pan((zoom==100?84:20)-view.X,20-view.Y);
+            board.Refresh();
+            await Task.Delay(180);
+            int size=64*zoom/100;
+            using var sample=new System.Drawing.Bitmap(size,size);
+            using(var g=System.Drawing.Graphics.FromImage(sample)) g.CopyFromScreen(origin.X+20,origin.Y+20,0,0,sample.Size);
+            int mismatch=0;
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                int shade=sample.GetPixel(x,y).R;
+                if(zoom==25 ? Math.Abs(shade-128)>5 : shade!=(checker[zoom==100 ? (63-x)*64+y : y/4*64+x/4]&255))
+                    mismatch++;
+            }
+            test.Check(zoom==100?"V4":"V5."+zoom,mismatch==0,$"{mismatch} incorrect pixels, first {sample.GetPixel(0,0).R}");
+        }
+        board.Dispose();
+        foreach(var key in new[]{"fit","actual","out","in","left","right","reset","h","v"})
+        {
+            Navigate(key);
+            double targetX=board.W/2+30,targetY=board.H/2-32;
+            var doc=view.Inverse(targetX,targetY);
+            var point=new PenPoint { DesktopX=origin.X+targetX,DesktopY=origin.Y+targetY,Pressure=512,Source=session.Api };
+            Receive(point,1024);
+            Receive(point with { Pressure=0 },1024);
+            Flush();
+            await Task.Delay(100);
+            using var mark=new System.Drawing.Bitmap(13,13);
+            using(var g=System.Drawing.Graphics.FromImage(mark)) g.CopyFromScreen(origin.X+(int)targetX-6,origin.Y+(int)targetY-6,0,0,mark.Size);
+            bool hit=Enumerable.Range(0,169).Any(i=>mark.GetPixel(i%13,i/13).R<230);
+            var centre=view.Map(doc.X,doc.Y);
+            test.Check("View."+key,hit && double.Hypot(centre.X-targetX,centre.Y-targetY)<1e-6,$"{view.Zoom:P0}, {view.Angle}°");
+        }
+        int code=test.AllPassed?0:1;
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"selftest.json"),JsonSerializer.Serialize(new { code,results=test.Format() }));
+        test.Emit();
+        return code;
+    }
+}

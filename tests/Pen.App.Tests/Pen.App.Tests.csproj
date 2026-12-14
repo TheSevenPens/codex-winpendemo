@@ -3,4 +3,7 @@
     <ProjectReference Include="../../src/Pen.App.Stage1/Pen.App.Stage1.csproj" />
     <PackageReference Include="Avalonia.Headless.XUnit" Version="$(AvaloniaVersion)" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pen.App.Stage2A\Pen.App.Stage2A.csproj" />
+  </ItemGroup>
 </Project>

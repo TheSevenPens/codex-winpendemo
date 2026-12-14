@@ -18,3 +18,4 @@
 | Hardware 11.5 s | WA3 timing | 0.489 / 0.911 / 1.948 ms median / p95 / p99 | max 4.066, up 0.632, 0 drops |
 
 Stage 1 times start at packet processing and end after presentation requests. No queue wait or photon latency included. Earlier runs saw intermittent 33 ms callback gaps.
+| 2A view | 6 scale cases | 14 interaction tests in 118 ms | V9 and sampling screen checks passed |
