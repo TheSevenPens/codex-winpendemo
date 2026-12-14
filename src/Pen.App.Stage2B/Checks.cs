@@ -247,6 +247,7 @@ internal sealed partial class PainterWindow
             Pen.Replay.SustainedInput.EnvironmentInfo(test,RenderScaling);
         if(args.Contains("--speed")) await Measure(test);
         if(args.Contains("--sustain")) await Sustain(test);
+        await CheckSprayFrames(test);
         int code=test.AllPassed?0:1;
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"selftest.json"),JsonSerializer.Serialize(new { code,results=test.Format() }));
         test.Emit();

@@ -44,6 +44,35 @@ internal sealed partial class PainterWindow
             $"history {before} to {Doc.Count}, active {Doc.Active}, {history.Details()}");
     }
 
+    private async Task CheckSprayFrames(SelfTest test)
+    {
+        // Hold the deposit clock still to reproduce a callback between two dabs.
+        painter.Tool = Tool.Airbrush;
+        painter.Options[Tool.Airbrush] = new Settings { Spray = true, Rate = 0 };
+        Process(new Sample { X = 2000, Y = 1500, Pressure = 1, Phase = Phase.Down });
+        Flush();
+        await NextFrame();
+        await NextFrame();
+        var pixel = Doc.Composite(2000,1500,false);
+        long before = board.LastRenderEnd;
+        Flush();
+        await NextFrame();
+        await NextFrame();
+        test.Check("Spray.BetweenDabs", painter.Spraying && board.LastRenderEnd > before &&
+            Doc.Composite(2000,1500,false) == pixel && Doc.Dirty.Count == 0,
+            "canvas redraw between deposits without changing ink");
+        Process(new Sample { Phase = Phase.Up });
+        Flush();
+        await NextFrame();
+        await NextFrame();
+        before = board.LastRenderEnd;
+        Flush();
+        await NextFrame();
+        await NextFrame();
+        test.Check("Spray.Stopped", !painter.Spraying && board.LastRenderEnd == before,
+            "no spray redraw after lift");
+    }
+
     private async Task Measure(SelfTest test)
     {
         var small=new Document(2048,2048);
@@ -97,6 +126,7 @@ internal sealed partial class PainterWindow
                 s.Taper=stress && !still?450:0;
                 int frames=stress?240:100;
                 var work=new double[frames];
+                var trace=Pen.Replay.CallbackTrace.Create();
                 long previous=0;
                 var intervals = new Pen.Replay.FrameIntervals();
                 TimeSpan priorTick=default;
@@ -108,6 +138,7 @@ internal sealed partial class PainterWindow
                 void Frame(TimeSpan time)
                 {
                     long start=Stopwatch.GetTimestamp();
+                    trace?.Mark(start);
                     int collections=GC.CollectionCount(0);
                     if(previous!=0)
                     {
@@ -148,6 +179,7 @@ internal sealed partial class PainterWindow
                 Array.Sort(work,0,i);
                 double p95=work[(int)Math.Ceiling(i*.95)-1];
                 string id=stress?(still?"PF8.Held":percent==301?"PF8.Upright":"PF8"):mode+(percent==200?"200":"Fit");
+                trace?.Save(id+"."+tool);
                 test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && (still || Doc.RedrawnTiles<Doc.TouchedTiles) : p95<5,
                     $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {intervals.Drops}, max gap {intervals.MaximumMs:F2} ms, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}, gaps [{intervals.Details()}]");
             }

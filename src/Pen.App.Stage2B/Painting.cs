@@ -96,7 +96,12 @@ internal sealed partial class PainterWindow
     {
         while(mouseQueue.TryDequeue(out var p)) Process(p);
         Spray();
-        if(Doc.Dirty.Count==0) return;
+        if(Doc.Dirty.Count==0)
+        {
+            // Keep the compositor active across fractional gaps between spray deposits.
+            if(painter.Spraying) board.InvalidateVisual();
+            return;
+        }
         if(Doc.Dirty.Count>=24)
         {
             var ids=Doc.Dirty.ToArray();

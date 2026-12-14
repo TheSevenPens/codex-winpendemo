@@ -22,6 +22,7 @@ public static class SustainedInput
     public static Task Run(SelfTest test, Action<Action<TimeSpan>> requestFrame,
         Action<Sample> feed, Action present, TimeProvider? clock = null, Func<long>? renderEnd = null)
     {
+        var trace = clock is null ? CallbackTrace.Create() : null;
         clock ??= TimeProvider.System;
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var hover = new FrameIntervals();
@@ -39,6 +40,7 @@ public static class SustainedInput
             try
             {
                 long now = clock.GetTimestamp();
+                trace?.Mark(now);
                 int collections = GC.CollectionCount(0);
                 if (!started) { first = now; started = true; }
                 else
@@ -72,6 +74,7 @@ public static class SustainedInput
                         $"{seconds:F2}s, {strokes} strokes, final {phase}");
                     Report("Hover", hover);
                     Report("Draw", draw);
+                    trace?.Save("Sustain");
                     done.SetResult();
                 }
             }

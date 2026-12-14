@@ -103,6 +103,7 @@ public sealed partial class TesterWindow
             double[] renders = new double[frames];
             int changed = 0;
             int gc = GC.CollectionCount(0), previousGc = gc;
+            var trace = Pen.Replay.CallbackTrace.Create();
             var intervals = new FrameInterval[frames-1];
             TimeSpan previousTick = default;
             long previous = 0;
@@ -111,6 +112,7 @@ public sealed partial class TesterWindow
             void DrawFrame(TimeSpan timestamp)
             {
                 long start = Stopwatch.GetTimestamp();
+                trace?.Mark(start);
                 int collections = GC.CollectionCount(0);
                 if (frame > 0)
                 {
@@ -157,6 +159,7 @@ public sealed partial class TesterWindow
             Array.Sort(renders);
             int p95 = frames*95/100-1;
             bool ok = mode<0 ? times[p95]<.5 && changed==0 && canvas.Paper.Pixels.All(p=>p.W==0) : times[94]<5;
+            trace?.Save(mode<0 ? "PF4" : "PF5."+selected.Kind);
             test.Check(mode<0 ? "PF4" : "PF5."+selected.Kind,ok && (mode>1 || drops==0),
                 $"work {times[frames/2-1]:F3}/{times[p95]:F3} ms, up {lift:F3}, render p95 {renders[p95]:F3}, drops {drops}, GC {GC.CollectionCount(0)-gc}, {FrameInterval.Report(intervals)}");
         }

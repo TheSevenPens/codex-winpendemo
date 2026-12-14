@@ -84,6 +84,7 @@ internal sealed partial class PainterWindow
                 s.Taper=stress?450:0;
                 int frames=stress?240:100;
                 var work=new double[frames];
+                var trace=Pen.Replay.CallbackTrace.Create();
                 long previous=0;
                 var intervals = new Pen.Replay.FrameIntervals();
                 TimeSpan priorTick=default;
@@ -95,6 +96,7 @@ internal sealed partial class PainterWindow
                 void Frame(TimeSpan time)
                 {
                     long start=Stopwatch.GetTimestamp();
+                    trace?.Mark(start);
                     int collections=GC.CollectionCount(0);
                     if(previous!=0)
                     {
@@ -134,6 +136,7 @@ internal sealed partial class PainterWindow
                 Array.Sort(work,0,i);
                 double p95=work[(int)Math.Ceiling(i*.95)-1];
                 string id=stress?"PF8":percent==200?"Fast200":"FastFit";
+                trace?.Save(id+"."+tool);
                 test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && Doc.RedrawnTiles<Doc.TouchedTiles : p95<5,
                     $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {intervals.Drops}, max gap {intervals.MaximumMs:F2} ms, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}, gaps [{intervals.Details()}]");
             }

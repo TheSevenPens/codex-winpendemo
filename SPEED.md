@@ -58,6 +58,33 @@ A tighter tile visibility check recorded 65/5940 gaps at 200% and 20/5940 at Fit
 
 Stage 2A ended the minute with two new history entries despite three generated strokes and a final lift. The original trace cannot establish why. The follow-up check records whether each stroke started, whether the window deactivated during it, the history count at each lift and whether contact ended. Both painters recorded three consecutive entries and no deactivation on a separate rerun. Each still had six long intervals. The final automated suite passed 171/171.
 
+### Windows scheduling and presentation trace · 2026-12-14
+
+A [Windows Performance Recorder capture](tools/FrameTrace/README.md) of Stage 2B speed testing matched raw callback timestamps to context switches, ready-thread events, DWM scheduling and application DxgKrnl Present events. The GPU and DesktopComposition light profiles reported zero lost events. Eight intervals exceeded 25.42 ms. The trace reproduced Fit and stress pauses but **no 200% gaps**. It cannot explain every pause seen in other runs.
+
+* During four stationary airbrush gaps (30.89–35.34 ms), no new canvas render followed the preceding callback. The thread issuing most Presents waited twice. The UI thread resumed within 0.02 ms of its final ready event. DWM kept scheduling frames.
+* During upright Pencil and imported Fit Pencil, the Present thread was off CPU for about 16 ms. A vertical blank wait event occurred just before the next callback.
+* During imported Fit Round and Eraser, the first app Present came 27.18 and 26.95 ms into the interval. Neither showed a long ready-to-running delay on the UI thread. These events do not establish GPU completion or a specific driver fault.
+
+Turning off OpenGL swap synchronization still left gaps and changed callback cadence. That experiment was removed. The retained change redraws the existing canvas when spray is active but no tile is dirty. It costs an extra draw in those frames. It does not add a deposit, upload tiles or request animation after lift. The window checks hold the spray clock at zero to verify redraw, unchanged ink and idle behavior after release.
+
+Five alternating pairs of Stage 2B stress runs with callback logging, without WPR, measured 239 intervals per held-airbrush trial.
+
+| Build | Long intervals per run | Total / 1195 | Maximum |
+| --- | --- | ---: | ---: |
+| Original | 4, 5, 8, 4, 2 | 23 | 36.31 ms |
+| Redraw while spraying | 0, 0, 1, 0, 0 | 1 | 26.87 ms |
+
+All 23 original gaps followed callbacks without a canvas render. The one remaining gap had a canvas render ending at 6.94 ms. All ten stress runs passed the existing work and lift checks.
+
+The separate release gate without tracing **failed**. All 15 speed trials, 172 automated tests, 104 gallery checks and 32 replays passed. In the full five Stage 2B speed runs, held spray recorded 1, 2, 0, 0 and 1 long intervals. Each followed a canvas render. At 200% the other workloads still recorded 50/5940. All three stages completed their sustained strokes. The painters used Round at Fit in the sustained test, separate from the held spray workload.
+
+| Stage | Speed trials passed | Sustained hover gaps / max | Sustained drawing gaps / max |
+| --- | ---: | --- | --- |
+| 1 | 5/5 | 1 / 28.53 ms | 0 / 19.87 ms |
+| 2A | 5/5 | 1 / 33.43 ms | 4 / 33.49 ms |
+| 2B | 5/5 | 0 / 23.31 ms | 3 / 27.64 ms |
+
 ### Reproducing the release gate
 
 Run `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` on an interactive Windows desktop. Keep the test windows visible and leave the machine idle. The extended run includes solution tests, gallery layouts, stage window checks and replays. It launches each stage in a fresh process for each of five consecutive `--selftest --speed` runs and one `--selftest --sustain` run. All five must pass. The runner retains failures and continues the remaining performance trials. The shorter default command still runs one speed trial per stage. Hardware injection and deliberate fault builds remain separate opt-ins.
