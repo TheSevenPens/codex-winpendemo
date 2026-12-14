@@ -163,17 +163,10 @@ internal sealed partial class PainterWindow
         foreach(int id in Doc.Dirty)
         {
             var (x,y,w,h)=Doc.Bounds(id);
-            bool blank=true;
-            for(int j=0;j<h;j++)
-            for(int i=0;i<w;i++)
-            {
-                uint pixel=Doc.Composite(x+i,y+j);
-                if(pixel!=uint.MaxValue) blank=false;
-                buffer[j*w+i]=(int)((pixel&0xff00ff00)|((pixel&255)<<16)|((pixel>>16)&255));
-            }
-            if(blank) board.Remove(x,y);
-            else board.Upload(x,y,w,h,buffer);
+            bool ink=Doc.RenderTile(id,buffer);
+            board.UpdateRegion(x,y,w,h,buffer,ink);
         }
+        board.FinishUpdates();
         Doc.Dirty.Clear();
         board.InvalidateVisual();
         UpdateStatus();

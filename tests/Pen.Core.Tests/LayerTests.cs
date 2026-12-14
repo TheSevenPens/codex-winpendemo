@@ -2,6 +2,17 @@ using Pen.Core;
 
 public class LayerTests
 {
+    [Fact]
+    public void PF6_PF7()
+    {
+        var d=new Document(512,512);
+        d.Begin(255,1,false);d.Dab(20,20,10);
+        Assert.Single(d.Dirty);
+        d.Dirty.Clear();
+        d.Commit();
+        Assert.Empty(d.Dirty);
+    }
+
     private static void Dot(Document d,uint color,int x=25,bool erase=false)
     {
         Assert.True(d.Begin(color,1,erase));
@@ -68,6 +79,9 @@ public class LayerTests
         Assert.True(states[40-kept].AsSpan().SequenceEqual(d.Current.Pixels));
         for(int i=0;i<kept;i++) d.Redo();
         Assert.True(states[^1].AsSpan().SequenceEqual(d.Current.Pixels));
+        var empty=new Document(512,128,300*1024);
+        empty.Delete();
+        Assert.True(empty.Bytes>=512*128*4);
         d.Delete();
         Assert.InRange(d.Bytes,512*128*4,d.Budget);
     }

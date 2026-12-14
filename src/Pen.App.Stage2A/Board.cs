@@ -43,6 +43,27 @@ internal sealed class Board : Control, IDisposable
         Changed?.Invoke();
     }
 
+    private readonly Dictionary<(int,int),ILockedFramebuffer> locks=[];
+    public void FinishUpdates()
+    {
+        foreach(var fb in locks.Values) fb.Dispose();
+        locks.Clear();
+    }
+
+    public void UpdateRegion(int x,int y,int w,int h,int[] bgra,bool ink)
+    {
+        int left=x/256*256,top=y/256*256;
+        if(!tiles.TryGetValue((left,top),out var tile))
+        {
+            if(!ink) return;
+            int width=Math.Min(256,4000-left),height=Math.Min(256,3000-top);
+            tiles[(left,top)]=tile=new(new(width,height),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
+        }
+        if(!locks.TryGetValue((left,top),out var fb)) locks[(left,top)]=fb=tile.Lock();
+        for(int j=0;j<h;j++)
+            Marshal.Copy(bgra,j*w,fb.Address+(j+y-top)*fb.RowBytes+(x-left)*4,w);
+    }
+
     public void Remove(int x,int y)
     {
         if(tiles.Remove((x,y),out var tile)) tile.Dispose();
@@ -65,7 +86,12 @@ internal sealed class Board : Control, IDisposable
         {
             dc.FillRectangle(Brushes.White,new Rect(0,0,4000,3000));
             foreach(var ((x,y),tile) in tiles)
+            {
+                var centre=v.Map(x+tile.PixelSize.Width/2d,y+tile.PixelSize.Height/2d);
+                double pad=182*v.Zoom;
+                if(centre.X < -pad || centre.Y < -pad || centre.X>W+pad || centre.Y>H+pad) continue;
                 dc.DrawImage(tile,new Rect(x,y,tile.PixelSize.Width,tile.PixelSize.Height));
+            }
         }
         if(CursorPoint is { } p)
         {

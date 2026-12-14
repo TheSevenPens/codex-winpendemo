@@ -249,7 +249,9 @@ internal sealed partial class PainterWindow : Window
         bool inside=new Rect(board.Bounds.Size).Contains(pos);
         if(space || pan!=null) { Pointer(pos,local.Pressure>0,inside && local.Phase==Phase.Down);return; }
         board.CursorPoint=inside ? pos : null;
-        Feed(board.View.Transform(local),inside);
+        var mapped=board.View.Transform(local);
+        packets?.Add(mapped);
+        Feed(mapped,inside);
         board.InvalidateVisual();
     }
 }

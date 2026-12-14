@@ -23,16 +23,18 @@ public class PressureTests
         var s=new Settings();
         var last=new Sample();
         var wobble=0d;
+        var pressure=0d;
         for(int i=0;i<100;i++)
         {
             var p=new Sample { Pressure=i%2*.05,Y=i%2 };
             Assert.Equal(p,new Settings().Smooth(last,p));
             s.Pressure=s.Position=.85;
             var filtered=s.Smooth(last,p);
+            pressure+=Math.Abs(last.Pressure-filtered.Pressure);
             wobble+=Math.Abs(last.Y-filtered.Y)+Math.Abs(last.Pressure-filtered.Pressure);
             last=filtered;
         }
-        Assert.True(wobble<50);
+        Assert.True(wobble<50 && pressure<2.5);
     }
 
     private static Sample P(int x,int y,Phase phase=Phase.Move,double pressure=1) =>
@@ -41,6 +43,10 @@ public class PressureTests
     [Fact]
     public void Q4_Q5()
     {
+        var thin=new Painter(new(200,100));
+        thin.Current.Minimum=6;
+        thin.Feed(P(50,50,Phase.Down,.01));thin.Feed(P(50,50,Phase.Up));
+        Assert.True(thin.Document.Composite(50,52,false)>0);
         foreach(int size in new[]{32,200,300})
         {
             var painter=new Painter(new(1300,500));
@@ -79,6 +85,8 @@ public class PressureTests
         p.HoldEraser("E",true);p.HoldEraser("pen",true);p.HoldEraser("E",false);
         Assert.Equal(Tool.Eraser,p.Effective);
         p.HoldEraser("pen",false);Assert.Equal(Tool.Round,p.Effective);
+        p.Feed(P(150,50,Phase.Down) with {Eraser=true}); p.Feed(P(150,50,Phase.Up));
+        Assert.Equal(Tool.Round,p.Tool);
         p.Current.Size=3;
         for(int i=0;i<10;i++) p.Current.Resize(true);
         Assert.True(p.Current.Size>=13);

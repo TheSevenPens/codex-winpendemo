@@ -21,3 +21,16 @@ Stage 1 times start at packet processing and end after presentation requests. No
 | 2A view | 6 scale cases | 14 interaction tests in 118 ms | V9 and sampling screen checks passed |
 | 2A document | 200 strokes plus 3 changes | peak 52,828,120 / 25,151,224 bytes | 512 / 24 MiB budgets |
 | 2A pressure | Q1–6 and T5 | interaction suite 173 ms | 32, 200 and 300 px tapers |
+
+## Stage 2A
+
+| Workload | Averages by second (ms) | p95 / lift (ms) | Long callback gaps |
+| --- | --- | --- | --- |
+| Round Fit | 0.52 / 0.43 | 0.93 / 2.47 | 1 |
+| Round 200% | 0.33 / 0.19 | 0.44 / 5.42 | 0 |
+| Round 300 px | 3.77 / 6.09 / 7.30 / 6.22 | 12.79 / 58.61 | 71 |
+| Eraser Fit | 0.23 / 0.26 / 0.17 | 0.50 / 2.35 | 33 |
+| Eraser 200% | 0.36 / 0.26 | 0.86 / 5.37 | 1 |
+| Eraser 300 px | 4.99 / 5.20 / 4.02 / 3.53 | 9.33 / 54.63 | 107 |
+
+PF6 compose 1.546 ms, commit 4.099 ms. PF7 one tile 0.580 ms, view invalidation 0.019 ms, excluding asynchronous GPU work.

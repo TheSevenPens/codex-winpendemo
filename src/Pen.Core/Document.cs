@@ -78,6 +78,9 @@ public sealed class Document
     {
         Cancel();
         if(past.Last is not { } last) return;
+#if FAULTS
+        if(Faults.Has("lost-undo")) { return; }
+#endif
         last.Value.Undo();
         future.Push(last.Value);
         past.RemoveLast();
@@ -102,7 +105,13 @@ public sealed class Document
     {
         Cancel();
         void Apply(Action action) { action();Invalidate(); }
+#if FAULTS
+        if(Faults.Has("free-delete")) { bytes=0; }
+#endif
         Apply(redo);
+#if FAULTS
+        if(Faults.Has("no-property-history")) { return; }
+#endif
         Record(new(()=>Apply(undo),()=>Apply(redo),bytes));
     }
 
@@ -143,6 +152,9 @@ public sealed class Document
         target=Current;
         color=rgb;
         opacity=(float)strength;
+#if FAULTS
+        if(Faults.Has("paint-eraser")) { removing=false; }
+#endif
         erase=removing;
         return true;
     }
@@ -175,6 +187,9 @@ public sealed class Document
     public void Dab(double x,double y,double diameter,double amount=1,bool flow=false)
     {
         if(target==null || diameter<=0) return;
+#if FAULTS
+        if(Faults.Has("full-dirty")) { Invalidate(); }
+#endif
         double r=diameter/2,outer=r+.5,inner=Math.Max(0,r-.5);
         int x0=Math.Max(0,(int)(x-outer)),y0=Math.Max(0,(int)(y-outer));
         int x1=Math.Min(Width,(int)Math.Ceiling(x+outer)),y1=Math.Min(Height,(int)Math.Ceiling(y+outer));
@@ -221,6 +236,38 @@ public sealed class Document
             ((pixel>>16)&255)*k+((color>>16)&255)*weight,locked ? alpha : alpha*k+255*weight);
     }
 
+    // Resolve the live mask once per tile and composite directly into the upload buffer.
+    public bool RenderTile(int id,int[] bgra)
+    {
+        var (x,y,w,h)=Bounds(id);
+        masks.TryGetValue(id,out var coverage);
+        Array.Fill(bgra,-1,0,w*h);
+        bool blank=true;
+        foreach(var layer in layers)
+        {
+            if(!layer.Visible || layer.Opacity<=0) continue;
+            float f=(float)layer.Opacity;
+            bool live=target==layer && coverage!=null;
+            for(int j=0;j<h;j++)
+            {
+                int offset=(j+y)*Width+x;
+                for(int i=0;i<w;i++)
+                {
+                    uint p=layer.Pixels[offset+i];
+                    if(live) p=Paint(p,coverage![j*Tile+i]);
+                    if(p==0) continue;
+                    blank=false;
+                    int k=j*w+i;
+                    uint below=(uint)bgra[k];
+                    float inv=1-(p>>24)*f/255;
+                    bgra[k]=(int)Pack(((p>>16)&255)*f+(below&255)*inv,
+                        ((p>>8)&255)*f+((below>>8)&255)*inv,(p&255)*f+((below>>16)&255)*inv,255);
+                }
+            }
+        }
+        return !blank;
+    }
+
     public uint Composite(int x,int y,bool paper=true)
     {
         float r=paper?255:0,g=r,b=r,a=r;
@@ -233,6 +280,9 @@ public sealed class Document
             if(l==target && masks.TryGetValue(y/Tile*Columns+x/Tile,out var coverage))
                 p=Paint(p,coverage[y%Tile*Tile+x%Tile]);
             if(p==0) continue;
+#if FAULTS
+        if(Faults.Has("no-layer-alpha")) { l.Opacity=1; }
+#endif
             float f=(float)l.Opacity, k=1-(p>>24)*f/255;
             r=r*k+(p&255)*f;g=g*k+((p>>8)&255)*f;b=b*k+((p>>16)&255)*f;a=a*k+(p>>24)*f;
         }
@@ -257,6 +307,9 @@ public sealed class Document
         if(target is not { } layer) return;
         if(touched.Count==0) { Release();return; }
         TouchedTiles=touched.Count;
+#if FAULTS
+        if(Faults.Has("double-alpha")) { opacity*=opacity; }
+#endif
         var ids=touched.ToArray();
         var old=new uint[ids.Length*Tile*Tile];
         void Swap()
@@ -286,6 +339,12 @@ public sealed class Document
                 for(int i=0;i<w;i++) layer.Pixels[pos+i]=Paint(layer.Pixels[pos+i],coverage[j*Tile+i]);
             }
         }
+#if FAULTS
+        if(Faults.Has("whole-layer")) { Bytes+=layer.Pixels.LongLength*4; }
+#endif
+#if FAULTS
+        if(Faults.Has("redisplay")) { Invalidate(); }
+#endif
         Record(new(Swap,Swap,old.LongLength*4+ids.Length*4+128));
         Release();
     }

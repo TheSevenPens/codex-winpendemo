@@ -1,5 +1,35 @@
 $ErrorActionPreference = 'Stop'
 $cases = @(
+    'bad-inverse|Interaction|V1'
+    'lost-anchor|Interaction|V1'
+    'fractional|Interaction|V1'
+    'no-tilt|Interaction|V1'
+    'no-view|Interaction|V1'
+    'unbounded|Interaction|V1'
+    'no-vertical|Interaction|V1'
+    'no-pan|Interaction|V1'
+    'no-zoom-rung|Interaction|V1'
+    'no-layer-alpha|Core|L1'
+    'paint-eraser|Core|L2'
+    'double-alpha|Core|L3'
+    'lost-undo|Core|L4'
+    'whole-layer|Core|L5'
+    'no-property-history|Core|L6'
+    'free-delete|Core|L7'
+    'redisplay|Core|PF6'
+    'full-dirty|Core|PF7'
+    'no-deadzone|Interaction|Q1'
+    'no-catchup|Interaction|Q4'
+    'no-minimum|Interaction|Q5'
+    'end-spacing|Interaction|Q5'
+    'start-spacing|Interaction|Q5'
+    'short-lift|Interaction|Q5'
+    'lost-crossing|Interaction|Q5'
+    'minimum-deadzone|Interaction|Q6'
+    'shared-curve|Interaction|T5'
+    'sticky-eraser|Interaction|T5'
+    'no-pressure-ema|Interaction|Q2'
+    'no-position-ema|Interaction|Q3'
     'gap-blob|App|B4'
     'no-interpolation|Core|B3'
     'no-airbrush|Core|B10'
@@ -24,6 +54,7 @@ try {
         dotnet build "tests/Pen.$suite.Tests" -c Faults
         if ($LASTEXITCODE) { throw "Fault build failed" }
     }
+    $missed = @()
     foreach ($case in $cases) {
         $name,$suite,$id = $case.Split('|')
         $env:PEN_FAULT = $name
@@ -31,9 +62,11 @@ try {
         $result = & dotnet "tests/$project/bin/Faults/net10.0-windows/$project.dll" -noColor 2>&1 | Out-String
         if ($LASTEXITCODE -eq 0 -or $result -notmatch "$id.*\[FAIL\]") {
             Write-Output $result
-            throw "Uncaught fault $name ($id)"
+            $missed += $name
+            continue
         }
         Write-Output "CAUGHT $name by $id"
     }
+    if ($missed.Count) { throw "Uncaught faults $missed" }
 }
 finally { $env:PEN_FAULT = $oldFault }

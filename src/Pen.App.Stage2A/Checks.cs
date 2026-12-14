@@ -19,6 +19,14 @@ internal sealed partial class PainterWindow
         test.CheckWindowPlacement(handle);
         test.CheckGestureQuery(handle);
         test.ReportScale(RenderScaling);
+        int replay=Array.IndexOf(args,"--replay");
+        if(replay>=0)
+        {
+            await Playback(test,args.ElementAtOrDefault(replay+1));
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"replay.json"),JsonSerializer.Serialize(new {results=test.Format()}));
+            test.Emit();
+            return test.AllPassed?0:1;
+        }
         var bounds=board.Bounds;
         foreach(string theme in new[]{"Light","Dark","System"})
         {
@@ -96,6 +104,13 @@ internal sealed partial class PainterWindow
         Feed(new Pen.Core.Sample { Phase=Pen.Core.Phase.Up },true);
         ReleaseKey(Avalonia.Input.Key.E);
         test.Check("Keys.E",tapped && held && painter.Tool==Pen.Interaction.Tool.Round,"tap, B, temporary erasing stroke");
+        if(args.Contains("--inject") && !await Inject(test,handle))
+        {
+            test.Skip("inject","foreground or injection target unavailable");
+            test.Emit();
+            return 2;
+        }
+        if(args.Contains("--speed")) await Measure(test);
         int code=test.AllPassed?0:1;
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"selftest.json"),JsonSerializer.Serialize(new { code,results=test.Format() }));
         test.Emit();

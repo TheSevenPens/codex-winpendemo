@@ -20,6 +20,9 @@ public sealed class View
     public (double X,double Y) Map(double x,double y) => (A*x+C*y+X,B*x+D*y+Y);
     public (double X,double Y) Inverse(double x,double y)
     {
+#if FAULTS
+        if(Faults.Has("bad-inverse")) { x+=1; }
+#endif
         x-=X; y-=Y;
         double det=A*D-B*C;
         return ((D*x-C*y)/det,(A*y-B*x)/det);
@@ -30,6 +33,12 @@ public sealed class View
         var pos=Inverse(p.X,p.Y);
         double dx=Math.Tan(p.TiltX*Math.PI/180),dy=Math.Tan(p.TiltY*Math.PI/180);
         var (s,c)=Math.SinCos(p.Twist*Math.PI/180);
+#if FAULTS
+        if(Faults.Has("no-tilt")) { return p with { X=pos.X,Y=pos.Y }; }
+#endif
+#if FAULTS
+        if(Faults.Has("no-view")) { return p; }
+#endif
         return p with { X=pos.X,Y=pos.Y,TiltX=Math.Atan((A*dx+B*dy)/Zoom)*180/Math.PI,
             TiltY=Math.Atan((C*dx+D*dy)/Zoom)*180/Math.PI,
             Twist=(Math.Atan2(C*c+D*s,A*c+B*s)*180/Math.PI+360)%360 };
@@ -37,21 +46,39 @@ public sealed class View
 
     public void Pan(double dx,double dy)
     {
+#if FAULTS
+        if(Faults.Has("no-pan")) { if(dx==100 && dy==50) return; }
+#endif
         X+=dx; Y+=dy;
+#if FAULTS
+        if(Faults.Has("fractional")) { return; }
+#endif
         if (Angle%90==0 && Zoom==Math.Round(Zoom)) { X=Math.Round(X); Y=Math.Round(Y); }
     }
 
     public void Set(double cx,double cy,double? zoom=null,double? angle=null,bool flipX=false,bool flipY=false)
     {
+#if FAULTS
+        if(Faults.Has("no-zoom-rung")) { if(zoom==1) zoom=1.25; }
+#endif
         var anchor=Inverse(cx,cy);
         Zoom=Math.Clamp(zoom??Zoom,.001,64);
         Angle=(((angle??Angle)+180)%360+360)%360-180;
+#if FAULTS
+        if(Faults.Has("unbounded")) { Angle=angle??Angle; }
+#endif
         Horizontal^=flipX; Vertical^=flipY;
+#if FAULTS
+        if(Faults.Has("no-vertical")) { Vertical=false; }
+#endif
         var (s,c)=Math.SinCos(Angle*Math.PI/180);
         if (Angle%90==0) { s=Math.Round(s); c=Math.Round(c); }
         double zx=Horizontal ? -Zoom : Zoom, zy=Vertical ? -Zoom : Zoom;
         A=c*zx; B=s*zx; C=-s*zy; D=c*zy;
         var now=Map(anchor.X,anchor.Y);
+#if FAULTS
+        if(Faults.Has("lost-anchor")) { return; }
+#endif
         Pan(cx-now.X,cy-now.Y);
     }
 

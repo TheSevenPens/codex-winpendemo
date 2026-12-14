@@ -5,10 +5,13 @@
 | App | Automated | Real pen | Checks | Tag |
 | --- | --- | --- | --- | --- |
 | [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Checklist](src/Pen.App.Stage1/CHECKS.md) | `stage-1-done` |
+| [Stage 2A · Painter engine](src/Pen.App.Stage2A) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2a-painter-engine.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage2A/Checks.cs) · [Checklist](src/Pen.App.Stage2A/CHECKS.md) | `stage-2a-done` |
 
-Run `dotnet run --project src/Pen.App.Stage1`. Append `-- --selftest` for the live window checks.
+Run `dotnet run --project src/Pen.App.Stage1` or `dotnet run --project src/Pen.App.Stage2A`. Append `-- --selftest` for the live window checks.
 
 Only Avalonia Pointer on Windows x64 is available. The tester displays samples and draws with five diagnostic brushes. Touch is ignored. The tester has no layers, undo, zoom, saving or color controls. The eraser end draws red.
+
+2A uses plain controls, Round and Eraser, 8-bit normal layers, no locks, reordering, renaming, import, export or layered save. No touch, groups, masks, filters, selection, fill or smudge. Closing loses the work.
 
 ## Reading log
 
@@ -80,3 +83,11 @@ Reviewed the long-session workload and L1–L7 before the history tests.
 [ build-a-pen-web-app/painter/3-pressure-and-smoothing.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/3-pressure-and-smoothing.md) · [ painting-app-ui/app-shell.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/app-shell.md)
 
 Read EMA, catch-up and selective redraw details, plus tap/hold and bracket rules.
+
+### Step 8
+
+[Report](STEP-08.md)
+
+[ build-a-pen-web-app/reference-painter/check-faults.mjs ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference-painter/check-faults.mjs) · [ build-a-pen-web-app/painter/4-brushes-and-tools.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/4-brushes-and-tools.md)
+
+Reviewed fault names, performance cases and the physical-pen checklist.
