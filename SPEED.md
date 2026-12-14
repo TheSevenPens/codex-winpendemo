@@ -85,6 +85,34 @@ The separate release gate without tracing **failed**. All 15 speed trials, 172 a
 | 2A | 5/5 | 1 / 33.43 ms | 4 / 33.49 ms |
 | 2B | 5/5 | 0 / 23.31 ms | 3 / 27.64 ms |
 
+### Sustained drawing and the GPU cache · 2026-12-14
+
+**The extended release gate passed** on the RTX 3060 at 225%. All 15 speed runs, 181 automated tests, 104 gallery layouts and 32 replay checks passed. The three 60-second runs recorded zero intervals over 25.42 ms out of 10,805. No threshold, workload or warmup changed.
+
+| Stage | Hover max | Drawing max | Sustained gaps | Speed runs passed |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 20.90 ms | 20.83 ms | 0/3601 | 5/5 |
+| 2A | 20.15 ms | 19.18 ms | 0/3602 | 5/5 |
+| 2B | 19.88 ms | 20.84 ms | 0/3602 | 5/5 |
+
+The separate speed runs still showed nine long intervals. Stage 1 had one in Tilt Direction. In Stage 2A the first Round interval at Fit was 31.81–40.52 ms in all five runs. Stage 2B had one imported Fit gap and two stress gaps. Its 200% cases improved from 50/5940 in the preceding suite to 0/5940.
+
+#### How the change was isolated
+
+Windows canceled the elevation prompt before WPR started. For these sustained runs temporary Avalonia draw operations bracketed the canvas commands on the render thread. They sampled the [desktop composition clock](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmgetcompositiontiminginfo) and thread cycles alongside raw callback timestamps. These samples do not identify kernel waits, individual swap completion, GPU execution time or physical pen latency. The probes were removed before the paired comparison and release gate.
+
+| Instrumented minute | Median canvas command time | p95 | Late callbacks |
+| --- | ---: | ---: | ---: |
+| Stage 1 default | 0.16 ms | 0.52 ms | 0 |
+| Stage 2A default | 10.20 ms | 11.19 ms | 2 |
+| Stage 2A 128 MiB | 0.31 ms | 0.54 ms | 0 |
+| Stage 2B default | 3.65 ms | 6.24 ms | 5 |
+| Stage 2B 128 MiB | 0.06 ms | 0.62 ms | 0 |
+
+The installed Avalonia Skia backend defaults to a 29,491,200-byte resource cache. A 4000 × 3000 BGRA canvas can occupy 48,000,000 bytes before filtering levels, other display copies and window resources. Both painters now allow Skia to retain up to 128 MiB of cached GPU resources per context. This may increase graphics memory use. Stage 1 keeps its default. Changing sampling or borrowing the reduced Fit cache alone did not clear the sustained gate. Original filters, tile layouts and presentation settings remain in place.
+
+In separate uninstrumented minutes Stage 2B recorded eight gaps with the default and zero with 128 MiB. Reversing the order for Stage 2A gave zero with 128 MiB and two with the default. This result supports cache pressure as a contributor on this machine. Repeat on target hardware before choosing a budget, especially with integrated graphics or several windows.
+
 ### Reproducing the release gate
 
 Run `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` on an interactive Windows desktop. Keep the test windows visible and leave the machine idle. The extended run includes solution tests, gallery layouts, stage window checks and replays. It launches each stage in a fresh process for each of five consecutive `--selftest --speed` runs and one `--selftest --sustain` run. All five must pass. The runner retains failures and continues the remaining performance trials. The shorter default command still runs one speed trial per stage. Hardware injection and deliberate fault builds remain separate opt-ins.

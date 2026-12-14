@@ -16,17 +16,27 @@ int pid = int.Parse(rows[0][0]), ui = int.Parse(rows[0][1]);
 long hz = long.Parse(rows[0][2]);
 double Ms(long ticks) => ticks * 1000d / hz;
 var gaps = new List<(long Start, long End, string Label)>();
+long first = long.Parse(rows[0][5]);
 long previous = 0;
 foreach (var row in rows)
 {
     long stamp = long.Parse(row[5]);
     if (stamp <= previous) throw new InvalidDataException("Non-increasing QPC timestamps.");
     if (row[4] != "0" && Ms(stamp - previous) > FrameIntervals.LimitMs)
-        gaps.Add((previous, stamp, $"{row[3]} #{row[4]}"));
+    {
+        string label = $"{row[3]} #{row[4]}";
+        if (row[3] == "Sustain")
+        {
+            double seconds = (previous - first) / (double)hz;
+            label += $" {seconds:F3}s {(SustainedInput.Drawing(seconds) ? "Draw" : "Hover")}";
+        }
+        gaps.Add((previous, stamp, label));
+    }
     previous = stamp;
 }
 
 using var source = new ETWTraceEventSource(args[1]);
+var threads = new HashSet<int> { ui };
 var switches = new List<(long Time, int Thread, char State)>();
 var presents = new List<(long Time, int Thread)>();
 var waits = new List<long>();
@@ -36,11 +46,15 @@ var dwm = new List<long>();
 source.Kernel.ThreadCSwitch += e =>
 {
     if (e.OldProcessID == pid) switches.Add((e.TimeStampQPC, e.OldThreadID, '-'));
-    if (e.NewProcessID == pid) switches.Add((e.TimeStampQPC, e.NewThreadID, '+'));
+    if (e.NewProcessID == pid)
+    {
+        threads.Add(e.NewThreadID);
+        switches.Add((e.TimeStampQPC, e.NewThreadID, '+'));
+    }
 };
 source.Kernel.DispatcherReadyThread += e =>
 {
-    if (e.AwakenedThreadID == ui) switches.Add((e.TimeStampQPC, ui, 'R'));
+    if (threads.Contains(e.AwakenedThreadID)) switches.Add((e.TimeStampQPC, e.AwakenedThreadID, 'R'));
 };
 source.Dynamic.All += e =>
 {
@@ -55,18 +69,34 @@ source.Dynamic.All += e =>
 #pragma warning restore CS0618
 source.Process();
 Console.WriteLine($"PID {pid}, UI thread {ui}, {gaps.Count} long intervals, {source.EventsLost} events lost");
-if (source.EventsLost != 0 || presents.Count == 0 || dwm.Count == 0 || !switches.Any(s => s.State == 'R'))
+if (source.EventsLost != 0 || presents.Count == 0 || dwm.Count == 0 || !switches.Any(s => s.Thread == ui && s.State == 'R'))
 {
     Console.Error.WriteLine("Incomplete trace. Check profiles, PID and lost events.");
     return 1;
 }
 
-long first = long.Parse(rows[0][5]);
 if (dwm[0] > first || dwm[^1] < previous || !presents.Any(p => p.Time >= first && p.Time <= previous))
     throw new InvalidDataException("Capture does not cover the workload.");
 var render = presents.Where(p => p.Time >= first && p.Time <= previous)
     .GroupBy(p => p.Thread).MaxBy(g => g.Count())!.Key;
 Console.WriteLine($"Most frequent Present thread {render}. All times in ms from the preceding callback.");
+if (rows.All(row => row[3] == "Sustain"))
+{
+    // Count only complete event intervals inside the continuous workload.
+    void Summary(string name, IEnumerable<long> times)
+    {
+        var stamps = times.Where(t => t >= first && t <= previous).ToArray();
+        if (stamps.Length < 2)
+        {
+            Console.WriteLine($"{name}: insufficient events");
+            return;
+        }
+        var gapsMs = stamps.Zip(stamps.Skip(1), (a,b) => Ms(b-a)).ToArray();
+        Console.WriteLine($"{name}: {gapsMs.Length} intervals, {gapsMs.Count(t => t > FrameIntervals.LimitMs)} long, max {gapsMs.Max():F2} ms");
+    }
+    Summary("App Present", presents.Select(p => p.Time));
+    Summary("Desktop DWM schedule", dwm);
+}
 foreach (var (start, end, label) in gaps)
 {
     string Times(IEnumerable<long> times) => string.Join(",", times.Where(t => t >= start && t < end)

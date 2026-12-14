@@ -8,7 +8,7 @@ namespace Pen.Replay;
 public static class SustainedInput
 {
     public const int Seconds = 60;
-    private static bool Drawing(double seconds) => seconds >= 0 && seconds < Seconds && (int)(seconds / 10) % 2 == 1;
+    public static bool Drawing(double seconds) => seconds >= 0 && seconds < Seconds && (int)(seconds / 10) % 2 == 1;
 
     public static void EnvironmentInfo(SelfTest test, double scale)
     {

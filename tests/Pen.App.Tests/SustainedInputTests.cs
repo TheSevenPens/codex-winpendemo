@@ -24,6 +24,21 @@ public class SustainedInputTests
         Assert.Contains("stroke 3 started True deactivated False", history.Details());
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(9.999, false)]
+    [InlineData(10, true)]
+    [InlineData(19.999, true)]
+    [InlineData(20, false)]
+    [InlineData(30, true)]
+    [InlineData(40, false)]
+    [InlineData(50, true)]
+    [InlineData(60, false)]
+    public void TraceUsesPhaseAtBeginningOfInterval(double at, bool draw)
+    {
+        Assert.Equal(draw, SustainedInput.Drawing(at));
+    }
+
     private sealed class Clock : TimeProvider
     {
         public long Milliseconds;
