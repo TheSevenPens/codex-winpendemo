@@ -1,0 +1,163 @@
+CAUGHT bad-inverse by V1
+CAUGHT lost-anchor by V1
+CAUGHT fractional by V1
+CAUGHT no-tilt by V1
+CAUGHT no-view by V1
+CAUGHT unbounded by V1
+CAUGHT no-vertical by V1
+CAUGHT no-pan by V1
+CAUGHT no-zoom-rung by V1
+CAUGHT no-layer-alpha by L1
+CAUGHT paint-eraser by L2
+CAUGHT double-alpha by L3
+CAUGHT lost-undo by L4
+CAUGHT whole-layer by L5
+CAUGHT no-property-history by L6
+CAUGHT free-delete by L7
+CAUGHT redisplay by PF6
+CAUGHT full-dirty by PF7
+CAUGHT lose-hue by K2
+CAUGHT short-hex by K3
+CAUGHT flip-wheel by K4
+CAUGHT gray by K9
+CAUGHT forget by K8
+CAUGHT cross by T6
+CAUGHT no-clock by T1
+CAUGHT always-spray by T1
+CAUGHT upright by T2
+CAUGHT no-pick by T3
+CAUGHT stale-png by T4
+CAUGHT unlock by History
+CAUGHT no-deadzone by Q1
+CAUGHT no-catchup by Q4
+CAUGHT no-minimum by Q5
+CAUGHT end-spacing by Q5
+CAUGHT start-spacing by Q5
+CAUGHT short-lift by Q5
+CAUGHT lost-crossing by Q5
+CAUGHT minimum-deadzone by Q6
+CAUGHT shared-curve by T5
+CAUGHT sticky-eraser by T5
+CAUGHT no-pressure-ema by Q2
+CAUGHT no-position-ema by Q3
+CAUGHT gap-blob by B4
+CAUGHT no-interpolation by B3
+CAUGHT no-airbrush by B10
+CAUGHT wide-gaps by B6
+CAUGHT flow-only by B9
+CAUGHT ignore-eraser by I13
+CAUGHT commit-cancel by I6
+CAUGHT release-tail by I9
+CAUGHT keep-after-clear by I10
+CAUGHT accept-touch by I4
+CAUGHT steal-pen by I5
+CAUGHT no-grow by D5
+CAUGHT ignore-capture by I7
+CAUGHT ignore-leave by I11
+CAUGHT round-time by R1
+CAUGHT no-offset by D3
+CAUGHT no-pressure by I8
+[PASS] PF1.50                    0.0160 ms/dab
+[PASS] PF1.70                    0.0236 ms/dab
+[PASS] PF3                       0.3055 ms/change, 262144 bytes
+[PASS] WP1                       one dirty tile, zero on unchanged upload
+[PASS] PF3.WP1.1                 simulated 1x, 262144 bytes, 0.3263 ms/change
+[PASS] PF3.WP1.3                 simulated 3x, 262144 bytes, 0.3548 ms/change
+[PASS] WP3                       0 idle callbacks, last render 0.049 ms
+[PASS] WI3                       move by 37,23 device px
+[PASS] WI4                       dock start ignored, canvas stroke reaches last column
+[PASS] WI6.20                    gesture suppression
+[PASS] WI6.1450                  gesture suppression
+RESULT 26/26 passed
+[PASS] PF1.50                    0.0164 ms/dab
+[PASS] PF1.70                    0.0228 ms/dab
+[PASS] PF3                       0.3579 ms/change, 262144 bytes
+[PASS] WP1                       one dirty tile, zero on unchanged upload
+[PASS] PF3.WP1.1                 simulated 1x, 262144 bytes, 0.3319 ms/change
+[PASS] PF3.WP1.3                 simulated 3x, 262144 bytes, 0.3586 ms/change
+[PASS] WP3                       0 idle callbacks, last render 0.059 ms
+[PASS] WI3                       move by 37,23 device px
+[PASS] WI4                       dock start ignored, canvas stroke reaches last column
+[PASS] WI6.20                    gesture suppression
+[PASS] WI6.1450                  gesture suppression
+[PASS] WP2.Width                 0 core bytes
+[PASS] PF2                       0.829 ms, 0 dirty
+[PASS] WP2.Opacity               0 core bytes
+[PASS] WP2.TiltDirection         0 core bytes
+[PASS] WP2.TiltAmount            0 core bytes
+[PASS] WP2.Rotation              0 core bytes
+[PASS] PF4                       work 0.038/0.059 ms, up 0.014, render p95 0.045, drops 0, GC 1, avg 16.58, gaps 
+[PASS] PF5.Width                 work 0.547/1.472 ms, up 0.506, render p95 0.017, drops 0, GC 0, avg 16.50, gaps 
+[PASS] PF5.Opacity               work 0.567/1.206 ms, up 6.874, render p95 0.018, drops 0, GC 0, avg 16.50, gaps 
+[PASS] PF5.TiltDirection         work 0.732/1.874 ms, up 0.790, render p95 0.041, drops 0, GC 0, avg 16.50, gaps 
+[PASS] PF5.TiltAmount            work 0.639/1.223 ms, up 0.748, render p95 0.043, drops 0, GC 1, avg 16.50, gaps 
+[PASS] PF5.Rotation              work 0.701/1.772 ms, up 0.707, render p95 0.039, drops 0, GC 0, avg 16.50, gaps 
+RESULT 38/38 passed
+[PASS] PF1.50                    0.0146 ms/dab
+[PASS] PF1.70                    0.0227 ms/dab
+[PASS] PF3                       0.3201 ms/change, 262144 bytes
+[PASS] WP1                       one dirty tile, zero on unchanged upload
+[PASS] PF3.WP1.1                 simulated 1x, 262144 bytes, 0.3266 ms/change
+[PASS] PF3.WP1.3                 simulated 3x, 262144 bytes, 0.3535 ms/change
+[PASS] WP3                       0 idle callbacks, last render 0.057 ms
+[PASS] WI3                       move by 37,23 device px
+[PASS] WI4                       dock start ignored, canvas stroke reaches last column
+[PASS] WI6.20                    gesture suppression
+[PASS] WI6.1450                  gesture suppression
+RESULT 26/26 passed
+[PASS] WA3.I2.loop                       445 packets in 119 frames, equal True
+[PASS] WI1.loop                          max error 0 px
+[PASS] WI2.loop                          mean turn delta 0 rad
+[PASS] WA3.I2.low-pressure-noise         201 packets in 62 frames, equal True
+[PASS] WI1.low-pressure-noise            max error 0 px
+[PASS] WI2.low-pressure-noise            mean turn delta 0 rad
+[PASS] WA3.I2.reference-curve            481 packets in 144 frames, equal True
+[PASS] WI1.reference-curve               max error 1.14E-13 px
+[PASS] WI2.reference-curve               mean turn delta 4.89E-16 rad
+[PASS] WA3.I2.slow-second-point          120 packets in 39 frames, equal True
+[PASS] WA3.I2.wmpointer-hardware-stroke  2071 packets in 729 frames, equal True
+[PASS] WI1.wmpointer-hardware-stroke     max error 2.29E-13 px
+[PASS] WI2.wmpointer-hardware-stroke     mean turn delta 6.16E-15 rad
+RESULT 14/14 passed
+[PASS] PF1.50                    0.0158 ms/dab
+[PASS] PF1.70                    0.0247 ms/dab
+[PASS] PF3                       0.3201 ms/change, 262144 bytes
+[PASS] WP1                       one dirty tile, zero on unchanged upload
+[PASS] PF3.WP1.1                 simulated 1x, 262144 bytes, 0.4556 ms/change
+[PASS] PF3.WP1.3                 simulated 3x, 262144 bytes, 0.3761 ms/change
+[PASS] WP3                       0 idle callbacks, last render 0.039 ms
+[PASS] WI3                       move by 37,23 device px
+[PASS] WI4                       dock start ignored, canvas stroke reaches last column
+[PASS] WI6.20                    gesture suppression
+[PASS] WI6.1450                  gesture suppression
+RESULT 28/28 passed
+[PASS] PF6                  compose 1.473 ms, commit 6.012 ms
+[PASS] PF7                  one tile 0.658 ms, view invalidation 0.039 ms
+[PASS] PF8.Round            171 frames in 4.01s, avg 3.69/6.10/8.06/7.03, p95 15.02, up 42.69, drops 66, redraw 86/1239
+[PASS] PF8.Eraser           168 frames in 4.00s, avg 4.29/4.92/2.92/4.75, p95 10.56, up 33.87, drops 71, redraw 86/1239
+RESULT 29/29 passed
+[PASS] WA3.loop.json                      445 packets, 1 edits
+[PASS] WA3.low-pressure-noise.csv         201 packets, 1 edits
+[PASS] WA3.reference-curve.csv            481 packets, 2 edits
+[PASS] WA3.slow-second-point.csv          120 packets, 2 edits
+[PASS] WA3.wmpointer-hardware-stroke.csv  2071 packets, 3 edits
+RESULT 9/9 passed
+[PASS] V7.inject            110 samples through 250%, 30 degrees, horizontal mirror, screen error 0.0418 px
+RESULT 22/22 passed
+[PASS] PF6                  compose 1.495 ms, commit 1.982 ms
+[PASS] PF7                  one tile 0.676 ms, view invalidation 0.050 ms
+[PASS] PF8.Round            188 frames in 3.99s, avg 2.00/2.12/2.56/2.89, p95 5.95, up 38.61, drops 51, redraw 86/1239
+[PASS] PF8.Eraser           181 frames in 3.99s, avg 1.89/2.54/2.51/2.75, p95 6.59, up 32.41, drops 58, redraw 86/1239
+[PASS] PF8.Airbrush         150 frames in 4.00s, avg 5.23/4.53/4.82/4.27, p95 11.20, up 41.17, drops 88, redraw 86/1239
+[PASS] PF8.Held.Airbrush    172 frames in 3.99s, avg 1.30/1.56/2.18/1.30, p95 4.45, up 0.85, drops 69, redraw 0/30
+[PASS] PF8.Pencil           110 frames in 4.02s, avg 7.09/8.41/7.49/9.66, p95 14.46, up 82.45, drops 108, redraw 389/2171
+[PASS] PF8.Upright.Pencil   106 frames in 4.00s, avg 3.26/4.41/4.13/3.96, p95 7.08, up 43.90, drops 104, redraw 389/1239
+RESULT 66/66 passed
+[PASS] WA3.loop.json                      445 packets, 1 edits
+[PASS] WA3.low-pressure-noise.csv         201 packets, 1 edits
+[PASS] WA3.reference-curve.csv            481 packets, 2 edits
+[PASS] WA3.slow-second-point.csv          120 packets, 2 edits
+[PASS] WA3.wmpointer-hardware-stroke.csv  2071 packets, 3 edits
+RESULT 9/9 passed
+[PASS] V7.inject            110 samples through 250%, 30 degrees, horizontal mirror, screen error 0.0418 px
+RESULT 35/35 passed

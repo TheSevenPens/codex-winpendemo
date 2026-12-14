@@ -2,16 +2,21 @@
 
 [Build brief](https://github.com/TheSevenPens/devnotes/issues/115) · [Guide commit](https://github.com/TheSevenPens/devnotes/tree/076c19ad1b408687e4e5c6b36b75b0215450fd8c) `076c19ad1b408687e4e5c6b36b75b0215450fd8c`
 
+[WinPenKit](https://github.com/TheSevenPens/WinPenKit/tree/e5a7f61b78d64d6a77249b27bd76975af4d6cb4c) `e5a7f61b78d64d6a77249b27bd76975af4d6cb4c`. Windows x64, framework-dependent .NET 10. [Build instructions](README.md).
+
 | App | Automated | Real pen | Checks | Tag |
 | --- | --- | --- | --- | --- |
 | [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Checklist](src/Pen.App.Stage1/CHECKS.md) | `stage-1-done` |
 | [Stage 2A · Painter engine](src/Pen.App.Stage2A) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2a-painter-engine.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage2A/Checks.cs) · [Checklist](src/Pen.App.Stage2A/CHECKS.md) | `stage-2a-done` |
+| [Stage 2B · Painting app](src/Pen.App.Stage2B) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2b-painting-app.md) | See [report](STEP-12.md) | Pending | [Self-test](src/Pen.App.Stage2B/Checks.cs) · [Checklist](src/Pen.App.Stage2B/CHECKS.md) | `stage-2b-done` |
 
 Run `dotnet run --project src/Pen.App.Stage1` or `dotnet run --project src/Pen.App.Stage2A`. Append `-- --selftest` for the live window checks.
 
 Only Avalonia Pointer on Windows x64 is available. The tester displays samples and draws with five diagnostic brushes. Touch is ignored. The tester has no layers, undo, zoom, saving or color controls. The eraser end draws red.
 
 2A uses plain controls, Round and Eraser, 8-bit normal layers, no locks, reordering, renaming, import, export or layered save. No touch, groups, masks, filters, selection, fill or smudge. Closing loses the work.
+
+Run `dotnet run --project src/Pen.App.Stage2B -c Release` for the painting app. Press ? for shortcuts. File imports PNG and JPEG. Both PNG exports flatten the layers. There is no layered save or autosave. 8-bit normal layers only, no groups, masks, blend modes, smudge, selections, transforms, fill or touch. Very fine marks can disappear in sampled thumbnails. Check responsiveness on large tilted strokes. See the [performance log](SPEED.md), [recording credits](tests/recordings/README.md) and [guide review](STEP-13.md).
 
 ## Reading log
 
@@ -115,3 +120,11 @@ Read the layer and flat-file sections. Deferred layered saving and autosave.
 [ painting-app-ui/brush-settings.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/brush-settings.md) · [ processing-pen-data/pressure-curves/editing-a-curve.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/processing-pen-data/pressure-curves/editing-a-curve.md) · [ painting-app-ui/app-shell.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/app-shell.md)
 
 Revisited shell and curve requirements in the 2B spec. Used the two-level editor and pinned preview section of Brush settings.
+
+### Step 12
+
+[Report](STEP-12.md)
+
+[ build-a-pen-web-app/checklist.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/checklist.md) · [ build-a-pen-web-app/performance.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/performance.md) · [ build-a-pen-web-app/reference-painter/check-faults.mjs ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference-painter/check-faults.mjs) · [ build-a-pen-windows-app/5-testing.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/5-testing.md)
+
+Rechecked the evaluation rows, PF8, painter fault descriptions and Windows-specific substitutions. See [2B acceptance](src/Pen.App.Stage2B/CHECKS.md).

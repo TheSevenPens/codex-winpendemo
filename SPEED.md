@@ -18,6 +18,9 @@
 | Hardware 11.5 s | WA3 timing | 0.489 / 0.911 / 1.948 ms median / p95 / p99 | max 4.066, up 0.632, 0 drops |
 
 Stage 1 times start at packet processing and end after presentation requests. No queue wait or photon latency included. Earlier runs saw intermittent 33 ms callback gaps.
+
+| Work | Cases or size | Time or memory | Detail |
+| --- | --- | --- | --- |
 | 2A view | 6 scale cases | 14 interaction tests in 118 ms | V9 and sampling screen checks passed |
 | 2A document | 200 strokes plus 3 changes | peak 52,828,120 / 25,151,224 bytes | 512 / 24 MiB budgets |
 | 2A pressure | Q1–6 and T5 | interaction suite 173 ms | 32, 200 and 300 px tapers |
@@ -34,6 +37,68 @@ Stage 1 times start at packet processing and end after presentation requests. No
 | Eraser 300 px | 4.99 / 5.20 / 4.02 / 3.53 | 9.33 / 54.63 | 107 |
 
 PF6 compose 1.546 ms, commit 4.099 ms. PF7 one tile 0.580 ms, view invalidation 0.019 ms, excluding asynchronous GPU work.
+
+## Stage 2B
+
+| Work | Cases or size | Time | Detail |
+| --- | --- | --- | --- |
 | 2B tools | 63 tests | 6.3 s detailed test command | K1–9 and brush cases |
 | 2B PNG | 4000 × 3000, 225% | Light / Dark / System | 574 / 150 / 150 ms incl theme change, pick and compare |
 | 2B editor | 225% window | 33/33 incl PNG and popup checks | 11 s incl build and waits |
+
+### Fresh clone at fd308aa
+
+Windows 11 Pro 26200, Release, 225%, 59 Hz, RTX 3060. 4000 × 3000. PF6 compose 1.495 ms and commit 1.982 ms. PF7 one tile 0.676 ms and view invalidation 0.050 ms.
+
+The original 65° Pencil missed both PF8 limits with means 23.23 / 25.86 / 24.75 / 24.60 ms, p95 38.74 ms and lift 275.37 ms. Inner ellipse spans, SIMD grain and parallel tile work brought costs down. This table measures UI callback work including synchronous painting and upload requests. It excludes asynchronous presentation. Gaps above 1.5 refresh periods do occur. They are counted per callback interval and can cover several refreshes. A callback count below 240 in a four-second trial indicates slower delivery. The time-based PF8 batches catch up on late callbacks.
+
+| Brush | Seconds 1–4 mean ms | p95 ms | Lift ms | Callbacks / long gaps | Redraw / touched tiles |
+| --- | --- | --- | --- | --- | --- |
+| Round | 2.00 / 2.12 / 2.56 / 2.89 | 5.95 | 38.61 | 188 / 51 | 86/1239 |
+| Eraser | 1.89 / 2.54 / 2.51 / 2.75 | 6.59 | 32.41 | 181 / 58 | 86/1239 |
+| Airbrush | 5.23 / 4.53 / 4.82 / 4.27 | 11.20 | 41.17 | 150 / 88 | 86/1239 |
+| Held Airbrush | 1.30 / 1.56 / 2.18 / 1.30 | 4.45 | 0.85 | 172 / 69 | 0/30 |
+| Pencil | 7.09 / 8.41 / 7.49 / 9.66 | 14.46 | 82.45 | 110 / 108 | 389/2171 |
+| Upright Pencil | 3.26 / 4.41 / 4.13 / 3.96 | 7.08 | 43.90 | 106 / 104 | 389/1239 |
+
+Pencil is leaning 65° unless marked upright. Moving trials use 300 px, 85% smoothing and a 450 px taper. Held Airbrush sprays for four seconds. Movement uses 720 packets over four seconds.
+
+### Fast stroke
+
+Fit / 200% p95 in ms with tool defaults. Each run uses 100 callbacks with three samples per callback. The elapsed times show where delivery fell short of 180 samples/s. Thumbnail work happens on lift. Differences between the two sequences include run-to-run noise and prior paint. Import uses a full-document, opaque PNG decoded into a background layer.
+
+| Brush | Thumbnails | Thumbnails off | Imported background |
+| --- | --- | --- | --- |
+| Round | 0.97 / 0.91 | 0.97 / 0.80 | 1.51 / 1.44 |
+| Eraser | 0.97 / 1.05 | 0.71 / 1.09 | 1.41 / 1.27 |
+| Airbrush | 1.94 / 2.57 | 1.60 / 2.59 | 2.90 / 3.73 |
+| Pencil | 1.55 / 1.19 | 1.11 / 1.45 | 1.88 / 2.37 |
+
+| Run | Callbacks | Elapsed s | Mean ms by second | p95 ms | Lift ms | Gaps |
+| --- | --- | --- | --- | --- | --- | --- |
+| ThumbFit.Round | 100 | 3.99 | 0.53/0.42/0.56/0.42 | 0.97 | 1.92 | 98 |
+| Thumb200.Round | 100 | 1.68 | 0.45/0.40 | 0.91 | 1.12 | 1 |
+| ThumbFit.Eraser | 100 | 3.97 | 0.39/0.38/0.58/0.36 | 0.97 | 0.81 | 98 |
+| Thumb200.Eraser | 100 | 1.67 | 0.39/0.36 | 1.05 | 1.35 | 1 |
+| ThumbFit.Airbrush | 100 | 3.87 | 0.94/0.83/1.29/1.00 | 1.94 | 1.41 | 98 |
+| Thumb200.Airbrush | 100 | 1.67 | 0.95/1.38 | 2.57 | 1.38 | 1 |
+| ThumbFit.Pencil | 100 | 3.90 | 0.69/0.59/0.68/0.58 | 1.55 | 1.92 | 98 |
+| Thumb200.Pencil | 100 | 1.66 | 0.62/0.67 | 1.19 | 2.65 | 1 |
+| OffFit.Round | 100 | 3.68 | 0.46/0.37/0.46/0.46 | 0.97 | 0.88 | 98 |
+| Off200.Round | 100 | 1.67 | 0.47/0.44 | 0.80 | 0.92 | 1 |
+| OffFit.Eraser | 100 | 3.63 | 0.31/0.40/0.39/0.29 | 0.71 | 1.82 | 98 |
+| Off200.Eraser | 100 | 1.66 | 0.43/0.39 | 1.09 | 0.91 | 1 |
+| OffFit.Airbrush | 100 | 3.57 | 0.84/0.89/1.07/0.82 | 1.60 | 1.39 | 98 |
+| Off200.Airbrush | 100 | 1.67 | 1.22/0.98 | 2.59 | 1.42 | 1 |
+| OffFit.Pencil | 100 | 3.63 | 0.47/0.36/0.67/0.43 | 1.11 | 1.80 | 98 |
+| Off200.Pencil | 100 | 1.66 | 0.68/0.76 | 1.45 | 0.93 | 1 |
+| ImportFit.Round | 100 | 3.90 | 0.82/0.48/0.58/0.75 | 1.51 | 2.85 | 98 |
+| Import200.Round | 100 | 1.68 | 0.72/0.65 | 1.44 | 1.62 | 1 |
+| ImportFit.Eraser | 100 | 4.30 | 0.59/0.64/0.90/0.67 | 1.41 | 0.93 | 98 |
+| Import200.Eraser | 100 | 1.67 | 0.54/0.65 | 1.27 | 0.88 | 1 |
+| ImportFit.Airbrush | 100 | 4.25 | 1.58/1.52/2.03/1.51 | 2.90 | 3.32 | 98 |
+| Import200.Airbrush | 100 | 1.66 | 1.65/1.92 | 3.73 | 2.69 | 1 |
+| ImportFit.Pencil | 100 | 4.33 | 0.84/0.89/1.29/0.93 | 1.88 | 0.90 | 98 |
+| Import200.Pencil | 100 | 1.67 | 1.17/0.70 | 2.37 | 1.09 | 1 |
+
+The 2A rerun gave PF8 Round 3.69 / 6.10 / 8.06 / 7.03 ms and lift 42.69 ms. Eraser 4.29 / 4.92 / 2.92 / 4.75 ms and lift 33.87 ms. Stage 1 PF2 0.829 ms, zero extra dirty tiles.
