@@ -32,7 +32,7 @@ public sealed class GalleryWindow : Window
         var dark = new CheckBox { Content = "Dark theme", IsChecked = ActualThemeVariant == ThemeVariant.Dark };
         dark.IsCheckedChanged += (_, _) => RequestedThemeVariant =
             dark.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
-        var page = new CompactSelector<string>("Page", ["Brush preview", "Promotions", "Pressure chart", "Readouts", "Pressure curve", "Color swatches", "Color wheel", "View controls", "Status bar", "Selectors", "Layers", "Brush controls"], "Brush preview",
+        var page = new CompactSelector<string>("Page", ["Settings panel", "Brush preview", "Promotions", "Pressure chart", "Readouts", "Pressure curve", "Color swatches", "Color wheel", "View controls", "Status bar", "Selectors", "Layers", "Brush controls"], "Settings panel",
             fieldWidth: 164, labelWidth: 72);
         var width = new CompactSelector<int>("Width", [210, 260, 320, 380], 260,
             n => $"{n} DIPs", fieldWidth: 164, labelWidth: 72);
@@ -64,9 +64,11 @@ public sealed class GalleryWindow : Window
         var layers = new LayerExamples(Log) { Width = samples.Width };
         var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(), BuildToolExamples(), brush, help } };
         var previews = new PreviewExamples(Log);
-        Closed += (_, _) => previews.Dispose();
+        var settingsExample = new PreviewExamples(Log, inPanel: true);
+        Closed += (_, _) => { previews.Dispose(); settingsExample.Dispose(); };
         var pages = new Dictionary<string, Control>
         {
+            ["Settings panel"] = settingsExample,
             ["Brush preview"] = previews,
             ["Promotions"] = new PromotionExamples(Log),
             ["Pressure chart"] = new ReadoutExamples(Log, showChart: true),
@@ -99,6 +101,7 @@ public sealed class GalleryWindow : Window
             page, new WrapPanel { ItemSpacing = 14, Children = { width, enabled } }
         } });
         left.Children.Add(preview);
+        const string panelTips = "Scroll the settings below the preview. Drag on the blue area to dismiss. The first contact is blocked through lift. Try again to see an accepted contact.";
         const string previewTips = "Adjust size, opacity and bend on the same pressure ramp. Choose Eraser to reveal the paper through a dark background.";
         const string promotionTips = "Toggle the eye beside a setting to show it in the dock. Edit either copy, then switch brushes and back.";
         const string chartTips = "Drag with a pen to plot the latest 180 samples. Mouse input leaves the trace intact. Ramp fills the chart with example data.";
@@ -108,7 +111,7 @@ public sealed class GalleryWindow : Window
         const string wheelTips = "Drag the ring for hue or the triangle for saturation and value. Try Gray, change hue, then raise saturation. Esc cancels a drag.";
         const string viewTips = "Try a zoom preset, enter an angle, or mirror the sailboat. Double-tap the angle to reset rotation. Fit restores the whole drawing.";
         const string statusTips = "Tap shortened text for the full message. Change the sample input or zoom, then try a narrower width. The action buttons stay in place.";
-        var tips = new TextBlock { Text = previewTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
+        var tips = new TextBlock { Text = panelTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
         left.Children.Add(tips);
         page.Changed += choice =>
         {
@@ -126,7 +129,8 @@ public sealed class GalleryWindow : Window
                 "Readouts" => readoutTips,
                 "Pressure chart" => chartTips,
                 "Promotions" => promotionTips,
-                _ => previewTips
+                "Brush preview" => previewTips,
+                _ => panelTips
             };
         };
 

@@ -195,6 +195,7 @@ public sealed class NumericSetting : Grid
     {
         if (e.Key == Key.Escape)
         {
+            if (!IsEditing) return;
             ignoreDrag = dragging;
             Cancel();
         }

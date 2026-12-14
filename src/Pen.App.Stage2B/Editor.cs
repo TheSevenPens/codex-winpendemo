@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Pen.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Pen.Core;
 using Pen.Interaction;
 using Pen.Replay;
@@ -11,12 +10,10 @@ namespace Pen.App.Stage2B;
 
 internal sealed partial class PainterWindow
 {
-    private readonly Border settingsPanel=new() { Width=264,HorizontalAlignment=HorizontalAlignment.Left,
-        Padding=new(10),BorderBrush=Brushes.Teal,BorderThickness=new(1),IsVisible=false };
+    private readonly SettingsPanel settingsPanel=new() { Width=264,HorizontalAlignment=HorizontalAlignment.Left };
     private readonly BrushPreview strip=new();
     private PressureCurveEditor? curve;
     private Tool shownTool;
-    private bool suppress;
     private static readonly Lazy<Sample[]> ramp=new(()=>
     {
         var r=Recording.Load(Path.Combine(AppContext.BaseDirectory,"preview.json"));
@@ -36,16 +33,6 @@ internal sealed partial class PainterWindow
     {
         curve?.Cancel();
         shownTool=painter.Tool;
-        settingsPanel.IsVisible=true;
-        settingsPanel.Background=root.Background;
-        if(strip.Parent is Panel old) old.Children.Remove(strip);
-        var panel=new DockPanel();
-        var head=new StackPanel {Spacing=6};
-        var title=Row();
-        title.Children.Add(new TextBlock {Text=shownTool+" settings",Width=170,VerticalAlignment=VerticalAlignment.Center});
-        title.Children.Add(ButtonFor("✕","Close settings",HideSettings));
-        head.Children.Add(title);head.Children.Add(strip);
-        DockPanel.SetDock(head,Dock.Top);panel.Children.Add(head);
         var body=new StackPanel {Spacing=4};
         var settings=painter.Current;
         curve=new PressureCurveEditor(settings);
@@ -65,21 +52,10 @@ internal sealed partial class PainterWindow
         body.Children.Add(new DockPanel { Children={reset,endpoints} });
         body.Children.Add(curve);
         DrawSettings(body,true);
-        panel.Children.Add(new ScrollViewer {Content=body});
-        settingsPanel.Child=panel;
+        settingsPanel.Open(shownTool+" settings",strip,body);
         Preview();
     }
-    private void HideSettings() { curve?.Cancel();settingsPanel.IsVisible=false;board.Focus(); }
 
-    private bool GuardPanel(Phase phase,Point position,bool inside)
-    {
-        if(settingsPanel.IsVisible && phase==Phase.Down)
-        {
-            suppress=true;
-            if(inside && position.X>=settingsPanel.Bounds.Width) HideSettings();
-        }
-        if(!suppress) return settingsPanel.IsVisible;
-        if(phase is Phase.Up or Phase.Cancel) suppress=false;
-        return true;
-    }
+    private bool GuardPanel(Phase phase,Point position,bool inside) =>
+        settingsPanel.Consume(phase,inside && position.X>=settingsPanel.Bounds.Width);
 }

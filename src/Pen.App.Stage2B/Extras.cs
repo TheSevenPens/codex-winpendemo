@@ -16,6 +16,7 @@ internal sealed partial class PainterWindow
     {
         Register("keys","Keyboard shortcuts","Shift+OemQuestion",Shortcuts);
         Register("notes","Notes and known limitations","",Notes);
+        settingsPanel.Dismissed+=()=>{curve?.Cancel();board.Focus();};
         Register("settings","Brush settings","",ShowSettings);
         Register("canvas","Canvas only","Tab",ToggleCanvas);
         help.Items.Add(CommandItem("keys"));help.Items.Add(CommandItem("notes"));
@@ -26,15 +27,15 @@ internal sealed partial class PainterWindow
             if(e.Source is Visual source && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<Pen.Controls.NumericSetting>(source) is { } row
                 && dockNumbers.ContainsValue(row)) return;
             if(!settingsPanel.IsVisible || new Rect(settingsPanel.Bounds.Size).Contains(e.GetPosition(settingsPanel))) return;
-            if(e.Pointer.Type==PointerType.Pen && new Rect(board.Bounds.Size).Contains(e.GetPosition(board))) suppress=true;
-            HideSettings();e.Handled=true;
+            settingsPanel.Dismiss(e.Pointer.Type==PointerType.Pen && new Rect(board.Bounds.Size).Contains(e.GetPosition(board)));
+            e.Handled=true;
         },RoutingStrategies.Tunnel);
         Closed+=(_,_)=>{strip.Dispose();foreach(var t in thumbnails.Values) t.Bitmap.Dispose();};
     }
 
     private void ToggleCanvas()
     {
-        HideSettings();
+        settingsPanel.Dismiss();
         canvasOnly=!canvasOnly;
         foreach(var c in root.Children) if(c!=board && c!=settingsPanel) c.IsVisible=!canvasOnly;
         root.ColumnDefinitions[0].Width=root.ColumnDefinitions[2].Width=new(canvasOnly?0:240);

@@ -94,6 +94,11 @@ internal sealed partial class PainterWindow
         var outside=new Point(350,100);
         bool guarded=GuardPanel(Phase.Down,outside,true) && GuardPanel(Phase.Move,outside,true) && GuardPanel(Phase.Up,outside,true);
         test.Check("Dismiss",guarded && !settingsPanel.IsVisible && Doc.Count==count && !Doc.Active,"preview, dismissal and drag");
+        ShowSettings();UpdateLayout();
+        settingsPanel.Dismiss(consumeContact:true);
+        test.Check("Dismiss.Queued",GuardPanel(Phase.Down,outside,true) && GuardPanel(Phase.Move,outside,true)
+            && GuardPanel(Phase.Cancel,outside,true) && !GuardPanel(Phase.Down,outside,true)
+            && Doc.Count==count && !Doc.Active,"routed press precedes queued down, cancel releases next contact");
         painter.Current.Hardness=1;
         double size=painter.Current.Size;
         Keys(this,new KeyEventArgs {Key=Key.OemCloseBrackets,Source=fields[0]});

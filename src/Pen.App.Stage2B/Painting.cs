@@ -84,7 +84,8 @@ internal sealed partial class PainterWindow
     private void Cancel()
     {
         painter.HoldEraser("E",false);eraserStart=null;
-        suppress=alt=picking=false;
+        settingsPanel.CancelContact();
+        alt=picking=false;
         mouseQueue.Clear();mouseDown=false;
         Doc.Cancel();
         Wake();

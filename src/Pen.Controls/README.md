@@ -2,11 +2,21 @@
 
 Build each reusable control in Pen.Controls. Define its input, output, cancellation and keyboard behavior before wiring it to a painter. Keep document changes, history and application shortcuts in the host or an adapter. Update existing controls in place so focus and pointer capture survive model refreshes.
 
+## Required controls by stage
+
+Use the same shared implementations in the gallery and the application. Before integrating each stage, exercise its controls at the narrowest supported width, with the longest supported content, in both themes. Verify geometry again in the assembled window.
+
+| Stage | Controls to introduce | Reuse and integration checks |
+| --- | --- | --- |
+| 1 | CollapsibleSection, CompactSelector, StatusBar, ReadoutGrid, PressureChart | Fold sections without shifting the canvas. Retain every pressure sample up to the history limit while throttling text. |
+| 2A | NumericSetting, ToolButton, ToolGroup, ColorValueEditor, LayerRow, LayerList, ViewControls | Reuse sections and status bar. Keep the selected tool, active layer and view state synchronized. Check preview, commit and cancel separately. |
+| 2B | ColorWheel, ColorSwatchGrid, PressureCurveEditor, PromotionToggle, BrushPreview, SettingsPanel | Reuse the 2A controls. Exercise dock and settings edits in both directions, change brushes, then dismiss with a drag. Check that preferences and preview strokes stay out of undo history. |
+
 ## Gallery and test workflow
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~BrushPreviewTests|FullyQualifiedName~PromotionToggleTests|FullyQualifiedName~PressureChartTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~SettingsPanelTests|FullyQualifiedName~BrushPreviewTests|FullyQualifiedName~PromotionToggleTests|FullyQualifiedName~PressureChartTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -35,6 +45,14 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Painter sidebar inset | 10 |
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## SettingsPanel
+
+Keep the close button, title and preview above a separately scrollable body in [SettingsPanel](SettingsPanel.cs). Use a 264 DIP dock in Stage 2B and check long titles at 210 DIPs. Opening a different brush resets scrolling and reuses the preview. Escape should cancel an active field or curve edit first. Restore canvas focus on dismissal.
+
+Route pen phases to Consume before painting. When a routed outside press dismisses the panel ahead of queued canvas packets, call Dismiss with consumeContact enabled. Suppress the whole contact through Up or Cancel, including drags back across the panel edge. Clear pending suppression on focus loss. Leave the next stroke available. Keep dock peer edits accessible while settings are open.
+
+The gallery opens on Settings panel. Scroll the fields, dismiss with the blue area and verify blocked down and up in the log. Repeat to see an accepted contact, then reopen. Test both event orders in the real host with unchanged drawing history.
 
 ## BrushPreview
 

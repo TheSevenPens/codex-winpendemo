@@ -163,7 +163,10 @@ internal sealed partial class PainterWindow : Window
         if(e.Key==Key.Escape && e.Source is Visual source &&
             source.FindAncestorOfType<Pen.Controls.NumericSetting>() is { } setting && setting.IsEditing) return;
         if(e.Key==Key.Escape && (viewControls.IsEditingAngle || curve?.IsEditing==true)) return;
-        if(e.Key==Key.Escape && settingsPanel.IsVisible) { HideSettings();e.Handled=true;return; }
+        if(e.Key==Key.Escape && settingsPanel.IsVisible) { settingsPanel.Dismiss();e.Handled=true;return; }
+        if(settingsPanel.IsVisible && e.Source is Visual child &&
+            child.FindAncestorOfType<Pen.Controls.SettingsPanel>()!=null &&
+            e.Key is Key.Space or Key.Tab) return;
         if(e.Source is TextBox or NumericUpDown) return;
         if(e.Key==Key.Space) { space=true;e.Handled=true; }
         else if(e.KeyModifiers==KeyModifiers.Control && e.Key is Key.Add or Key.Subtract)
