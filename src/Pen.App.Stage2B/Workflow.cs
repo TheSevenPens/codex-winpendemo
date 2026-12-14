@@ -52,6 +52,8 @@ internal sealed partial class PainterWindow
         ToggleCanvas();UpdateLayout();
         test.Check("Status.CanvasOnly",reclaimed && status.IsVisible && status.Bounds.Height>0,"footer hides and returns");
         ShowSettings();UpdateLayout();await Task.Delay(120);
+        test.Check("BrushPreview",strip.Bounds.Width>200 && Math.Abs(strip.Bounds.Height-80)<1 &&
+            strip.Source!=null && Doc.Count==count,strip.Bounds.ToString());
         test.Check("T6.plot",Math.Abs(curve!.Bounds.Width-curve.Bounds.Height)*RenderScaling<=1 && curve.Bounds.Width>100,curve.Bounds.ToString());
         Promote("Bend",true);
         test.Check("PromotionToggle",promotionToggles["Bend"].IsChecked==true &&

@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~PromotionToggleTests|FullyQualifiedName~PressureChartTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~BrushPreviewTests|FullyQualifiedName~PromotionToggleTests|FullyQualifiedName~PressureChartTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -35,6 +35,12 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Painter sidebar inset | 10 |
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## BrushPreview
+
+Use [BrushPreview](BrushPreview.cs) for the fixed preview above scrollable brush settings. Feed a repeatable stroke through the production painter in a fresh 220 × 80 scratch document. Keep the live drawing and its history untouched. Reuse the bitmap, respect the framebuffer row stride, scale down proportionally at narrow widths and dispose it when its owner closes.
+
+Choose Brush preview in the gallery. Compare opacity zero, a solid stroke and the eraser on a contrasting background. Test exact channel order and background reset on the generated pixel buffer before upload. Verify display bounds separately. Stage 2B supplies a recorded pressure ramp. The gallery supplies a deterministic synthetic ramp.
 
 ## PromotionToggle
 

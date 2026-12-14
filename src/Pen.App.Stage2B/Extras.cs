@@ -29,7 +29,7 @@ internal sealed partial class PainterWindow
             if(e.Pointer.Type==PointerType.Pen && new Rect(board.Bounds.Size).Contains(e.GetPosition(board))) suppress=true;
             HideSettings();e.Handled=true;
         },RoutingStrategies.Tunnel);
-        Closed+=(_,_)=>{preview.Dispose();foreach(var t in thumbnails.Values) t.Bitmap.Dispose();};
+        Closed+=(_,_)=>{strip.Dispose();foreach(var t in thumbnails.Values) t.Bitmap.Dispose();};
     }
 
     private void ToggleCanvas()

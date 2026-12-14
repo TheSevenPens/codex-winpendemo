@@ -3,12 +3,9 @@ using Avalonia.Controls;
 using Pen.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Pen.Core;
 using Pen.Interaction;
 using Pen.Replay;
-using System.Runtime.InteropServices;
 
 namespace Pen.App.Stage2B;
 
@@ -16,8 +13,7 @@ internal sealed partial class PainterWindow
 {
     private readonly Border settingsPanel=new() { Width=264,HorizontalAlignment=HorizontalAlignment.Left,
         Padding=new(10),BorderBrush=Brushes.Teal,BorderThickness=new(1),IsVisible=false };
-    private readonly WriteableBitmap preview=new(new(220,80),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Opaque);
-    private readonly Image strip=new() {Width=220,Height=80};
+    private readonly BrushPreview strip=new();
     private PressureCurveEditor? curve;
     private Tool shownTool;
     private bool suppress;
@@ -34,29 +30,7 @@ internal sealed partial class PainterWindow
             Phase=i==0?Phase.Down:Phase.Move,Microseconds=p.TimestampMicroseconds }).ToArray();
     });
 
-    private void Preview()
-    {
-        var d=new Document(220,80);
-        var paint=new Painter(d) { Tool=painter.Tool,Color=painter.Color };
-        paint.Options[paint.Tool]=painter.Current;
-        if(paint.Tool==Tool.Eraser || paint.Current.Erase) Array.Fill(d.Current.Pixels,0xff604020u);
-        foreach(var p in ramp.Value) paint.Feed(p);
-        paint.Feed(new Sample {Phase=Phase.Up});
-        using(var fb=preview.Lock())
-        {
-            var row=new int[220];
-            for(int y=0;y<80;y++)
-            {
-                for(int x=0;x<220;x++)
-                {
-                    uint c=d.Composite(x,y);
-                    row[x]=(int)((c&0xff00ff00)|((c&255)<<16)|((c>>16)&255));
-                }
-                Marshal.Copy(row,0,fb.Address+y*fb.RowBytes,220);
-            }
-        }
-        strip.InvalidateVisual();
-    }
+    private void Preview()=>strip.Update(painter.Tool,painter.Current,painter.Color,ramp.Value);
 
     private void ShowSettings()
     {
@@ -64,7 +38,6 @@ internal sealed partial class PainterWindow
         shownTool=painter.Tool;
         settingsPanel.IsVisible=true;
         settingsPanel.Background=root.Background;
-        strip.Source=preview;
         if(strip.Parent is Panel old) old.Children.Remove(strip);
         var panel=new DockPanel();
         var head=new StackPanel {Spacing=6};
