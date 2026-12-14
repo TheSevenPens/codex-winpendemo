@@ -78,6 +78,27 @@ internal sealed partial class PainterWindow
             test.Check(zoom==100?"V4":"V5."+zoom,mismatch==0,$"{mismatch} incorrect pixels, first {sample.GetPixel(0,0).R}");
         }
         board.Dispose();
+        // A solid patch straddling four display tiles must stay solid at fractional zoom.
+        int[] black=Enumerable.Repeat(unchecked((int)0xff000000),64*64).ToArray();
+        for(int y=0;y<512;y+=64)
+        for(int x=0;x<512;x+=64) board.UpdateRegion(x,y,64,64,black,true);
+        board.FinishUpdates();
+        foreach(var (zoom,rotation) in new[]{(.25,0),(1d/3,0),(.42,0),(2d/3,0),(.5,30),(2d,0)})
+        {
+            view.Set(0,0,zoom,rotation);
+            var seam=view.Map(256,256);
+            view.Pan(150.35-seam.X,150.65-seam.Y);
+            board.Refresh();
+            await Task.Delay(200);
+            using var sample=new System.Drawing.Bitmap(80,80);
+            using(var g=System.Drawing.Graphics.FromImage(sample)) g.CopyFromScreen(origin.X+110,origin.Y+110,0,0,sample.Size);
+            int light=0;
+            for(int y=0;y<80;y++)
+            for(int x=0;x<80;x++)
+                if(sample.GetPixel(x,y).R>0) light++;
+            test.Check($"TileSeam.{zoom:F2}.{rotation}",light==0,$"{light} nonblack pixels");
+        }
+        board.Dispose();
         foreach(var key in new[]{"fit","actual","out","in","left","right","reset","h","v"})
         {
             Navigate(key);

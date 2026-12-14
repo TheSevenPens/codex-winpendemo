@@ -85,6 +85,9 @@ internal sealed class Board : Control, IDisposable
         using(var tr=dc.PushTransform(new Matrix(v.A/Scale,v.B/Scale,v.C/Scale,v.D/Scale,v.X/Scale,v.Y/Scale)))
         {
             dc.FillRectangle(Brushes.White,new Rect(0,0,4000,3000));
+            // Tile borders are internal. Blending both edges against the paper
+            // leaves a pale seam. Keep filtering the image within each tile.
+            using var edges=dc.PushRenderOptions(new RenderOptions { EdgeMode=EdgeMode.Aliased });
             foreach(var ((x,y),tile) in tiles)
             {
                 var centre=v.Map(x+tile.PixelSize.Width/2d,y+tile.PixelSize.Height/2d);
