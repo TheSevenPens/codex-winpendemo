@@ -86,6 +86,16 @@ internal sealed partial class PainterWindow
             var centre=view.Map(doc.X,doc.Y);
             test.Check("View."+key,hit && double.Hypot(centre.X-targetX,centre.Y-targetY)<1e-6,$"{view.Zoom:P0}, {view.Angle}°");
         }
+        ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.E });
+        ReleaseKey(Avalonia.Input.Key.E);
+        bool tapped=painter.Tool==Pen.Interaction.Tool.Eraser;
+        ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.B });
+        ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.E });
+        bool held=painter.Effective==Pen.Interaction.Tool.Eraser;
+        Feed(new Pen.Core.Sample { X=2000,Y=1500,Pressure=1,Phase=Pen.Core.Phase.Down },true);
+        Feed(new Pen.Core.Sample { Phase=Pen.Core.Phase.Up },true);
+        ReleaseKey(Avalonia.Input.Key.E);
+        test.Check("Keys.E",tapped && held && painter.Tool==Pen.Interaction.Tool.Round,"tap, B, temporary erasing stroke");
         int code=test.AllPassed?0:1;
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"selftest.json"),JsonSerializer.Serialize(new { code,results=test.Format() }));
         test.Emit();

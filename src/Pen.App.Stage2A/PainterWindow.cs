@@ -123,7 +123,7 @@ internal sealed partial class PainterWindow : Window
         AddHandler(PointerPressedEvent,(_,_)=>Wake(),handledEventsToo:true);
         AddHandler(PointerReleasedEvent,(_,_)=>Wake(),handledEventsToo:true);
         AddHandler(KeyDownEvent,Keys,Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        KeyUp+=(_,e)=>{if(e.Key==Key.Space) space=false; ReleaseKey(e.Key);};
+        AddHandler(KeyUpEvent,(_,e)=>{if(e.Key==Key.Space) space=false; ReleaseKey(e.Key);},Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Opened+=(_,_)=>{
             Win32Properties.AddWndProcHookCallback(this,TabletGestures.Hook);
             notice.Text=session.Start(TryGetPlatformHandle()?.Handle??0);

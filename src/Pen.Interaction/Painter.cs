@@ -5,7 +5,21 @@ namespace Pen.Interaction;
 public enum Tool { Round,Eraser }
 public sealed class Settings
 {
-    public double Size=16,Opacity=1;
+    public double Size=16,Opacity=1,Low,High=1,Bend,Position,Pressure,Taper,Minimum=1;
+    public bool EndTaper;
+    public double Curve(double raw)
+    {
+        if(raw<=Low) return 0;
+        if(raw>=High) return 1;
+        return Math.Pow((raw-Low)/(High-Low),Math.Pow(4,-Bend));
+    }
+    public void Resize(bool increase) => Size=Math.Clamp(increase ?
+        Math.Max(Size+1,Math.Round(Size*1.12)) : Math.Min(Size-1,Math.Round(Size/1.12)),1,300);
+    public Sample Smooth(Sample last,Sample p) => p with
+    {
+        X=p.X+(last.X-p.X)*Position,Y=p.Y+(last.Y-p.Y)*Position,
+        Pressure=p.Pressure+(last.Pressure-p.Pressure)*Pressure
+    };
 }
 
 public sealed class Painter(Document document)
@@ -17,16 +31,31 @@ public sealed class Painter(Document document)
     public uint Color { get; set; }=0x302010;
     public string Message { get; private set; }="";
     private Settings active=new();
-    private Sample previous;
-    private double gap;
+    private Sample previous,last;
+    private double gap,length;
+    private readonly List<(Sample Point,double Distance)> path=[];
+    public bool FullRedraw { get; set; }
+    private readonly HashSet<string> erasers=[];
+    public void HoldEraser(string source,bool on)
+    {
+        if(on) erasers.Add(source); else erasers.Remove(source);
+    }
+    public Tool Effective => erasers.Count>0 ? Tool.Eraser : Tool;
 
     public void Feed(Sample p)
     {
         if(p.Phase==Phase.Cancel) { document.Cancel();return; }
-        if(p.Phase==Phase.Up) { document.Commit();return; }
+        if(p.Phase==Phase.Up)
+        {
+            if(!document.Active) return;
+            if(active.Position>0) Move(previous with { X=last.X,Y=last.Y });
+            if(active.EndTaper && active.Taper>0 && length>0) Redraw();
+            document.Commit();
+            return;
+        }
         if(p.Phase==Phase.Down)
         {
-            var tool=p.Eraser ? Tool.Eraser : Tool;
+            var tool=p.Eraser ? Tool.Eraser : Effective;
             active=Options[tool];
             if(!document.Begin(Color,active.Opacity,tool==Tool.Eraser))
             {
@@ -34,28 +63,79 @@ public sealed class Painter(Document document)
                 return;
             }
             Message="";
-            Stamp(p);
-            previous=p;
+            length=0;
+            path.Clear();
+            Stamp(p,0);
+            previous=last=p;
         }
         else if(p.Phase==Phase.Move && document.Active)
         {
-            double dx=p.X-previous.X,dy=p.Y-previous.Y,length=double.Hypot(dx,dy);
-            double distance=0;
-            while(distance+gap<=length)
-            {
-                distance+=gap;
-                double t=distance/length;
-                Stamp(p with { X=previous.X+t*dx,Y=previous.Y+t*dy,Pressure=previous.Pressure+(p.Pressure-previous.Pressure)*t });
-            }
-            gap-=length-distance;
-            previous=p;
+            last=p;
+            Move(active.Smooth(previous,p));
         }
     }
 
-    private void Stamp(Sample p)
+    private static Sample Between(Sample a,Sample b,double t) => b with
     {
-        double size=active.Size*p.Pressure;
+        X=a.X+t*(b.X-a.X),Y=a.Y+t*(b.Y-a.Y),Pressure=a.Pressure+t*(b.Pressure-a.Pressure)
+    };
+
+    private void Move(Sample p)
+    {
+        double segment=double.Hypot(p.X-previous.X,p.Y-previous.Y);
+        double distance=0;
+        while(distance+gap<=segment)
+        {
+            distance+=gap;
+            Stamp(Between(previous,p,distance/segment),length+distance);
+        }
+        gap-=segment-distance;
+        length+=segment;
+        previous=p;
+    }
+
+    private double Diameter(Sample p,double distance,bool end)
+    {
+        double pressure=active.Curve(p.Pressure);
+        if(pressure==0) return 0;
+        double t=active.Taper==0 ? 1 : Math.Clamp((end ? Math.Min(distance,length-distance) : distance)/active.Taper,0,1);
+        return Math.Max(active.Minimum,active.Size*pressure*t*t*(3-2*t));
+    }
+
+    private void Stamp(Sample p,double distance)
+    {
+        double size=Diameter(p,distance,false);
         gap=Math.Max(.5,size*.12);
         document.Dab(p.X,p.Y,size);
+        if(active.EndTaper && active.Taper>0) path.Add((p,distance));
+    }
+
+    private void Redraw()
+    {
+        if(path[^1].Distance<length) path.Add((previous,length));
+        int start=Math.Max(0,path.FindIndex(d=>d.Distance>=length-active.Taper)-1);
+        for(int i=FullRedraw?0:start;i<path.Count;i++)
+        {
+            var (p,d)=path[i];
+            document.StartRedraw(p.X,p.Y,Diameter(p,d,false)+2);
+        }
+        for(int i=0;i<path.Count;i++)
+        {
+            var (p,d)=path[i];
+            double size=Diameter(p,d,true);
+            document.Dab(p.X,p.Y,size);
+            if(i<start || i==path.Count-1) continue;
+            var next=path[i+1];
+            double delta=next.Distance-d;
+            double smaller=Math.Min(size,Diameter(next.Point,next.Distance,true));
+            int parts=(int)Math.Ceiling(delta/Math.Max(.5,.12*smaller));
+            for(int j=1;j<parts;j++)
+            {
+                double t=(double)j/parts;
+                var q=Between(p,next.Point,t);
+                document.Dab(q.X,q.Y,Diameter(q,d+t*delta,true));
+            }
+        }
+        document.FinishRedraw();
     }
 }

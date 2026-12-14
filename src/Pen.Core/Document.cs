@@ -147,6 +147,31 @@ public sealed class Document
         return true;
     }
 
+    private HashSet<int>? redraw;
+    public int RedrawnTiles { get; private set; }
+    public int TouchedTiles { get; private set; }
+    public void StartRedraw(double x,double y,double diameter)
+    {
+        redraw??=[];
+        double pad=diameter/2+1;
+        for(int j=Math.Max(0,(int)(y-pad))/Tile;j<=Math.Min(Height-1,(int)(y+pad))/Tile;j++)
+        for(int i=Math.Max(0,(int)(x-pad))/Tile;i<=Math.Min(Width-1,(int)(x+pad))/Tile;i++)
+        {
+            int id=j*Columns+i;
+            if(redraw.Add(id) && masks.TryGetValue(id,out var tile))
+            {
+                Array.Clear(tile);
+                Dirty.Add(id);
+            }
+        }
+    }
+
+    public void FinishRedraw()
+    {
+        RedrawnTiles=redraw?.Count??0;
+        redraw=null;
+    }
+
     public void Dab(double x,double y,double diameter,double amount=1,bool flow=false)
     {
         if(target==null || diameter<=0) return;
@@ -158,6 +183,7 @@ public sealed class Document
         for(int tx=x0/Tile;tx<=(x1-1)/Tile;tx++)
         {
             int id=ty*Columns+tx;
+            if(redraw!=null && !redraw.Contains(id)) continue;
             if(!masks.TryGetValue(id,out var coverage))
             {
                 if(!spare.TryPop(out coverage)) coverage=new float[Tile*Tile];
@@ -230,6 +256,7 @@ public sealed class Document
     {
         if(target is not { } layer) return;
         if(touched.Count==0) { Release();return; }
+        TouchedTiles=touched.Count;
         var ids=touched.ToArray();
         var old=new uint[ids.Length*Tile*Tile];
         void Swap()

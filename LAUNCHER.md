@@ -72,3 +72,11 @@ Reviewed the Part 2 reading table, transform and view rules, then checks and rel
 [ build-a-pen-web-app/painter/2-layers-and-undo.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/2-layers-and-undo.md)
 
 Reviewed the long-session workload and L1–L7 before the history tests.
+
+### Step 7
+
+[Report](STEP-07.md)
+
+[ build-a-pen-web-app/painter/3-pressure-and-smoothing.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/3-pressure-and-smoothing.md) · [ painting-app-ui/app-shell.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/app-shell.md)
+
+Read EMA, catch-up and selective redraw details, plus tap/hold and bracket rules.

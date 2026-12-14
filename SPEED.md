@@ -20,3 +20,4 @@
 Stage 1 times start at packet processing and end after presentation requests. No queue wait or photon latency included. Earlier runs saw intermittent 33 ms callback gaps.
 | 2A view | 6 scale cases | 14 interaction tests in 118 ms | V9 and sampling screen checks passed |
 | 2A document | 200 strokes plus 3 changes | peak 52,828,120 / 25,151,224 bytes | 512 / 24 MiB budgets |
+| 2A pressure | Q1–6 and T5 | interaction suite 173 ms | 32, 200 and 300 px tapers |
