@@ -40,6 +40,9 @@ public static class Png
             for(int x=0;x<d.Width;x++)
             {
                 uint p=d.Composite(x,y,paper),a=p>>24;
+#if FAULTS
+                if(Faults.Has("stale-png")) p=a=0;
+#endif
                 int k=1+4*x;
                 row[k+3]=(byte)a;
                 for(int i=0;i<3;i++)

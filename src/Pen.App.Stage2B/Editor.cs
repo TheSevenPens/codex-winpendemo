@@ -135,4 +135,3 @@ internal sealed partial class PainterWindow
         return true;
     }
 }
-

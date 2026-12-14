@@ -31,7 +31,7 @@ internal sealed partial class PainterWindow
         angle.DoubleTapped+=(_,e)=>{Navigate("reset");angle.Text="0";e.Handled=true;};
         AddHandler(PointerPressedEvent,(_,e)=>{
             if(!settingsPanel.IsVisible || new Rect(settingsPanel.Bounds.Size).Contains(e.GetPosition(settingsPanel))) return;
-            if(e.Pointer.Type==PointerType.Pen) suppress=true;
+            if(e.Pointer.Type==PointerType.Pen && new Rect(board.Bounds.Size).Contains(e.GetPosition(board))) suppress=true;
             HideSettings();e.Handled=true;
         },RoutingStrategies.Tunnel);
         Closed+=(_,_)=>{preview.Dispose();foreach(var t in thumbnails.Values) t.Bitmap.Dispose();};

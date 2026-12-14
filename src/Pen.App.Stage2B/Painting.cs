@@ -115,12 +115,25 @@ internal sealed partial class PainterWindow
         Wake();
     }
 
+    private readonly List<int[]> scratch=[];
     private void Flush()
     {
         while(mouseQueue.TryDequeue(out var p)) Process(p);
         Spray();
         if(Doc.Dirty.Count==0) return;
-        foreach(int id in Doc.Dirty)
+        if(Doc.Dirty.Count>=24)
+        {
+            var ids=Doc.Dirty.ToArray();
+            var inked=new bool[ids.Length];
+            while(scratch.Count<ids.Length) scratch.Add(new int[buffer.Length]);
+            Parallel.For(0,ids.Length,i=>inked[i]=Doc.RenderTile(ids[i],scratch[i]));
+            for(int i=0;i<ids.Length;i++)
+            {
+                var (x,y,w,h)=Doc.Bounds(ids[i]);
+                board.UpdateRegion(x,y,w,h,scratch[i],inked[i]);
+            }
+        }
+        else foreach(int id in Doc.Dirty)
         {
             var (x,y,w,h)=Doc.Bounds(id);
             bool ink=Doc.RenderTile(id,buffer);

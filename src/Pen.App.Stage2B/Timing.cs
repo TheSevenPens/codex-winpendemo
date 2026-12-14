@@ -39,20 +39,33 @@ internal sealed partial class PainterWindow
         clock=Stopwatch.GetTimestamp();
         Navigate("fit");
         test.Check("PF7",dirty==1 && Doc.Dirty.Count==0,$"one tile {change:F3} ms, view invalidation {Stopwatch.GetElapsedTime(clock).TotalMilliseconds:F3} ms");
+        foreach(string mode in Environment.GetCommandLineArgs().Contains("--stress-only")?new[]{"Stress"}:new[]{"Stress","Thumb","Off","Import"})
+        {
+        showThumbs=mode!="Off";
+        if(mode=="Import")
+        {
+            var file=Path.Combine(AppContext.BaseDirectory,"large.png");
+            SaveImage(file,true);
+            var old=Doc.Current;
+            var background=Decode(file,Doc.Width,Doc.Height);
+            File.Delete(file);
+            Doc.Add(background);Doc.Move(background,0);Doc.Select(old);
+            RebuildLayers();Flush();await NextFrame();
+        }
         foreach(var tool in Enum.GetValues<Tool>())
         {
             painter.Tool=tool;
-            foreach(int percent in new[]{0,200,300})
+            foreach(int percent in mode!="Stress"?new[]{0,200}:tool==Tool.Pencil?new[]{300,301}:tool==Tool.Airbrush?new[]{300,302}:new[]{300})
             {
                 Navigate("fit");
-                bool stress=percent==300;
+                bool stress=percent>=300,still=percent==302;
                 if(percent==200) board.View.Set(board.W/2,board.H/2,2);
                 board.Refresh();
                 var s=painter.Current;
-                s.Size=stress ? 300 : 16;
+                s.Size=stress ? 300 : new Painter(small).Options[tool].Size;
                 s.Position=stress ? .85 : 0;
-                s.EndTaper=stress;
-                s.Taper=stress?450:0;
+                s.EndTaper=stress && !still;s.Spray=still;
+                s.Taper=stress && !still?450:0;
                 int frames=stress?240:100;
                 var work=new double[frames];
                 long previous=0;
@@ -75,7 +88,8 @@ internal sealed partial class PainterWindow
                         double x=stress?2000+1600*Math.Sin(4*Math.PI*t):400+3200*t;
                         double y=stress?1500+1100*Math.Sin(8*Math.PI*t):350+2300*t+200*Math.Sin(10*t);
                         var pt=board.View.Map(x,y);
-                        Feed(board.View.Transform(new Sample { X=pt.X,Y=pt.Y,Pressure=1,TiltX=65,
+                        if(still && sample!=0) {sample++;continue;}
+                        Feed(board.View.Transform(new Sample { X=pt.X,Y=pt.Y,Pressure=1,TiltX=percent==301?0:65,
                             Phase=sample==0?Phase.Down:Phase.Move,Microseconds=sample++*5556L }),true);
                     }
                     Flush();
@@ -94,10 +108,11 @@ internal sealed partial class PainterWindow
                 double[] averages=Enumerable.Range(0,i).GroupBy(k=>Math.Min(3,(int)elapsed[k])).Select(g=>g.Average(k=>work[k])).ToArray();
                 Array.Sort(work,0,i);
                 double p95=work[(int)Math.Ceiling(i*.95)-1];
-                string id=stress?"PF8":percent==200?"Fast200":"FastFit";
-                test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && Doc.RedrawnTiles<Doc.TouchedTiles : p95<5,
+                string id=stress?(still?"PF8.Held":percent==301?"PF8.Upright":"PF8"):mode+(percent==200?"200":"Fit");
+                test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && (still || Doc.RedrawnTiles<Doc.TouchedTiles) : p95<5,
                     $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {drops}, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}");
             }
+        }
         }
     }
 }

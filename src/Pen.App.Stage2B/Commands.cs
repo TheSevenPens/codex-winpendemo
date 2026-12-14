@@ -71,6 +71,6 @@ internal sealed partial class PainterWindow
         long now=System.Diagnostics.Stopwatch.GetTimestamp();
         painter.Tick(System.Diagnostics.Stopwatch.GetElapsedTime(lastSpray,now).TotalSeconds);
         lastSpray=now;
-        Wake();
+        if(!testing) Wake();
     }
 }

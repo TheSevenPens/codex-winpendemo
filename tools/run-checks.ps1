@@ -29,7 +29,7 @@ try {
         Write-Host "Starting guarded synthetic pen input. Leave the tester in front."
         Invoke-CheckedProcess $exe @('--selftest','--inject')
     }
-    foreach ($stage in 'Stage2A') {
+    foreach ($stage in 'Stage2A','Stage2B') {
         $next = (Resolve-Path "src/Pen.App.$stage/bin/Release/net10.0-windows/Pen.App.$stage.exe").Path
         Invoke-CheckedProcess $next @('--selftest','--speed')
         Invoke-CheckedProcess $next @('--replay')

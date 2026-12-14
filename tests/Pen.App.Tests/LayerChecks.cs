@@ -4,7 +4,7 @@ using Pen.App.Stage2B;
 public class LayerChecks
 {
     [Fact]
-    public void SketchToInk()
+    public void T4_SketchToInk()
     {
         var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".png");
         try
@@ -27,6 +27,7 @@ public class LayerChecks
             {
                 using(var output=File.Create(path)) Png.Write(d,output,paper);
                 using var bitmap=new System.Drawing.Bitmap(path);
+                Assert.Equal(64,bitmap.Width);Assert.Equal(64,bitmap.Height);
                 Assert.Equal(paper?255:0,(int)bitmap.GetPixel(35,4).A);
                 Assert.Equal(-1,bitmap.GetPixel(20,20).ToArgb());
                 Assert.Equal(255,(int)bitmap.GetPixel(40,40).R);

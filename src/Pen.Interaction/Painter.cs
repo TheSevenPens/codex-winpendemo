@@ -11,6 +11,9 @@ public sealed class Settings
     public HashSet<string> Promoted=new(){"Size","Opacity"};
     public void Node(bool high,double value)
     {
+#if FAULTS
+        if(Faults.Has("cross")) { Low=value;return; }
+#endif
         if(high) High=Math.Clamp(value,Low+.01,1);
         else Low=Math.Clamp(value,0,High-.01);
     }
@@ -61,6 +64,10 @@ public sealed class Painter(Document document)
     public bool Spraying=>document.Active && strokeTool==Tool.Airbrush && active.Spray;
     public void Tick(double seconds)
     {
+#if FAULTS
+        if(Faults.Has("no-clock")) return;
+        if(Faults.Has("always-spray")) active.Spray=true;
+#endif
         if(!Spraying) return;
         sprayDebt=Math.Min(10,sprayDebt+seconds*active.Rate);
         while(sprayDebt>=1)
@@ -74,6 +81,9 @@ public sealed class Painter(Document document)
     {
         if(x>=0 && y>=0 && x<document.Width && y<document.Height)
             Color=document.Composite(x,y)&0xffffff;
+#if FAULTS
+        if(Faults.Has("no-pick")) Color=0;
+#endif
     }
     private double gap,length;
     private readonly List<(Sample Point,double Distance)> path=[];
@@ -168,6 +178,9 @@ public sealed class Painter(Document document)
         else if(strokeTool==Tool.Pencil)
         {
             double lean=Math.Atan(double.Hypot(Math.Tan(p.TiltX*Math.PI/180),Math.Tan(p.TiltY*Math.PI/180)));
+#if FAULTS
+            if(Faults.Has("upright")) lean=0;
+#endif
             document.Dab(p.X,p.Y,size,aspect:1+2*Math.Min(1,lean*180/Math.PI/65),
                 angle:p.ScreenAzimuth*Math.PI/180,grain:active.Grain);
         }

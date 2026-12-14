@@ -13,6 +13,12 @@ internal sealed partial class PainterWindow
     private async Task Workflow(SelfTest test)
     {
         int count=Doc.Count;
+        alt=true;
+        Process(new Sample { X=15,Y=15,Phase=Phase.Down,Pressure=1 });
+        Process(new Sample { Phase=Phase.Up });
+        alt=false;
+        test.Check("T3.Alt",painter.Color==(Doc.Composite(15,15)&0xffffff) && Doc.Count==count,"pick without painting");
+        palette.RGB=0x302010;RefreshColors();
         var centre=board.View.Inverse(board.W/2,board.H/2);
         ToggleCanvas();UpdateLayout();
         var now=board.View.Inverse(board.W/2,board.H/2);

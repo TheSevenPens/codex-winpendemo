@@ -195,6 +195,7 @@ public sealed class Document
     {
         Cancel();
         if(!Current.Visible || Current.Locked || (removing && Current.AlphaLock)) return false;
+        RedrawnTiles=0;
         target=Current;
         color=rgb;
         opacity=(float)strength;
@@ -233,6 +234,9 @@ public sealed class Document
     private static readonly float[] grainMap=Enumerable.Range(0,65536)
         .Select(i=>((uint)(i*2654435761u)>>16)/65535f).ToArray();
 
+    private readonly float[] texture=new float[65536];
+    private double cachedGrain=-1;
+
     public void Dab(double x,double y,double diameter,double amount=1,bool flow=false,
         double hardness=1,double aspect=1,double angle=0,double grain=0)
     {
@@ -245,6 +249,14 @@ public sealed class Document
         double ex=outer*Math.Sqrt(aspect*aspect*cos*cos+sin*sin);
         double ey=outer*Math.Sqrt(aspect*aspect*sin*sin+cos*cos);
         double inverse=1/(aspect*aspect);
+        // Solve the inner ellipse per scanline. Full coverage uses fixed paper grain.
+        bool fast=grain>0 && hardness==1 && !flow && amount==1 && r>8;
+        if(fast && grain!=cachedGrain)
+        {
+            cachedGrain=grain;
+            for(int i=0;i<texture.Length;i++) texture[i]=(float)(1-grain*grainMap[i]);
+        }
+        double aa=cos*cos*inverse+sin*sin,bb=cos*sin*(inverse-1);
         int x0=Math.Max(0,(int)(x-ex)),y0=Math.Max(0,(int)(y-ey));
         int x1=Math.Min(Width,(int)Math.Ceiling(x+ex)),y1=Math.Min(Height,(int)Math.Ceiling(y+ey));
         if(x1<=x0 || y1<=y0) return;
@@ -265,6 +277,28 @@ public sealed class Document
                 double dy=j+.5-y;
                 int start=Math.Max(x0,tx*Tile),end=Math.Min(x1,(tx+1)*Tile);
                 int k=(j-ty*Tile)*Tile+start-tx*Tile;
+                if(fast)
+                {
+                    double span2=aa*inner*inner-inverse*dy*dy;
+                    if(span2>0)
+                    {
+                        double half=Math.Sqrt(span2)/aa,mid=x-.5-bb*dy/aa;
+                        int left=Math.Max(start,(int)Math.Ceiling(mid-half)),right=Math.Min(end,(int)Math.Floor(mid+half)+1);
+                        if(right>left && (left==start || right==end))
+                        {
+                            int off=k+left-start,src=(j&255)*256+(left&255);
+                            var dest=coverage.AsSpan(off,right-left);
+                            var source=texture.AsSpan(src,right-left);
+                            int n=0,width=System.Numerics.Vector<float>.Count;
+                            for(;n+width<=dest.Length;n+=width)
+                                System.Numerics.Vector.Max(new System.Numerics.Vector<float>(source[n..]),
+                                    new System.Numerics.Vector<float>(dest[n..])).CopyTo(dest[n..]);
+                            for(;n<dest.Length;n++) dest[n]=Math.Max(dest[n],source[n]);
+                            if(left==start) {k+=right-start;start=right;}
+                            else end=left;
+                        }
+                    }
+                }
                 for(int i=start;i<end;i++,k++)
                 {
                     double dx=i+.5-x,d2=dx*dx+dy*dy;
@@ -303,6 +337,9 @@ public sealed class Document
         float a=coverage*opacity,k=1-a;
         float alpha=pixel>>24;
         bool locked=target!.AlphaLock;
+#if FAULTS
+        if(Faults.Has("unlock")) locked=false;
+#endif
         float weight=erase ? 0 : locked ? a*alpha/255 : a;
         return Pack((pixel&255)*k+(color&255)*weight,((pixel>>8)&255)*k+((color>>8)&255)*weight,
             ((pixel>>16)&255)*k+((color>>16)&255)*weight,locked ? alpha : alpha*k+255*weight);
@@ -401,7 +438,7 @@ public sealed class Document
             layer.Version++;
             Current=layer;
         }
-        for(int t=0;t<ids.Length;t++)
+        void CommitTile(int t)
         {
             var (x,y,w,h)=Bounds(ids[t]);
             var coverage=masks[ids[t]];
@@ -412,6 +449,8 @@ public sealed class Document
                 for(int i=0;i<w;i++) layer.Pixels[pos+i]=Paint(layer.Pixels[pos+i],coverage[j*Tile+i]);
             }
         }
+        if(ids.Length>=48) Parallel.For(0,ids.Length,CommitTile);
+        else for(int t=0;t<ids.Length;t++) CommitTile(t);
 #if FAULTS
         if(Faults.Has("whole-layer")) { Bytes+=layer.Pixels.LongLength*4; }
 #endif

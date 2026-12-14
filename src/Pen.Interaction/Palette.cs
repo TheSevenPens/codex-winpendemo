@@ -25,6 +25,9 @@ public sealed class Palette
             Value=Math.Max(r,Math.Max(g,b));
             double delta=Value-Math.Min(r,Math.Min(g,b));
             Saturation=Value==0?0:delta/Value;
+#if FAULTS
+            if(Faults.Has("lose-hue")) Hue=0;
+#endif
             if(delta>0) Hue=(360+60*(Value==r ? (g-b)/delta : Value==g ? 2+(b-r)/delta : 4+(r-g)/delta))%360;
         }
     }
@@ -32,6 +35,9 @@ public sealed class Palette
     public string Hex=>$"#{RGB&255:X2}{(RGB>>8)&255:X2}{RGB>>16:X2}";
     public bool Parse(string text)
     {
+#if FAULTS
+        if(Faults.Has("short-hex")) return false;
+#endif
         if(!text.StartsWith('#') || text.Length is not (4 or 7)) return false;
         var s=text[1..];
         if(s.Length==3) s=string.Concat(s.Select(c=>new string(c,2)));
@@ -44,6 +50,9 @@ public sealed class Palette
     public void Swap() => (Background,RGB)=(RGB,Background);
     public void Favorite(int i)
     {
+#if FAULTS
+        if(Faults.Has("forget")) return;
+#endif
         if(Slots[i] is uint value) RGB=value;
         else Slots[i]=RGB;
     }
@@ -61,6 +70,9 @@ public sealed class Palette
 
     public void Wheel(double x,double y,bool ring)
     {
+#if FAULTS
+        if(Faults.Has("flip-wheel")) y=-y;
+#endif
         if(ring) Hue=(Math.Atan2(y,x)*180/Math.PI+510)%360;
         else
         {
@@ -74,6 +86,9 @@ public sealed class Palette
     public double Lightness()
     {
         static double Linear(double c)=>c<=.04045?c/12.92:Math.Pow((c+.055)/1.055,2.4);
+#if FAULTS
+        if(Faults.Has("gray")) return Value;
+#endif
         var rgb=RGB;
         double r=Linear((rgb&255)/255d),g=Linear((rgb>>8&255)/255d),b=Linear((rgb>>16)/255d);
         return .2104542553*Math.Cbrt(.4122214708*r+.5363325363*g+.0514459929*b)

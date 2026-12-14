@@ -38,7 +38,7 @@ internal sealed class Board : Control, IDisposable
 
     public void Refresh()
     {
-        RenderOptions.SetBitmapInterpolationMode(this,View.Sharp ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality);
+        RenderOptions.SetBitmapInterpolationMode(this,View.Sharp ? BitmapInterpolationMode.None : BitmapInterpolationMode.MediumQuality);
         InvalidateVisual();
         Changed?.Invoke();
     }
