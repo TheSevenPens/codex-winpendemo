@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -32,6 +32,23 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Painter sidebar inset | 10 |
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## ToolButton and ToolGroup
+
+Use a ToolButton for a compact command with a text label, glyph or PathIcon. Supply a stable id and a descriptive accessible name including the shortcut. ToolGroup takes one or more buttons with unique ids. Keep separate groups for independent choices such as brush type and paint mode.
+
+```csharp
+var modes = new ToolGroup(
+    new ToolButton("paint", "Paint", "Paint", 108),
+    new ToolButton("erase", "Erase with brush", "Erase", 108));
+modes.Invoked += id => brush.Erase = id == "erase";
+modes.SelectedId = brush.Erase ? "erase" : "paint";
+```
+
+- Subscribe to Invoked once. Each activation runs once, even when reselecting an active tool to leave another mode. Assigning SelectedId silently reflects the model, including shortcuts and temporary tools.
+- Keep groups attached when a choice changes. Rebuild only the fields specific to the new brush. Hide the mode group for the dedicated eraser.
+- Left and Right move focus and activate the next available button with wraparound. Enter activates a focused button. Space also activates it in the gallery. The painters reserve Space for panning.
+- In the gallery, switch tips with 1, 2 and 3. Check the event log for one shortcut entry. Verify that switching tips leaves the paint mode unchanged and that the disabled diamond cannot be selected by pointer or arrow keys.
 
 ## CollapsibleSection
 

@@ -11,7 +11,7 @@ namespace Pen.App.Stage2B;
 internal sealed partial class PainterWindow
 {
     private readonly List<CollapsibleSection> sections=[];
-    private readonly Dictionary<string,Button> choices=[];
+    private ToolGroup brushTypes=null!, modes=null!;
     private readonly TextBlock lightness=new() { VerticalAlignment=VerticalAlignment.Center,FontSize=11 };
     private readonly Border tab=new(),tabs=new(),footer=new();
     private readonly StackPanel dock=new() {Margin=new(Compact.Gutter,0),VerticalAlignment=VerticalAlignment.Top};
@@ -25,42 +25,27 @@ internal sealed partial class PainterWindow
         return b;
     }
 
-    private Button Choice(string id,string glyph,double width)
+    private ToolButton Choice(string id,string glyph,double width)
     {
-        var b=Icon(glyph,id);
+        var cmd=registry[id];
+        var b=new ToolButton(id,(cmd.Label+" "+cmd.Gesture).Trim(),glyph,width);
         if(glyph[0]>=0xe000) Symbol(b,glyph);
         if(id=="brush") b.Content=new PathIcon {Width=15,Height=15,Data=Geometry.Parse("M2 16C3 12 6 12 8 14C10 16 8 20 1 20Q2 19 2 16Z M7 12L18 1Q21 -1 20 3L10 15Z")};
         if(id=="air") b.Content=new PathIcon {Width=16,Height=16,Data=Geometry.Parse("M1 17L8 10L11 13L4 20Z M9 5h3v3h-3Z M14 8h3v3h-3Z M14 2h2v2h-2Z M19 5h2v2h-2Z M19 0h2v2h-2Z")};
         if(id=="round") b.FontSize=17;
-        b.Width=width;b.Height=Compact.Row;
-        choices[id]=b;
         return b;
     }
 
     private void UpdateSelection()
     {
-        foreach(var (id,b) in choices)
+        tools.SelectedId=picker || alt ? "pick" : "brush";
+        modes.SelectedId=painter.Current.Erase ? "erase" : "paint";
+        brushTypes.SelectedId=painter.Tool switch
         {
-            bool on=id switch
-            {
-                "brush"=>!picker && !alt,"pick"=>picker || alt,
-                "paint"=>!painter.Current.Erase,"erase"=>painter.Current.Erase,
-                "round"=>painter.Tool==Tool.Round,"air"=>painter.Tool==Tool.Airbrush,
-                "pencil"=>painter.Tool==Tool.Pencil,"eraser"=>painter.Tool==Tool.Eraser,
-                _=>false
-            };
-            if(ReferenceEquals(b.Background,Accent)==on) continue;
-            if(on)
-            {
-                b.Background=Accent;b.Foreground=Brushes.White;
-                b.BorderBrush=Accent;
-            }
-            else
-            {
-                b.ClearValue(BackgroundProperty);b.ClearValue(ForegroundProperty);
-                b.ClearValue(BorderBrushProperty);
-            }
-        }
+            Tool.Round=>"round", Tool.Airbrush=>"air",
+            Tool.Pencil=>"pencil", Tool.Eraser=>"eraser",
+            _=>throw new InvalidOperationException("Unknown brush type.")
+        };
     }
 
     private CollapsibleSection Section(string name,Control body,Control? action=null)

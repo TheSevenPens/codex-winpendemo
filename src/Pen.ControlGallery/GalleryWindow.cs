@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Pen.Controls;
@@ -22,7 +23,7 @@ public sealed class GalleryWindow : Window
     {
         Title = "Pen Control Gallery";
         Width = 760;
-        Height = 440;
+        Height = 560;
         MinWidth = 740;
         MinHeight = 410;
         FontSize = Compact.Body;
@@ -57,14 +58,14 @@ public sealed class GalleryWindow : Window
         }, new TextBlock { Text = "Tips", VerticalAlignment = VerticalAlignment.Center, Opacity = .7 },
             dense: true) { IsExpanded = false };
         help.ExpansionChanged += open => Log(open ? "Expanded   Editing" : "Collapsed  Editing");
-        var examples = new StackPanel { Width = samples.Width, Children = { brush, help } };
+        var examples = new StackPanel { Width = samples.Width, Children = { BuildToolExamples(enabled), brush, help } };
         width.SelectionChanged += (_, _) =>
         {
             if (width.SelectedItem is int n) examples.Width = samples.Width = n;
         };
         preview.Child = examples;
         var left = new StackPanel { Margin = new(16, 10), Spacing = 12 };
-        left.Children.Add(Header("Collapsible section", dark));
+        left.Children.Add(Header("Tool buttons & groups", dark));
         left.Children.Add(new WrapPanel
         {
             Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 4,
@@ -74,7 +75,7 @@ public sealed class GalleryWindow : Window
         left.Children.Add(preview);
         left.Children.Add(new TextBlock
         {
-            Text = "Tap a heading to fold or expand it. Reset works even when Brush is folded. Open Editing for slider tips.",
+            Text = "Choose a tip with 1, 2 or 3. Use ← and → to skip the disabled diamond. Paint and Erase form a separate group.",
             Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap
         });
 
@@ -92,6 +93,37 @@ public sealed class GalleryWindow : Window
         Content = new Grid { ColumnDefinitions = new("440,*"), Children = { new ScrollViewer { Content = left }, activity } };
         ActualThemeVariantChanged += (_, _) => ApplyPalette();
         ApplyPalette();
+    }
+
+    private Control BuildToolExamples(CheckBox enabled)
+    {
+        static PathIcon Tip(string path) => new() { Width = 15, Height = 15, Data = Geometry.Parse(path) };
+        var tips = new ToolGroup(
+            new ToolButton("Round", "Round (1)", Tip("M8 0 A8 8 0 1 1 8 16 A8 8 0 1 1 8 0 Z"), 48),
+            new ToolButton("Square", "Square (2)", Tip("M0 0 H16 V16 H0 Z"), 48),
+            new ToolButton("Diamond", "Diamond", Tip("M8 0 L16 8 8 16 0 8 Z"), 48) { IsEnabled = false },
+            new ToolButton("Triangle", "Triangle (3)", Tip("M8 0 L16 16 0 16 Z"), 48));
+        var modes = new ToolGroup(new ToolButton("Paint", "Paint", "Paint", 100),
+            new ToolButton("Erase", "Erase", "Erase", 100));
+        var current = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Opacity = .8 };
+        void Refresh() => current.Text = $"{tips.SelectedId} · {modes.SelectedId}";
+        Refresh();
+        tips.Invoked += id => { Refresh(); Log($"Tip        {id}"); };
+        modes.Invoked += id => { Refresh(); Log($"Mode       {id}"); };
+        var content = new StackPanel { Spacing = Compact.Gap, Children = { tips, modes } };
+        enabled.IsCheckedChanged += (_, _) => content.IsEnabled = enabled.IsChecked == true;
+        KeyDown += (_, e) =>
+        {
+            if (e.Source is TextBox || e.KeyModifiers != KeyModifiers.None ||
+                !content.IsEffectivelyEnabled || !content.IsEffectivelyVisible) return;
+            var id = e.Key switch { Key.D1 => "Round", Key.D2 => "Square", Key.D3 => "Triangle", _ => null };
+            if (id == null) return;
+            tips.SelectedId = id;
+            Refresh();
+            Log($"Shortcut   {id}");
+            e.Handled = true;
+        };
+        return new CollapsibleSection("Tools", content, current);
     }
 
     private static Grid Header(string title, Control action)

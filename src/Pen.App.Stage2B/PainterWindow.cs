@@ -20,7 +20,7 @@ internal sealed partial class PainterWindow : Window
     private readonly TextBlock status=new() { VerticalAlignment=VerticalAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis };
     private readonly TextBlock notice=new() { HorizontalAlignment=HorizontalAlignment.Center, VerticalAlignment=VerticalAlignment.Top, IsHitTestVisible=false,Margin=new(12) };
     private readonly StackPanel options=new(),layers=new(),colors=new();
-    private readonly StackPanel tools=Row();
+    private ToolGroup tools=null!;
     private readonly Menu menu=new();
     private readonly Grid root=new() { ColumnDefinitions=new("240,*,240"),RowDefinitions=new("Auto,28,*,34") };
     private readonly TextBox angle=new() { Width=54,MinWidth=0,MinHeight=0,Height=25,Padding=new(5,2),VerticalContentAlignment=VerticalAlignment.Center };

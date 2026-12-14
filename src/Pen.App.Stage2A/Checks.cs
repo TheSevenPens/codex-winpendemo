@@ -117,14 +117,14 @@ internal sealed partial class PainterWindow
         high.Value=100;
         ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.E });
         ReleaseKey(Avalonia.Input.Key.E);
-        bool tapped=painter.Tool==Pen.Interaction.Tool.Eraser;
+        bool tapped=painter.Tool==Pen.Interaction.Tool.Eraser && tools.SelectedId=="Eraser";
         ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.B });
         ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.E });
-        bool held=painter.Effective==Pen.Interaction.Tool.Eraser;
+        bool held=painter.Effective==Pen.Interaction.Tool.Eraser && tools.SelectedId=="Eraser";
         Feed(new Pen.Core.Sample { X=2000,Y=1500,Pressure=1,Phase=Pen.Core.Phase.Down },true);
         Feed(new Pen.Core.Sample { Phase=Pen.Core.Phase.Up },true);
         ReleaseKey(Avalonia.Input.Key.E);
-        test.Check("Keys.E",tapped && held && painter.Tool==Pen.Interaction.Tool.Round,"tap, B, temporary erasing stroke");
+        test.Check("Keys.E",tapped && held && tools.SelectedId=="Round" && painter.Tool==Pen.Interaction.Tool.Round,"tap, B, temporary erasing stroke");
         if(args.Contains("--inject") && !await Inject(test,handle))
         {
             test.Skip("inject","foreground or injection target unavailable");

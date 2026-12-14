@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Pen.Interaction;
@@ -38,8 +39,16 @@ internal sealed partial class PainterWindow
         Register("smaller","Smaller brush","OemOpenBrackets",()=>ResizeBrush(false));
         Register("larger","Larger brush","OemCloseBrackets",()=>ResizeBrush(true));
         edit.Items.Add(CommandItem("undo"));edit.Items.Add(CommandItem("redo"));
-        tools.Spacing=4;
-        tools.Children.Add(Choice("brush","\uE790",52));tools.Children.Add(Choice("pick","\uEF3C",52));
+        tools=new ToolGroup(Choice("brush","\uE790",52),Choice("pick","\uEF3C",52));
+        brushTypes=new ToolGroup(Choice("round","●",52),Choice("air","⁙",52),
+            Choice("pencil","\uE70F",52),Choice("eraser","\uE75C",52));
+        modes=new ToolGroup(Choice("paint","Paint",108),Choice("erase","Erase",108));
+        foreach(var group in new[]{tools,brushTypes,modes})
+            group.Invoked+=id=>registry[id].Run();
+        options.Spacing=3;
+        options.Children.Add(brushTypes);
+        options.Children.Add(modes);
+        options.Children.Add(brushFields);
     }
 
     private void ResizeBrush(bool up)

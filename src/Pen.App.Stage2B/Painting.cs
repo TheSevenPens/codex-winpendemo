@@ -34,25 +34,17 @@ internal sealed partial class PainterWindow
         Flush();
     }
 
+    private readonly StackPanel brushFields=new() { Spacing=3 };
+
     private void Choose(Tool tool)
     {
         picker=false;
         if(tool!=Tool.Eraser) prior=tool;
         painter.Tool=tool;
         board.Radius=painter.Current.Size/2;
-        options.Children.Clear();
-        options.Spacing=3;
-        var list=Row();list.Spacing=4;
-        foreach(var (glyph,id) in new[]{("●","round"),("⁙","air"),("\uE70F","pencil"),("\uE75C","eraser")})
-            list.Children.Add(Choice(id,glyph,52));
-        options.Children.Add(list);
-        if(tool!=Tool.Eraser)
-        {
-            var toggle=Row();toggle.Spacing=4;
-            toggle.Children.Add(Choice("paint","Paint",108));toggle.Children.Add(Choice("erase","Erase",108));
-            options.Children.Add(toggle);
-        }
-        DrawSettings(options,false);
+        modes.IsVisible=tool!=Tool.Eraser;
+        brushFields.Children.Clear();
+        DrawSettings(brushFields,false);
         if(settingsPanel.IsVisible && shownTool!=tool) ShowSettings();
         UpdateStatus();
     }

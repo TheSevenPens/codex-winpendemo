@@ -4,14 +4,12 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Pen.Interaction;
 
 namespace Pen.App.Stage2A;
 
 internal sealed partial class PainterWindow
 {
     private readonly List<CollapsibleSection> sections=[];
-    private readonly Dictionary<Tool,Button> choices=[];
     private readonly Dictionary<Pen.Core.Layer,Border> rows=[];
     private readonly Border tab=new(),tabs=new(),footer=new();
     private readonly StackPanel dock=new() {Margin=new(Compact.Gutter,0),VerticalAlignment=VerticalAlignment.Top};
@@ -25,25 +23,7 @@ internal sealed partial class PainterWindow
         return b;
     }
 
-    private void UpdateSelection()
-    {
-        foreach(var (tool,button) in choices)
-        {
-            bool active=tool==painter.Effective;
-            if(ReferenceEquals(button.Background,Accent)==active) continue;
-            if(active)
-            {
-                button.Background=button.BorderBrush=Accent;
-                button.Foreground=Brushes.White;
-            }
-            else
-            {
-                button.ClearValue(BackgroundProperty);
-                button.ClearValue(BorderBrushProperty);
-                button.ClearValue(ForegroundProperty);
-            }
-        }
-    }
+    private void UpdateSelection() => tools.SelectedId=painter.Effective.ToString();
 
     private void StyleRows()
     {

@@ -23,14 +23,10 @@ internal sealed partial class PainterWindow
     {
         edit.Items.Add(Item("Undo",()=>Edit(Doc.Undo),"Ctrl+Z"));
         edit.Items.Add(Item("Redo",()=>Edit(Doc.Redo),"Ctrl+Shift+Z"));
-        tools.Spacing=4;
-        foreach(var tool in new[]{Tool.Round,Tool.Eraser})
-        {
-            var button=ButtonFor(tool.ToString(),tool==Tool.Round?"Round brush (B)":"Eraser (E)",()=>Choose(tool));
-            button.Width=108;button.Height=29;
-            choices.Add(tool,button);
-            tools.Children.Add(button);
-        }
+        tools=new ToolGroup(
+            new ToolButton(nameof(Tool.Round),"Round brush (B)","Round",108),
+            new ToolButton(nameof(Tool.Eraser),"Eraser (E)","Eraser",108));
+        tools.Invoked+=id=>Choose(Enum.Parse<Tool>(id));
         var swatch=new Border {Width=28,Height=26,CornerRadius=new(4),BorderBrush=Brushes.SlateGray,
             BorderThickness=new(1),Background=new SolidColorBrush(Color.FromRgb(16,32,48))};
         var color=new TextBox { Text="#102030",PlaceholderText="#RRGGBB",MinHeight=0,Height=26,

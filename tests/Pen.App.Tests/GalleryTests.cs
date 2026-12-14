@@ -11,6 +11,33 @@ using Pen.Controls;
 public class GalleryTests
 {
     [AvaloniaFact]
+    public void TipShortcutDoesNotInvokeTwiceOrChangePaintMode()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var groups = window.GetVisualDescendants().OfType<ToolGroup>().ToArray();
+            var erase = window.GetVisualDescendants().OfType<ToolButton>().Single(b => b.Id == "Erase");
+            erase.Focus();
+            int activations = 0;
+            foreach (var group in groups) group.Invoked += _ => activations++;
+            foreach (var key in new[] { PhysicalKey.Enter, PhysicalKey.Digit3 })
+            {
+                window.KeyPressQwerty(key, RawInputModifiers.None);
+                window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            }
+            Assert.Equal(1, activations);
+            Assert.Equal("Triangle", groups[0].SelectedId);
+            Assert.Equal("Erase", groups[1].SelectedId);
+            var log = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Shortcut") == true);
+            Assert.Equal(2, log.Text!.Split(Environment.NewLine).Length);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void RowWidthsAndThemesPreserveTheSameExamples()
     {
         var window = new GalleryWindow();
