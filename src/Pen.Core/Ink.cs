@@ -40,6 +40,12 @@ public sealed class Ink(Surface display)
 
     public void Feed(Sample p)
     {
+#if FAULTS
+        if (Faults.Has("commit-cancel")) { if (p.Phase==Phase.Cancel) End(true); }
+#endif
+#if FAULTS
+        if (Faults.Has("release-tail")) { if (p.Phase==Phase.Up && Active) Move(p with {Pressure=1}); }
+#endif
         switch (p.Phase)
         {
             case Phase.Cancel: End(false); return;
@@ -59,12 +65,21 @@ public sealed class Ink(Surface display)
 
     private void Move(Sample p)
     {
+#if FAULTS
+        if (Faults.Has("no-interpolation")) { p = p with { Pressure=previous.Pressure }; }
+#endif
+#if FAULTS
+        if (Faults.Has("no-airbrush")) { current = current with { Hertz=0 }; }
+#endif
         if (current.Hertz>0)
             while (nextTime <= p.Microseconds)
             {
                 Stamp(previous, false);
                 nextTime += 1e6/current.Hertz;
             }
+#if FAULTS
+        if (Faults.Has("gap-blob")) { if(p.Microseconds-previous.Microseconds>20000) mask.Dab(previous.X,previous.Y,50,50,0,Vector4.One); }
+#endif
         double dx = p.X-previous.X, dy = p.Y-previous.Y;
         double length = double.Hypot(dx,dy);
         if (current.Placement != Placement.Distance)
@@ -95,8 +110,17 @@ public sealed class Ink(Surface display)
 
     private void Stamp(Sample p, bool advance = true)
     {
+#if FAULTS
+        if (Faults.Has("wide-gaps")) { current = current with { Spacing=3 }; }
+#endif
+#if FAULTS
+        if (Faults.Has("flow-only")) { current = current with { Flow=true }; }
+#endif
         var shape = current.Shape(p);
         if (advance) gap = Math.Max(.5,current.Spacing*shape.Minor);
+#if FAULTS
+        if (Faults.Has("ignore-eraser")) { p = p with { Eraser=false }; }
+#endif
         var color = p.Eraser ? new Vector4(1,0,0,1) : new Vector4(.035f,.075f,.13f,1);
         double strength = current.Kind == BrushKind.Opacity ? p.Pressure : 1;
         mask.Dab(p.X,p.Y,shape.Major,shape.Minor,shape.Angle,
@@ -113,8 +137,9 @@ public sealed class Ink(Surface display)
             var (x,y,w,h) = mask.TileBounds(id);
             for (int j=y; j<y+h; j++)
             {
-                int start = j*display.Width+x;
-                for (int i=start; i<start+w; i++)
+                int start = j*display.Width+Math.Max(x,mask.Left[j]);
+                int end = j*display.Width+Math.Min(x+w,mask.Right[j]);
+                for (int i=start; i<end; i++)
                     display.Pixels[i] = Surface.Over(mask.Pixels[i],paint.Pixels[i]);
             }
         }
@@ -131,18 +156,26 @@ public sealed class Ink(Surface display)
             if (!commit) display.Dirty.Add(id);
             for (int j=y; j<y+h; j++)
             {
-                int i = j*display.Width+x;
-                if (commit) Array.Copy(display.Pixels,i,paint.Pixels,i,w);
-                else Array.Copy(paint.Pixels,i,display.Pixels,i,w);
-                Array.Clear(mask.Pixels,i,w);
+                int left = Math.Max(x,mask.Left[j]);
+                int count = Math.Min(x+w,mask.Right[j])-left;
+                if (count<=0) continue;
+                int i = j*display.Width+left;
+                if (commit) Array.Copy(display.Pixels,i,paint.Pixels,i,count);
+                else Array.Copy(paint.Pixels,i,display.Pixels,i,count);
+                Array.Clear(mask.Pixels,i,count);
             }
         }
+        Array.Fill(mask.Left,display.Width);
+        Array.Clear(mask.Right);
         affected.Clear();
         Active = false;
     }
 
     public void Clear()
     {
+#if FAULTS
+        if (Faults.Has("keep-after-clear")) { if (Active) { display.Clear(); return; } }
+#endif
         End(false);
         paint.Clear();
         display.Clear();

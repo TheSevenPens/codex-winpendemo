@@ -13,6 +13,9 @@ public sealed class PenStream
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
         Buttons.Update(point);
         bool down = Buttons.IsTipDown && point.Pressure > 0;
+#if FAULTS
+        if (Faults.Has("no-pressure")) { if (point.Buttons==1) down=false; }
+#endif
         var phase = (contact, down) switch
         {
             (false, true) => Phase.Down,

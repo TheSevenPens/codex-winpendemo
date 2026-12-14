@@ -94,6 +94,10 @@ public sealed partial class TesterWindow : Window
         canvas.PointerPressed += OtherPointer;
         canvas.PointerReleased += OtherPointer;
         canvas.PointerExited += (_,_) => HideOutline();
+        canvas.PointerCaptureLost += (_,_) =>
+        {
+            if (mouse) { canvas.LoseCapture(); mouse=false; Wake(); }
+        };
         Deactivated += (_,_) => CancelInk();
         Opened += (_, _) =>
         {
@@ -139,9 +143,9 @@ public sealed partial class TesterWindow : Window
             fields["Pointer"].Text = device.ToString();
         }
         var position = e.GetPosition(canvas) * RenderScaling;
-        if (device == Device.Mouse)
+        bool down = e.GetCurrentPoint(canvas).Properties.IsLeftButtonPressed;
+        if (canvas.PointerAllowed(device==Device.Touch,mouse,down))
         {
-            bool down = e.GetCurrentPoint(canvas).Properties.IsLeftButtonPressed;
             if (down && !mouse && e is PointerPressedEventArgs)
             {
                 mouse = true;
@@ -169,7 +173,7 @@ public sealed partial class TesterWindow : Window
     private void HideOutline()
     {
         if (canvas.Outline == null) return;
-        canvas.Outline = null;
+        canvas.Leave();
         canvas.InvalidateVisual();
     }
 
@@ -184,6 +188,8 @@ public sealed partial class TesterWindow : Window
     private void ClearInk()
     {
         CancelInk();
+        while (session.HasNewData)
+            foreach (var pending in session.DrainPoints()) stream.Convert(pending,session.MaxPressure,0,0);
         canvas.Ink.Clear();
         Wake();
     }
@@ -269,8 +275,14 @@ public sealed partial class TesterWindow : Window
         else HideOutline();
     }
 
+    private long lastReadout;
     private void ShowPoint(PenPoint p)
     {
+        // Only text layout is throttled. Every pressure value still reaches the chart.
+        long now = Environment.TickCount64;
+        chart.InvalidateVisual();
+        if (data.Latest.Phase==Phase.Move && now-lastReadout<32) return;
+        lastReadout=now;
         var s = data.Latest;
         fields["Pointer"].Text = "Pen";
         fields["Desktop px"].Text = $"{p.DesktopX:F2}, {p.DesktopY:F2}";
@@ -291,6 +303,5 @@ public sealed partial class TesterWindow : Window
         fields["Eraser"].Text = s.Eraser ? "Yes" : "No";
         fields["Proximity"].Text = session.Capabilities.HasFlag(PenCapabilities.Proximity)
             ? (p.IsInProximity ? "In range" : "Out of range") : "Unavailable";
-        chart.InvalidateVisual();
     }
 }

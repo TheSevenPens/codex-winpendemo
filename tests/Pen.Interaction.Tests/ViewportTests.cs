@@ -9,7 +9,7 @@ public class ViewportTests
     [InlineData(2,1282)]
     [InlineData(2.25,1443)]
     [InlineData(3,1923)]
-    public void WS3_WS4(double scale,int width)
+    public void D3_WS3_WS4(double scale,int width)
     {
         var view = new Viewport(641,500,scale);
         Assert.Equal(width,view.PixelWidth);

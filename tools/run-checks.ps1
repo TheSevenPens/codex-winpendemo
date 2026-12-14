@@ -1,4 +1,4 @@
-param([switch]$Inject)
+param([switch]$Inject,[switch]$Faults)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 $code = 1
@@ -16,10 +16,11 @@ try {
     }
     Invoke-CheckedProcess dotnet @('build','Pen.slnx','-c','Release')
     Invoke-CheckedProcess dotnet @('test','Pen.slnx','-c','Release','--no-build')
+    if ($Faults) { Invoke-CheckedProcess pwsh @('-NoProfile','-File','tools/faults.ps1') }
     $project = 'src/Pen.App.Stage1'
     $exe = (Resolve-Path "$project/bin/Release/net10.0-windows/Pen.App.Stage1.exe").Path
     Invoke-CheckedProcess dotnet @('run','--project',$project,'-c','Release','--no-build','--','--selftest')
-    Invoke-CheckedProcess $exe @('--selftest')
+    Invoke-CheckedProcess $exe @('--selftest','--speed')
     Push-Location ([IO.Path]::GetTempPath())
     try { Invoke-CheckedProcess $exe @('--selftest') }
     finally { Pop-Location }

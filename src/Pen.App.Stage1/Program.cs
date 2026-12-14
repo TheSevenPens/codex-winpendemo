@@ -8,7 +8,11 @@ public sealed class TesterApp : Application
 {
     [STAThread]
     public static int Main(string[] args) => AppBuilder.Configure<TesterApp>()
-        .UseWin32().UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
+        .UseWin32().With(new Win32PlatformOptions
+        {
+            CompositionMode = [Win32CompositionMode.LowLatencyDxgiSwapChain,
+                Win32CompositionMode.DirectComposition,Win32CompositionMode.RedirectionSurface]
+        }).UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
 
     public override void Initialize() => Styles.Add(new FluentTheme());
 
@@ -23,7 +27,7 @@ public sealed class TesterApp : Application
             if (replay >= 0)
                 window.Opened += async (_, _) => desktop.Shutdown(await window.ReplayAsync(args.ElementAtOrDefault(replay+1)));
             else if (args.Contains("--selftest"))
-                window.Opened += async (_, _) => desktop.Shutdown(await window.CheckAsync(args.Contains("--inject")));
+                window.Opened += async (_, _) => desktop.Shutdown(await window.CheckAsync(args.Contains("--inject"),args.Contains("--speed")));
         }
         base.OnFrameworkInitializationCompleted();
     }

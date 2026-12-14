@@ -4,11 +4,11 @@
 
 | App | Automated | Real pen | Checks | Tag |
 | --- | --- | --- | --- | --- |
-| [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Steps 1–2 passed, stage in progress | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Report](STEP-01.md) | Pending |
+| [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Checklist](src/Pen.App.Stage1/CHECKS.md) | `stage-1-done` |
 
 Run `dotnet run --project src/Pen.App.Stage1`. Append `-- --selftest` for the live window checks.
 
-Only Avalonia Pointer on Windows x64 is available. This build displays samples without drawing. Touch is ignored. The tester has no layers, undo, zoom, saving or color controls. The planned eraser end draws red.
+Only Avalonia Pointer on Windows x64 is available. The tester displays samples and draws with five diagnostic brushes. Touch is ignored. The tester has no layers, undo, zoom, saving or color controls. The eraser end draws red.
 
 ## Reading log
 
@@ -48,3 +48,11 @@ Read the Windows pages, then surface, compositing, performance and view excerpts
 [ pen-input-on-windows/pointer-injection/wm-pointer.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pointer-injection/wm-pointer.md) · [ build-a-pen-web-app/4-recordings.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/4-recordings.md) · [ build-a-pen-windows-app/5-testing.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/5-testing.md) · [ build-a-pen-web-app/5-brush-engine.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/5-brush-engine.md) · [ build-a-pen-web-app/6-live-input.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/6-live-input.md) · [ build-a-pen-web-app/7-verifying.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/7-verifying.md)
 
 Read [Stroke Corpus FORMAT](https://github.com/TheSevenPens/StrokeCorpus/blob/80fc94d266694e9a35f3e14d1f1343b0be839155/FORMAT.md) first. Reviewed injection, recording and verification sections and I checks. See [fixtures](tests/recordings/README.md).
+
+### Step 4
+
+[Report](STEP-04.md)
+
+[ build-a-pen-web-app/checklist.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/checklist.md) · [ build-a-pen-web-app/how-painting-apps-test-themselves.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/how-painting-apps-test-themselves.md) · [ build-a-pen-web-app/reference/check-faults.mjs ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference/check-faults.mjs)
+
+Reviewed the evaluation items, testing themes and named fault cases. See [acceptance](src/Pen.App.Stage1/CHECKS.md).

@@ -58,6 +58,9 @@ public sealed partial class TesterWindow
                 var converter = new PenStream();
                 foreach (var p in points)
                     expected.Feed(converter.Convert(p,recording.Maximum,(p.DesktopX+origin.X)-origin.X,(p.DesktopY+origin.Y)-origin.Y));
+                var timing = new List<double>();
+                long previous = 0;
+                int drops = 0;
                 int i=0, frames=0;
                 var timer = Stopwatch.StartNew();
                 received = [];
@@ -67,6 +70,9 @@ public sealed partial class TesterWindow
                     long wait = points[i].TimestampMicroseconds - timer.Elapsed.Ticks/10;
                     if (wait>0) await Task.Delay((int)Math.Ceiling(wait/1000d));
                     await NextFrame();
+                    long work = Stopwatch.GetTimestamp();
+                    if (previous!=0 && Stopwatch.GetElapsedTime(previous,work).TotalMilliseconds>1500d/59) drops++;
+                    previous=work;
                     frames++;
                     long now = timer.Elapsed.Ticks/10;
                     while (i<points.Length && points[i].TimestampMicroseconds<=now)
@@ -76,7 +82,13 @@ public sealed partial class TesterWindow
                             Environment.TickCount64,recording.Maximum);
                     }
                     Present();
+                    timing.Add(Stopwatch.GetElapsedTime(work).TotalMilliseconds);
                 }
+                double up = timing[^1];
+                timing.Sort();
+                if (frames>=600)
+                    test.Check("LongStroke",points[^1].TimestampMicroseconds>=10000000,
+                        $"median {timing[frames/2]:F3}, p95 {timing[frames*95/100]:F3}, p99 {timing[frames*99/100]:F3}, max {timing[^1]:F3}, up {up:F3} ms, gaps {drops}");
                 string name = Path.GetFileNameWithoutExtension(file);
                 SavePng(name);
                 bool same = expected.Display.Pixels.AsSpan().SequenceEqual(canvas.Paper.Pixels);

@@ -8,3 +8,13 @@
 | 3 | PF3, 64 × 64 update | 0.3053 ms average, 262144 bytes | 0.059 ms last Render, no idle callbacks |
 | 3 simulated | PF3, 1× and 3× | 0.2981 / 0.3255 ms | Offscreen, same machine |
 | 4–6 | Replay, WM_POINTER | 2071 packets in 718 frames | 11.502 s source duration, exact pixels |
+| 2 | PF2 commit | 0.279 ms | 2048 × 1536, no invalidation |
+| Hover | PF4 | median 0.036 / p95 0.064 ms | 0 drops |
+| Width | PF5 | 0.552 / 2.033 ms | up 0.518, 0 drops |
+| Opacity | PF5 | 0.605 / 1.386 ms | up 4.700, 0 drops |
+| Tilt direction | PF5 | 0.654 / 1.832 ms | up 0.744, 0 drops |
+| Tilt amount | PF5 | 0.659 / 1.181 ms | up 0.687, 0 drops |
+| Rotation | PF5 | 0.775 / 2.606 ms | up 0.673, 0 drops |
+| Hardware 11.5 s | WA3 timing | 0.489 / 0.911 / 1.948 ms median / p95 / p99 | max 4.066, up 0.632, 0 drops |
+
+Stage 1 times start at packet processing and end after presentation requests. No queue wait or photon latency included. Earlier runs saw intermittent 33 ms callback gaps.

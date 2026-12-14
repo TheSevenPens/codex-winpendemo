@@ -16,6 +16,34 @@ internal sealed class TileCanvas : Control, IDisposable
     private readonly int[] row = new int[Surface.Tile];
     private double scale;
     public Surface Paper { get; private set; } = new(1,1);
+    internal bool PointerAllowed(bool touch, bool mouseDrawing, bool left)
+    {
+#if FAULTS
+        if (Faults.Has("accept-touch")) { if(touch) return true; }
+#endif
+#if FAULTS
+        if (Faults.Has("steal-pen")) { if(Ink.Active) return true; }
+#endif
+        if (touch) return false;
+        if (!mouseDrawing && Ink.Active) return false;
+        return left || mouseDrawing;
+    }
+
+    internal void LoseCapture()
+    {
+#if FAULTS
+        if (Faults.Has("ignore-capture")) { return; }
+#endif
+        Ink.End(false);
+    }
+    internal void Leave()
+    {
+#if FAULTS
+        if (Faults.Has("ignore-leave")) { return; }
+#endif
+        Outline = null;
+    }
+
     private Ink? ink;
     public Ink Ink => ink ??= new(Paper);
     public (Sample Point, Nib Shape)? Outline { get; set; }
@@ -42,6 +70,9 @@ internal sealed class TileCanvas : Control, IDisposable
 
     internal void Resize(Viewport view)
     {
+#if FAULTS
+        if (Faults.Has("no-grow")) { if (scale>0) return; }
+#endif
         if (scale == view.Scale && Paper.Width == view.PixelWidth && Paper.Height == view.PixelHeight) return;
         Dispose();
         scale = view.Scale;

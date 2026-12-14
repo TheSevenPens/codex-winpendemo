@@ -10,6 +10,8 @@ public sealed class Surface(int width, int height)
     public int Height => height;
     public int Columns => (width + Tile - 1) / Tile;
     public Vector4[] Pixels { get; } = new Vector4[checked(width * height)];
+    internal int[] Left { get; } = Enumerable.Repeat(width,height).ToArray();
+    internal int[] Right { get; } = new int[height];
     public HashSet<int> Dirty { get; } = [];
     public Vector4 this[int x, int y] => Pixels[y * width + x];
 
@@ -24,6 +26,11 @@ public sealed class Surface(int width, int height)
     private void Mark(int left, int top, int right, int bottom)
     {
         if (right <= left || bottom <= top) return;
+        for (int y=top; y<bottom; y++)
+        {
+            Left[y] = Math.Min(Left[y],left);
+            Right[y] = Math.Max(Right[y],right);
+        }
         for (int y = top / Tile; y <= (bottom - 1) / Tile; y++)
             for (int x = left / Tile; x <= (right - 1) / Tile; x++)
                 Dirty.Add(y * Columns + x);

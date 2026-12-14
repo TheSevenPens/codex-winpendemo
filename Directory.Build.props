@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <Configurations>Debug;Release;Faults</Configurations>
+    <DefineConstants Condition="'$(Configuration)' == 'Faults'">$(DefineConstants);FAULTS</DefineConstants>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
