@@ -47,6 +47,7 @@ internal sealed class TileCanvas : Control, IDisposable
     private Ink? ink;
     public Ink Ink => ink ??= new(Paper);
     public (Sample Point, Nib Shape)? Outline { get; set; }
+    internal long LastRenderEnd { get; private set; }
     public long LastRenderStart { get; private set; }
     public double RenderMs { get; private set; }
 
@@ -137,7 +138,8 @@ internal sealed class TileCanvas : Control, IDisposable
             context.DrawEllipse(null,new Avalonia.Media.Pen(Brushes.White,3/scale),center,rx,ry);
             context.DrawEllipse(null,new Avalonia.Media.Pen(Brushes.Black,1/scale),center,rx,ry);
         }
-        RenderMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        LastRenderEnd = Stopwatch.GetTimestamp();
+        RenderMs = Stopwatch.GetElapsedTime(start, LastRenderEnd).TotalMilliseconds;
     }
 
     public void Dispose()

@@ -23,15 +23,25 @@ internal sealed partial class PainterWindow
         board.Radius = 8;
         int before = Doc.Count;
         await NextFrame();
-        await Pen.Replay.SustainedInput.Run(test, RequestAnimationFrame, sample =>
+        var history = new Pen.Replay.StrokeHistory(before);
+        void Send(Sample sample)
         {
             var pos = board.View.Map(sample.X * Doc.Width, sample.Y * Doc.Height);
             board.CursorPoint = new Point(pos.X / board.Scale, pos.Y / board.Scale);
             Feed(board.View.Transform(sample with { X = pos.X, Y = pos.Y }), true);
             board.InvalidateVisual();
-        }, Flush);
-        test.Check("Sustain.Ink", !Doc.Active && Doc.Count == before + 3,
-            $"history {before} to {Doc.Count}, active {Doc.Active}");
+            if (sample.Phase is Phase.Down or Phase.Up)
+                history.AfterFeed(sample.Phase, Doc.Active, Doc.Count);
+        }
+        Deactivated += history.OnDeactivated;
+        try
+        {
+            await Pen.Replay.SustainedInput.Run(test, RequestAnimationFrame, Send, Flush,
+                renderEnd: () => board.LastRenderEnd);
+        }
+        finally { Deactivated -= history.OnDeactivated; }
+        test.Check("Sustain.Ink", history.Passed && !Doc.Active && Doc.Count == before + 3,
+            $"history {before} to {Doc.Count}, active {Doc.Active}, {history.Details()}");
     }
 
     private async Task Measure(SelfTest test)
@@ -88,8 +98,9 @@ internal sealed partial class PainterWindow
                 int frames=stress?240:100;
                 var work=new double[frames];
                 long previous=0;
-                int drops=0;
-                double maxGap=0;
+                var intervals = new Pen.Replay.FrameIntervals();
+                TimeSpan priorTick=default;
+                int priorGC=GC.CollectionCount(0);
                 var finished=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 int i=0,sample=0;
                 var elapsed=new double[frames];
@@ -97,12 +108,15 @@ internal sealed partial class PainterWindow
                 void Frame(TimeSpan time)
                 {
                     long start=Stopwatch.GetTimestamp();
+                    int collections=GC.CollectionCount(0);
                     if(previous!=0)
                     {
                         double gap=Stopwatch.GetElapsedTime(previous,start).TotalMilliseconds;
-                        maxGap=Math.Max(gap,maxGap);
-                        if(gap>1500d/59) drops++;
+                        intervals.Record(gap, work[i-1], collections-priorGC, (time-priorTick).TotalMilliseconds,
+                            board.LastRenderEnd >= previous ? Stopwatch.GetElapsedTime(previous, board.LastRenderEnd).TotalMilliseconds : null);
                     }
+                    priorTick=time;
+                    priorGC=collections;
                     previous=start;
                     if(first==0) first=start;
                     elapsed[i]=Stopwatch.GetElapsedTime(first,start).TotalSeconds;
@@ -135,7 +149,7 @@ internal sealed partial class PainterWindow
                 double p95=work[(int)Math.Ceiling(i*.95)-1];
                 string id=stress?(still?"PF8.Held":percent==301?"PF8.Upright":"PF8"):mode+(percent==200?"200":"Fit");
                 test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && (still || Doc.RedrawnTiles<Doc.TouchedTiles) : p95<5,
-                    $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {drops}, max gap {maxGap:F2} ms, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}");
+                    $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {intervals.Drops}, max gap {intervals.MaximumMs:F2} ms, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}, gaps [{intervals.Details()}]");
             }
         }
         }

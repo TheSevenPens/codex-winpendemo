@@ -45,7 +45,7 @@ public sealed partial class TesterWindow
                 };
                 Accept(packet, Environment.TickCount64);
                 ShowPoint(packet);
-            }, Present);
+            }, Present, renderEnd: () => canvas.LastRenderEnd);
             test.Check("Sustain.Ink", !canvas.Ink.Active && canvas.Paper.Pixels.Any(p => p.W > 0),
                 "visible ink and no active stroke after lift");
         }

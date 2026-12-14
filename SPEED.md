@@ -38,6 +38,26 @@ The original animation timestamps and stopwatch both jumped about 33 ms, includi
 
 Stage 1 retains ANGLE and software fallbacks. Other stages are unchanged. Repeat on target hardware before generalizing. Check the recorded interval maximum and individual gaps even on passing runs. The average now divides by the number of measured intervals, excluding the first callback with no predecessor.
 
+### Tracing callback gaps · 2026-12-14
+
+The extended Release gate **failed** with the original drawing paths and unchanged limits. The 104 gallery layouts and 32 replay checks passed. The same RTX 3060 display ran the following five speed trials and one sustained minute per stage.
+
+| Stage | Speed trials passed | Sustained hover gaps / max | Sustained drawing gaps / max |
+| --- | ---: | --- | --- |
+| 1 | 4/5 | 0 / 19.99 ms | 0 / 19.85 ms |
+| 2A | 5/5 | 4 / 33.34 ms | 2 / 33.15 ms |
+| 2B | 5/5 | 3 / 30.25 ms | 1 / 27.00 ms |
+
+Stage 1 failed Width in trial 3 with a 29.79 ms gap after rendering ended at 2.86 ms. The painter speed requirements cover work and lift, so passing them can coexist with long intervals. For example, Stage 2A had 63 long stress intervals in trial 2 and 50 in trial 3.
+
+At 200% in Stage 2B, the five trials recorded 7, 11, 12, 12 and 5 long intervals (47/5940). Fit recorded 24/5940. Of those 47 zoomed intervals, 41 were interval 48 or later. All 47 had zero generation-zero collections, work at most 3.74 ms and canvas render end at most 3.95 ms. The animation tick delta matched the wall interval within 0.05 ms. In contrast, the first Round interval at Fit in Stage 2A was long in all five runs, with render end at 30.43–35.09 ms. Keep the first interval in the results.
+
+The gap trace stores the first 12 examples per workload or sustained phase. Counts and maxima cover all intervals. Work measures the prior input and flush. Render end measures time from that callback's start through the last canvas Render return, including any wait before Render. Neither measures GPU completion. The next investigation should correlate these timestamps with UI thread scheduling, compositor events and actual presents.
+
+A tighter tile visibility check recorded 65/5940 gaps at 200% and 20/5940 at Fit. Skipping redraws outside the viewport yielded 42/99 for imported Round at 200%. A separate cursor overlay and a 1 ms timer request also failed to clear the sustained gate. None of these experiments shipped.
+
+Stage 2A ended the minute with two new history entries despite three generated strokes and a final lift. The original trace cannot establish why. The follow-up check records whether each stroke started, whether the window deactivated during it, the history count at each lift and whether contact ended. Both painters recorded three consecutive entries and no deactivation on a separate rerun. Each still had six long intervals. The final automated suite passed 171/171.
+
 ### Reproducing the release gate
 
 Run `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` on an interactive Windows desktop. Keep the test windows visible and leave the machine idle. The extended run includes solution tests, gallery layouts, stage window checks and replays. It launches each stage in a fresh process for each of five consecutive `--selftest --speed` runs and one `--selftest --sustain` run. All five must pass. The runner retains failures and continues the remaining performance trials. The shorter default command still runs one speed trial per stage. Hardware injection and deliberate fault builds remain separate opt-ins.

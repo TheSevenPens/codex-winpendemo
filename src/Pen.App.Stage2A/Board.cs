@@ -77,6 +77,8 @@ internal sealed class Board : Control, IDisposable
         for(int j=0;j<h;j++) Marshal.Copy(bgra,j*w,fb.Address+j*fb.RowBytes,w);
     }
 
+    internal long LastRenderEnd { get; private set; }
+
     public override void Render(DrawingContext dc)
     {
         dc.FillRectangle(Workspace,new Rect(Bounds.Size));
@@ -99,6 +101,7 @@ internal sealed class Board : Control, IDisposable
             dc.DrawEllipse(null,new Avalonia.Media.Pen(Brushes.White,3/Scale),p,r,r);
             dc.DrawEllipse(null,new Avalonia.Media.Pen(Brushes.Black,1/Scale),p,r,r);
         }
+        LastRenderEnd = System.Diagnostics.Stopwatch.GetTimestamp();
     }
 
     public void Dispose()
