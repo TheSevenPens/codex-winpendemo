@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -35,9 +35,19 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## PressureCurveEditor
+
+The gallery opens on Pressure curve. Change either endpoint or the Bend field and press on the test pad. The orange marker and readout show input pressure and the resulting brush response. A pen supplies pressure directly. A mouse simulates pressure through its horizontal position. The pad retains the last sample for comparison after edits.
+
+- Pass the active brush Settings to the editor. Use Settings.Node to enforce the one percentage point gap and Settings.Curve for rendering and sampling. The graph stays square. A fine grid marks quarters and the dashed diagonal shows a linear response.
+- Press in the lower half to move the low threshold or the upper half to move the high threshold. Capture the initiating pointer and keep the same endpoint throughout the drag. Escape or capture loss restores its starting value.
+- With the editor focused, Down selects low and Up selects high. Left and Right step by one percentage point. Hold Shift for ten.
+- Changed updates previews and peer fields during edits and rollback. Committed reports a completed change once. Canceled reports a canceled drag. SamplePressure changes only the marker. Invalidate the editor after changing Bend externally.
+- Reset returns Low, High and Bend to 0%, 100% and 0. Keep controls, scroll position, unrelated brush settings and document history intact. Check the promoted Bend field in Stage 2B as well as the settings panel.
+
 ## ColorSwatchGrid
 
-The gallery opens on Color swatches. The Stage 2B row and the two-row example share eight sample favorites. Reset restores those examples. Gallery edits never write the painter’s saved favorites.
+Choose Color swatches in the Page dropdown. The Stage 2B row and the two-row example share eight sample favorites. Reset restores those examples. Gallery edits never write the painter’s saved favorites.
 
 - Construct ColorSwatchGrid with the host Palette. The default uses eight columns. Pass columns: 4 for two rows. Refresh after an external palette change or restore. A dot marks each swatch matching the foreground.
 - Tap an empty slot to save the foreground. Tap a filled slot to pick it. Hold with a pen or right-click to save the current color over a slot or clear it. Arrow keys move focus and Enter activates the focused slot.

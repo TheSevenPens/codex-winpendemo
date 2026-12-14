@@ -21,6 +21,41 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void PressurePadUsesPenPressureAndCurveControlsStayLinked()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Pressure curve");
+            var plot = window.GetVisualDescendants().OfType<PressureCurveEditor>().Single();
+            var pad = window.GetVisualDescendants().OfType<Border>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetName(b) == "Test pen pressure");
+            var fields = window.GetVisualDescendants().OfType<NumericSetting>().ToArray();
+            var pen = new Pointer(52, PointerType.Pen, true);
+            var props = new PointerPointProperties(RawInputModifiers.LeftMouseButton,
+                PointerUpdateKind.LeftButtonPressed, 0, .25f, 0, 0);
+            var point = pad.TranslatePoint(new Point(pad.Bounds.Width * .8, 15), window)!.Value;
+            pad.RaiseEvent(new PointerPressedEventArgs(pad, pen, window, point, 0, props, KeyModifiers.None, 1));
+            Assert.Equal(.25, plot.SamplePressure);
+            pen.Capture(null);
+            var output = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Input ") == true);
+            var before = output.Text;
+            fields[2].GetVisualDescendants().OfType<Slider>().Single().Value = -60;
+            Assert.NotEqual(before, output.Text);
+            var middle = plot.TranslatePoint(new Point(plot.Bounds.Width / 2, plot.Bounds.Height - 10), window)!.Value;
+            window.MouseMove(middle);
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseUp(middle, MouseButton.Left);
+            Assert.Equal(50, fields[0].Value);
+            Assert.EndsWith(0d.ToString("P0"), output.Text);
+            plot.Reset();
+            Assert.Equal(new double[] { 0, 100, 0 }, fields.Select(r => r.Value));
+            Assert.EndsWith(.25.ToString("P0"), output.Text);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void SwatchesShareOneSamplePaletteAndResetSilently()
     {
         var window = new GalleryWindow();

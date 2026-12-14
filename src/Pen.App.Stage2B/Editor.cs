@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
+using Pen.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -12,50 +12,13 @@ using System.Runtime.InteropServices;
 
 namespace Pen.App.Stage2B;
 
-internal sealed class CurvePlot(Settings s,Action refresh):Control
-{
-    private bool top;
-    private const double Pad=8;
-    private double Side=>Bounds.Width-2*Pad;
-    public override void Render(DrawingContext g)
-    {
-        var pen=new Avalonia.Media.Pen(Brushes.Teal,2);
-        g.FillRectangle(Brushes.White,new(Bounds.Size));
-        for(int i=1;i<=100;i++)
-        {
-            Point At(double x)=>new(Pad+Side*x,Pad+Side*(1-s.Curve(x)));
-            g.DrawLine(pen,At((i-1)/100d),At(i/100d));
-        }
-        foreach(var p in new Point[]{new(Pad+Side*s.Low,Pad+Side),new(Pad+Side*s.High,Pad)})
-            g.DrawEllipse(Brushes.DarkSlateBlue,null,p,7,7);
-    }
-    private void Change(PointerEventArgs e)
-    {
-        s.Node(top,(e.GetPosition(this).X-Pad)/Side);
-        InvalidateVisual();refresh();e.Handled=true;
-    }
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
-    {
-        top=e.GetPosition(this).Y<Bounds.Height/2;
-        e.Pointer.Capture(this);Change(e);
-    }
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        if(e.Pointer.Captured==this) Change(e);
-    }
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
-    {
-        if(e.Pointer.Captured==this) { Change(e);e.Pointer.Capture(null); }
-    }
-}
-
 internal sealed partial class PainterWindow
 {
     private readonly Border settingsPanel=new() { Width=264,HorizontalAlignment=HorizontalAlignment.Left,
         Padding=new(10),BorderBrush=Brushes.Teal,BorderThickness=new(1),IsVisible=false };
     private readonly WriteableBitmap preview=new(new(220,80),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Opaque);
     private readonly Image strip=new() {Width=220,Height=80};
-    private CurvePlot? curve;
+    private PressureCurveEditor? curve;
     private Tool shownTool;
     private bool suppress;
     private static readonly Lazy<Sample[]> ramp=new(()=>
@@ -97,6 +60,7 @@ internal sealed partial class PainterWindow
 
     private void ShowSettings()
     {
+        curve?.Cancel();
         shownTool=painter.Tool;
         settingsPanel.IsVisible=true;
         settingsPanel.Background=root.Background;
@@ -110,18 +74,29 @@ internal sealed partial class PainterWindow
         head.Children.Add(title);head.Children.Add(strip);
         DockPanel.SetDock(head,Dock.Top);panel.Children.Add(head);
         var body=new StackPanel {Spacing=4};
-        body.Children.Add(new TextBlock {Text="Pressure curve"});
-        curve=new CurvePlot(painter.Current,Preview) { Width=192,Height=192 };
+        var settings=painter.Current;
+        curve=new PressureCurveEditor(settings);
+        var endpoints=new TextBlock {VerticalAlignment=VerticalAlignment.Center};
+        void Label()=>endpoints.Text=$"Pressure {settings.Low:P0} – {settings.High:P0}";
+        Label();
+        curve.Changed+=()=>
+        {
+            if(settings!=painter.Current) return;
+            Label();
+            if(editorNumbers.TryGetValue("Bend",out var field)) field.Value=settings.Bend*100;
+            if(dockNumbers.TryGetValue("Bend",out var peer)) peer.Value=settings.Bend*100;
+            Preview();
+        };
+        var reset=ButtonFor("Reset","Reset pressure curve",curve.Reset);
+        DockPanel.SetDock(reset,Dock.Right);
+        body.Children.Add(new DockPanel { Children={reset,endpoints} });
         body.Children.Add(curve);
-        body.Children.Add(ButtonFor("Reset pressure","Reset pressure curve",()=>{
-            var s=painter.Current;s.Low=s.Bend=0;s.High=1;ShowSettings();Choose(shownTool);
-        }));
         DrawSettings(body,true);
         panel.Children.Add(new ScrollViewer {Content=body});
         settingsPanel.Child=panel;
         Preview();
     }
-    private void HideSettings() { settingsPanel.IsVisible=false;board.Focus(); }
+    private void HideSettings() { curve?.Cancel();settingsPanel.IsVisible=false;board.Focus(); }
 
     private bool GuardPanel(Phase phase,Point position,bool inside)
     {

@@ -53,6 +53,20 @@ internal sealed partial class PainterWindow
         test.Check("Status.CanvasOnly",reclaimed && status.IsVisible && status.Bounds.Height>0,"footer hides and returns");
         ShowSettings();UpdateLayout();await Task.Delay(120);
         test.Check("T6.plot",Math.Abs(curve!.Bounds.Width-curve.Bounds.Height)*RenderScaling<=1 && curve.Bounds.Width>100,curve.Bounds.ToString());
+        Promote("Bend",true);
+        var originalCurve=curve;
+        var editorBend=editorNumbers["Bend"];
+        var promotedBend=dockNumbers["Bend"];
+        editorBend.GetVisualDescendants().OfType<Slider>().Single().Value=45;
+        bool linked=promotedBend.Value==45 && painter.Current.Bend==.45;
+        painter.Current.Node(false,.2);
+        painter.Current.Node(true,.75);
+        originalCurve.Reset();
+        test.Check("T6.reset",linked && curve==originalCurve && editorNumbers["Bend"]==editorBend &&
+            dockNumbers["Bend"]==promotedBend && promotedBend.Value==0 && editorBend.Value==0 &&
+            painter.Current.Low==0 && painter.Current.High==1 && painter.Current.Bend==0 && Doc.Count==count,
+            "curve reset keeps both Bend controls attached without history");
+        Promote("Bend",false);
         Promote("Opacity",false);Promote("Hardness",true);
         var fields=options.GetVisualDescendants().OfType<Slider>().ToArray();
         fields.Last().Value=42;
