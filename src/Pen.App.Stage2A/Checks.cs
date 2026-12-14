@@ -106,6 +106,16 @@ internal sealed partial class PainterWindow
         }
         Topmost=false;
         int edits=Doc.Count;
+        var color=colors.Children.OfType<ColorValueEditor>().Single();
+        var hex=color.GetVisualDescendants().OfType<TextBox>().Single();
+        uint initial=painter.Color;
+        hex.Text="#f80";
+        bool previewOnly=painter.Color==initial;
+        color.Commit();
+        test.Check("Color.Hex",previewOnly && painter.Color==0x0088ff && hex.Text=="#FF8800" && Doc.Count==edits,
+            "local preview and foreground commit without history");
+        hex.Text=Pen.Core.ColorHex.Format(initial);
+        color.Commit();
         var controls=options.Children.OfType<NumericSetting>().ToArray();
         var low=controls[2].GetVisualDescendants().OfType<Slider>().Single();
         var high=controls[3].GetVisualDescendants().OfType<Slider>().Single();

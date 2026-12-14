@@ -27,19 +27,9 @@ internal sealed partial class PainterWindow
             new ToolButton(nameof(Tool.Round),"Round brush (B)","Round",108),
             new ToolButton(nameof(Tool.Eraser),"Eraser (E)","Eraser",108));
         tools.Invoked+=id=>Choose(Enum.Parse<Tool>(id));
-        var swatch=new Border {Width=28,Height=26,CornerRadius=new(4),BorderBrush=Brushes.SlateGray,
-            BorderThickness=new(1),Background=new SolidColorBrush(Color.FromRgb(16,32,48))};
-        var color=new TextBox { Text="#102030",PlaceholderText="#RRGGBB",MinHeight=0,Height=26,
-            Padding=new(6,1),VerticalContentAlignment=VerticalAlignment.Center,Width=112 };
-        color.TextChanged+=(_,_)=>{
-            if(Color.TryParse(color.Text,out var c))
-            {
-                painter.Color=(uint)(c.R|c.G<<8|c.B<<16);
-                swatch.Background=new SolidColorBrush(Color.FromRgb(c.R,c.G,c.B));
-            }
-        };
-        var pair=Row();pair.Spacing=6;
-        pair.Children.Add(swatch);pair.Children.Add(color);colors.Children.Add(pair);
+        var color=new ColorValueEditor(painter.Color);
+        color.Committed+=rgb=>painter.Color=rgb;
+        colors.Children.Add(color);
         Choose(Tool.Round);
         RebuildLayers();
     }

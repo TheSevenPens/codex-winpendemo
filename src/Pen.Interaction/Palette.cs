@@ -1,3 +1,4 @@
+using Pen.Core;
 using System.Text.Json;
 
 namespace Pen.Interaction;
@@ -32,18 +33,14 @@ public sealed class Palette
         }
     }
 
-    public string Hex=>$"#{RGB&255:X2}{(RGB>>8)&255:X2}{RGB>>16:X2}";
+    public string Hex=>ColorHex.Format(RGB);
     public bool Parse(string text)
     {
 #if FAULTS
         if(Faults.Has("short-hex")) return false;
 #endif
-        if(!text.StartsWith('#') || text.Length is not (4 or 7)) return false;
-        var s=text[1..];
-        if(s.Length==3) s=string.Concat(s.Select(c=>new string(c,2)));
-        if(!s.All(Uri.IsHexDigit)) return false;
-        uint n=Convert.ToUInt32(s,16);
-        RGB=(n>>16)|(n&0xff00)|((n&255)<<16);
+        if(!ColorHex.TryParse(text,out var color)) return false;
+        RGB=color;
         return true;
     }
 

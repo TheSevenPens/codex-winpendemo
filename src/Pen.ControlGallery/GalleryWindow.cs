@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Pen.Controls;
+using Pen.Core;
 
 namespace Pen.ControlGallery;
 
@@ -23,7 +24,7 @@ public sealed class GalleryWindow : Window
     {
         Title = "Pen Control Gallery";
         Width = 760;
-        Height = 560;
+        Height = 660;
         MinWidth = 740;
         MinHeight = 410;
         FontSize = Compact.Body;
@@ -58,14 +59,14 @@ public sealed class GalleryWindow : Window
         }, new TextBlock { Text = "Tips", VerticalAlignment = VerticalAlignment.Center, Opacity = .7 },
             dense: true) { IsExpanded = false };
         help.ExpansionChanged += open => Log(open ? "Expanded   Editing" : "Collapsed  Editing");
-        var examples = new StackPanel { Width = samples.Width, Children = { BuildToolExamples(enabled), brush, help } };
+        var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(enabled), BuildToolExamples(enabled), brush, help } };
         width.SelectionChanged += (_, _) =>
         {
             if (width.SelectedItem is int n) examples.Width = samples.Width = n;
         };
         preview.Child = examples;
         var left = new StackPanel { Margin = new(16, 10), Spacing = 12 };
-        left.Children.Add(Header("Tool buttons & groups", dark));
+        left.Children.Add(Header("Color value editor", dark));
         left.Children.Add(new WrapPanel
         {
             Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 4,
@@ -75,7 +76,7 @@ public sealed class GalleryWindow : Window
         left.Children.Add(preview);
         left.Children.Add(new TextBlock
         {
-            Text = "Choose a tip with 1, 2 or 3. Use ← and → to skip the disabled diamond. Paint and Erase form a separate group.",
+            Text = "Try #F80 or #3366CC. Enter or leaving the field applies the color. Escape restores it. Use Swap to test an external update.",
             Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap
         });
 
@@ -93,6 +94,38 @@ public sealed class GalleryWindow : Window
         Content = new Grid { ColumnDefinitions = new("440,*"), Children = { new ScrollViewer { Content = left }, activity } };
         ActualThemeVariantChanged += (_, _) => ApplyPalette();
         ApplyPalette();
+    }
+
+    private Control BuildColorExample(CheckBox enabled)
+    {
+        uint background = 0x0044ff;
+        var back = new Border { Width = 26, Height = 26, BorderThickness = new(1),
+            BorderBrush = Brushes.SlateGray, CornerRadius = new(4) };
+        var swap = new Button { Content = "⇆", Width = 30, MinWidth = 0, MinHeight = 0, Height = 26,
+            Padding = new(0), HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(swap, "Swap colors");
+        AutomationProperties.SetName(swap, "Swap colors");
+        var pair = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Compact.Gap, Children = { back, swap } };
+        var color = new ColorValueEditor(0xcc6633, pair);
+        var channels = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Opacity = .8 };
+        void Refresh()
+        {
+            uint n = color.Value;
+            channels.Text = $"R {(byte)n}   G {(byte)(n >> 8)}   B {(byte)(n >> 16)}";
+            back.Background = new SolidColorBrush(Color.FromRgb((byte)background, (byte)(background >> 8), (byte)(background >> 16)));
+            ToolTip.SetTip(back, ColorHex.Format(background));
+        }
+        Refresh();
+        color.Committed += n => { Refresh(); Log($"Committed  {ColorHex.Format(n)}"); };
+        color.Canceled += n => Log($"Canceled   {ColorHex.Format(n)}");
+        swap.Click += (_, _) =>
+        {
+            (color.Value, background) = (background, color.Value);
+            Refresh();
+            Log($"Swap       {ColorHex.Format(color.Value)}");
+        };
+        enabled.IsCheckedChanged += (_, _) => color.IsEnabled = enabled.IsChecked == true;
+        return new CollapsibleSection("Color", color, channels);
     }
 
     private Control BuildToolExamples(CheckBox enabled)

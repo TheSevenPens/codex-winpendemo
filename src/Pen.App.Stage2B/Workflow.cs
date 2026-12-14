@@ -13,6 +13,20 @@ internal sealed partial class PainterWindow
     private async Task Workflow(SelfTest test)
     {
         int count=Doc.Count;
+        var hex=colorEditor.GetVisualDescendants().OfType<TextBox>().Single();
+        uint initial=palette.RGB;
+        hex.Text="#4AC";
+        colorEditor.Commit();
+        bool channels=rgb[0].Value==68 && rgb[1].Value==170 && rgb[2].Value==204;
+        rgb[0].Value=17;
+        bool syncedHex=hex.Text=="#11AACC" && painter.Color==0xccaa11;
+        Swap();
+        bool swapped=colorEditor.Value==painter.Color && palette.Background==0xccaa11;
+        Swap();
+        test.Check("Color.Sync",channels && syncedHex && swapped && hex.Text=="#11AACC" && Doc.Count==count,
+            "hex, RGB and swap stay synchronized without history");
+        palette.RGB=initial;
+        RefreshColors();
         alt=true;
         Process(new Sample { X=15,Y=15,Phase=Phase.Down,Pressure=1 });
         Process(new Sample { Phase=Phase.Up });

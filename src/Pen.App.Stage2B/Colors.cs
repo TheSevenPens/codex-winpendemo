@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -8,10 +9,9 @@ namespace Pen.App.Stage2B;
 internal sealed partial class PainterWindow
 {
     private readonly Palette palette=new();
-    private readonly TextBox hex=new() { Width=100 };
+    private ColorValueEditor colorEditor=null!;
     private readonly Button[] favorites=new Button[8];
     private readonly NumericUpDown[] rgb=new NumericUpDown[3];
-    private readonly Border front=new() {Width=28,Height=28};
     private readonly Border back=new() {Width=28,Height=28};
     private Wheel? wheel;
     private bool syncing;
@@ -23,18 +23,15 @@ internal sealed partial class PainterWindow
         palette.RGB=painter.Color;
         if(!testing && File.Exists(FavoritePath)) palette.Restore(File.ReadAllText(FavoritePath));
         colors.Spacing=6;
-        var pair=Row();pair.Spacing=5;
-        front.CornerRadius=back.CornerRadius=new(4);
-        front.BorderThickness=back.BorderThickness=new(1);
-        front.BorderBrush=back.BorderBrush=Brushes.SlateGray;
-        hex.MinHeight=0;hex.Height=26;hex.Padding=new(6,1);
-        hex.VerticalContentAlignment=Avalonia.Layout.VerticalAlignment.Center;
-        pair.Children.Add(front);pair.Children.Add(back);
+        var pair=Row();pair.Spacing=Compact.Gap;
+        back.CornerRadius=new(4);
+        back.BorderThickness=new(1);
+        back.BorderBrush=Brushes.SlateGray;
+        pair.Children.Add(back);
         pair.Children.Add(ButtonFor("⇆","Swap colors (X)",Swap));
-        pair.Children.Add(hex);
-        hex.LostFocus+=(_,_)=>{palette.Parse(hex.Text??"");RefreshColors();};
-        hex.KeyDown+=(_,e)=>{if(e.Key==Avalonia.Input.Key.Enter) board.Focus();};
-        colors.Children.Add(pair);
+        colorEditor=new ColorValueEditor(palette.RGB,pair);
+        colorEditor.Committed+=rgb=>{palette.RGB=rgb;RefreshColors();};
+        colors.Children.Add(colorEditor);
         wheel=new Wheel(palette,RefreshColors);
         colors.Children.Add(wheel);
         var row=Row();
@@ -91,10 +88,9 @@ internal sealed partial class PainterWindow
     {
         syncing=true;
         uint color=painter.Color=palette.RGB;
-        front.Background=Swatch(color);
+        colorEditor.Value=color;
         back.Background=Swatch(palette.Background);
         lightness.Text=$"L  {palette.Lightness():P1}";
-        hex.Text=palette.Hex;
         for(int i=0;i<3;i++) rgb[i].Value=(color>>(8*i))&255;
         for(int i=0;i<8;i++)
         {
