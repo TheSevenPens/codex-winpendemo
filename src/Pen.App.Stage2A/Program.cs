@@ -10,6 +10,9 @@ public sealed class PainterApp : Application
     public static int Main(string[] args) => AppBuilder.Configure<PainterApp>()
         .UseWin32().With(new Win32PlatformOptions
         {
+            RenderingMode = args.Contains("--renderer=angle")
+                ? [Win32RenderingMode.AngleEgl, Win32RenderingMode.Software]
+                : [Win32RenderingMode.Wgl, Win32RenderingMode.AngleEgl, Win32RenderingMode.Software],
             CompositionMode=[Win32CompositionMode.LowLatencyDxgiSwapChain,Win32CompositionMode.DirectComposition,Win32CompositionMode.RedirectionSurface]
         }).UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
 
@@ -20,7 +23,7 @@ public sealed class PainterApp : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var args=desktop.Args??[];
-            var window=new PainterWindow(args.Length>0);
+            var window=new PainterWindow(args.Any(a => !a.StartsWith("--renderer=")));
             desktop.MainWindow=window;
             if(args.Contains("--selftest") || args.Contains("--replay"))
                 window.Opened+=async (_,_)=>desktop.Shutdown(await window.Check(args));

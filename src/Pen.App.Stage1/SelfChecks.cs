@@ -21,7 +21,7 @@ public sealed partial class TesterWindow
         return bytes.ToArray();
     }
 
-    internal async Task<int> CheckAsync(bool inject,bool speed)
+    internal async Task<int> CheckAsync(bool inject,bool speed,bool sustain = false)
     {
         var test = new SelfTest { AppName = "Pen.App.Stage1" };
         var handle = TryGetPlatformHandle()?.Handle ?? 0;
@@ -118,7 +118,9 @@ public sealed partial class TesterWindow
             $"constructed packet, canvas {fields["Canvas px"].Text}, pressure {fields["Pressure"].Text}, {fields["Buttons"].Text}");
         await ContactChecks(test,handle);
         Topmost=false;
+        if (speed || sustain) Pen.Replay.SustainedInput.EnvironmentInfo(test, RenderScaling);
         if (speed) await SpeedChecks(test);
+        if (sustain) await Sustain(test);
         if (inject && test.AllPassed && !await InjectAsync(test, handle))
         {
             WriteReport(test,2);

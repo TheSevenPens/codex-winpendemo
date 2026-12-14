@@ -22,6 +22,36 @@ public sealed partial class TesterWindow
         ink.Display.Dirty.Clear();
     }
 
+    private async Task Sustain(SelfTest test)
+    {
+        var origin = canvas.PointToScreen(default);
+        selected = new(BrushKind.TiltDirection, Size: 16);
+        replaying = true;
+        stream.Reset();
+        canvas.Ink.Clear();
+        Present();
+        await NextFrame();
+        try
+        {
+            await Pen.Replay.SustainedInput.Run(test, RequestAnimationFrame, sample =>
+            {
+                var packet = new PenPoint
+                {
+                    DesktopX = origin.X + sample.X * canvas.Paper.Width,
+                    DesktopY = origin.Y + sample.Y * canvas.Paper.Height,
+                    Pressure = (uint)(sample.Pressure * session.MaxPressure),
+                    TiltX = sample.TiltX, TiltY = sample.TiltY, TimestampMicroseconds = sample.Microseconds,
+                    Source = session.Api, Cursor = PenCursorType.PenTip
+                };
+                Accept(packet, Environment.TickCount64);
+                ShowPoint(packet);
+            }, Present);
+            test.Check("Sustain.Ink", !canvas.Ink.Active && canvas.Paper.Pixels.Any(p => p.W > 0),
+                "visible ink and no active stroke after lift");
+        }
+        finally { replaying = false; }
+    }
+
     private async Task SpeedChecks(SelfTest test)
     {
         replaying = true;

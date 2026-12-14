@@ -38,6 +38,39 @@ The original animation timestamps and stopwatch both jumped about 33 ms, includi
 
 Stage 1 retains ANGLE and software fallbacks. Other stages are unchanged. Repeat on target hardware before generalizing. Check the recorded interval maximum and individual gaps even on passing runs. The average now divides by the number of measured intervals, excluding the first callback with no predecessor.
 
+### Reproducing the release gate
+
+Run `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` on an interactive Windows desktop. Keep the test windows visible and leave the machine idle. The extended run includes solution tests, gallery layouts, stage window checks and replays. It launches each stage in a fresh process for each of five consecutive `--selftest --speed` runs and one `--selftest --sustain` run. All five must pass. The runner retains failures and continues the remaining performance trials. The shorter default command still runs one speed trial per stage. Hardware injection and deliberate fault builds remain separate opt-ins.
+
+Find each trial in `artifacts/performance-<timestamp>` with the adapter, driver and reported refresh rate in `display.json`. The Display line records scale and a renderer hint based on loaded modules. On multi-GPU machines, confirm the active adapter separately. Add `--renderer=angle` to a stage's arguments to compare the older path. Compare counts with the number of intervals, particularly on timed workloads where faster presentation permits more callbacks.
+
+The sustained check alternates ten seconds of hover and ten seconds of drawing three times. It uses real animation callbacks and generated samples, Tilt Direction in Stage 1 and a 16 px Round brush at Fit in both painters. It checks the final lift and ink, counts gaps against the preceding phase and fails if any interval exceeds 1.5 periods at the original 59 Hz reference (25.42 ms). This new gate is independent of the existing per-brush work and lift thresholds. It measures callbacks, not physical input or display latency.
+
+### Painter backend comparison · 2026-12-14
+
+One matched pair of full speed runs per painter at 225% on the RTX 3060. Each row combines all speed workloads for that stage. The work column is the largest individual workload p95. Callback intervals exclude the first callback of each workload.
+
+| Stage | Preference | Long intervals / intervals | Worst work p95 | Peak lift | Checks |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2A | ANGLE | 262 / 698 | 8.05 ms | 36.27 ms | 36/36 |
+| 2A | WGL | 7 / 873 | 4.80 ms | 35.66 ms | 36/36 |
+| 2B | ANGLE | 1673 / 3283 | 13.51 ms | 84.82 ms | 88/88 |
+| 2B | WGL | 799 / 3683 | 5.92 ms | 83.66 ms | 88/88 |
+
+The WGL preference helped both painters. Stage 2B's imported drawing at Fit still had 98 long intervals out of 99 per brush. Each matching 200% workload recorded one. Keep testing the fitted view, import and thumbnail variants separately. These results do not establish a performance improvement on every GPU.
+
+### Extended release run · 2026-12-14
+
+The new performance gate **failed**. All 15 speed runs passed their existing limits. The separate 60-second zero-gap requirement caught six long intervals across the painters. All three apps finished three strokes and released contact. The app tests passed 160/160, gallery 104/104 and replays 32/32.
+
+| Stage | Speed trials passed | Long intervals per speed trial | Sustained hover gaps / max | Sustained drawing gaps / max |
+| --- | ---: | --- | --- | --- |
+| 1 | 5/5 | 0, 0, 0, 0, 0 | 0 / 18.27 ms | 0 / 19.24 ms |
+| 2A | 5/5 | 3, 3, 4, 3, 3 | 2 / 37.95 ms | 1 / 33.41 ms |
+| 2B | 5/5 | 801, 763, 811, 713, 721 | 0 / 25.19 ms | 3 / 33.34 ms |
+
+In all five 2B trials, Round on the imported image recorded 98 long intervals at Fit and one at 200%. Treat this as a separate reproducible issue from occasional pauses in the sustained test.
+
 ## Stage 2A
 
 | Workload | Averages by second (ms) | p95 / lift (ms) | Long callback gaps |

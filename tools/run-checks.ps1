@@ -1,4 +1,4 @@
-param([switch]$Inject,[switch]$Faults)
+param([switch]$Inject,[switch]$Faults,[switch]$Performance)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 $code = 1
@@ -14,6 +14,38 @@ try {
             throw "$program exited with $LASTEXITCODE"
         }
     }
+    $failures = [System.Collections.Generic.List[string]]::new()
+    if ($Performance) {
+        $reports = Join-Path $PWD ("artifacts/performance-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+        New-Item -ItemType Directory -Path $reports | Out-Null
+        Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, CurrentRefreshRate |
+            ConvertTo-Json | Set-Content (Join-Path $reports 'display.json')
+        "Performance reports in $reports" | Tee-Object -FilePath $log -Append
+    }
+    function Invoke-StagePerformance([string]$program) {
+        if (!$Performance) {
+            Invoke-CheckedProcess $program @('--selftest','--speed')
+            return
+        }
+        # Always finish the five consecutive trials. A later pass cannot erase an earlier failure.
+        $app = [IO.Path]::GetFileNameWithoutExtension($program)
+        foreach ($trial in 'speed-1','speed-2','speed-3','speed-4','speed-5','sustain') {
+            $mode = if ($trial -eq 'sustain') { '--sustain' } else { '--speed' }
+            $id = "$app-$trial"
+            $file = Join-Path $reports "$id.log"
+            "Running $id" | Tee-Object -FilePath $log -Append
+            & $program --selftest $mode 2>&1 | Tee-Object -FilePath $file | Tee-Object -FilePath $log -Append
+            $result = $LASTEXITCODE
+            $required = if ($mode -eq '--sustain') { 'Sustain.Ink' } elseif ($app -eq 'Pen.App.Stage1') { 'PF5.Rotation' } else { 'PF8.Round' }
+            if (!(Test-Path $file) -or !(Select-String -Path $file -SimpleMatch $required -Quiet)) {
+                $failures.Add("$id (exit $result, missing $required)")
+            } elseif ($result -ne 0) {
+                $failedChecks = Select-String -Path $file -Pattern '^\[FAIL\]\s+(\S+)' |
+                    ForEach-Object { $_.Matches[0].Groups[1].Value }
+                $failures.Add("$id (exit $result) $($failedChecks -join ', ')")
+            }
+        }
+    }
     Invoke-CheckedProcess dotnet @('build','Pen.slnx','-c','Release')
     Invoke-CheckedProcess dotnet @('test','Pen.slnx','-c','Release','--no-build')
     Invoke-CheckedProcess dotnet @('run','--project','src/Pen.ControlGallery','-c','Release','--no-build','--','--selftest')
@@ -21,7 +53,7 @@ try {
     $project = 'src/Pen.App.Stage1'
     $exe = (Resolve-Path "$project/bin/Release/net10.0-windows/Pen.App.Stage1.exe").Path
     Invoke-CheckedProcess dotnet @('run','--project',$project,'-c','Release','--no-build','--','--selftest')
-    Invoke-CheckedProcess $exe @('--selftest','--speed')
+    Invoke-StagePerformance $exe
     Push-Location ([IO.Path]::GetTempPath())
     try { Invoke-CheckedProcess $exe @('--selftest') }
     finally { Pop-Location }
@@ -32,9 +64,13 @@ try {
     }
     foreach ($stage in 'Stage2A','Stage2B') {
         $next = (Resolve-Path "src/Pen.App.$stage/bin/Release/net10.0-windows/Pen.App.$stage.exe").Path
-        Invoke-CheckedProcess $next @('--selftest','--speed')
+        Invoke-StagePerformance $next
         Invoke-CheckedProcess $next @('--replay')
         if ($Inject) { Invoke-CheckedProcess $next @('--selftest','--inject') }
+    }
+    if ($failures.Count) {
+        $failures | Set-Content (Join-Path $reports 'failures.txt')
+        throw "Performance gate failed: $($failures -join ', ')"
     }
     $code = 0
 }
