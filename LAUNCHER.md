@@ -1,0 +1,34 @@
+# Windows pen apps
+
+[Build brief](https://github.com/TheSevenPens/devnotes/issues/115) · [Guide commit](https://github.com/TheSevenPens/devnotes/tree/076c19ad1b408687e4e5c6b36b75b0215450fd8c) `076c19ad1b408687e4e5c6b36b75b0215450fd8c`
+
+| App | Automated | Real pen | Checks | Tag |
+| --- | --- | --- | --- | --- |
+| [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Step 1 passed, stage in progress | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Report](STEP-01.md) | Pending |
+
+Run `dotnet run --project src/Pen.App.Stage1`. Append `-- --selftest` for the live window checks.
+
+Only Avalonia Pointer on Windows x64 is available. This build displays samples without drawing. Touch is ignored. The tester has no layers, undo, zoom, saving or color controls. The planned eraser end draws red.
+
+## Reading log
+
+1. [build-a-pen-windows-app/README](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/README.md)
+2. [build-a-pen-windows-app/0-the-solution](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/0-the-solution.md)
+3. [build-a-pen-windows-app/stages](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/stages.md) (platform rules and brief excerpts)
+4. [build-a-pen-web-app/specs/README](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/README.md)
+5. [build-a-pen-web-app/specs/stage-1-pen-tester](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md)
+6. [build-a-pen-web-app/using-with-an-ai-agent](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/using-with-an-ai-agent.md) (selected sections and Avalonia details)
+7. [build-a-pen-web-app/architecture](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/architecture.md) (selected sections and Avalonia details)
+8. [build-a-scribble-app/framework-deltas](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-scribble-app/framework-deltas.md) (selected sections and Avalonia details)
+9. [pen-input-on-windows/pipeline/1-source](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pipeline/1-source.md) (selected sections and Avalonia details)
+10. [pen-input-on-windows/pipeline/2-delivery](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pipeline/2-delivery.md) (selected sections and Avalonia details)
+11. [pen-input-on-windows/pipeline/3-timing](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pipeline/3-timing.md) (selected sections and Avalonia details)
+12. [pen-input-on-windows/pipeline/4-device-to-desktop](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pipeline/4-device-to-desktop.md) (selected sections and Avalonia details)
+13. [pen-input-on-windows/pipeline/5-desktop-to-canvas](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pipeline/5-desktop-to-canvas.md) (selected sections and Avalonia details)
+14. [pen-input-on-windows/pipeline/6-values](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/pen-input-on-windows/pipeline/6-values.md) (selected sections and Avalonia details)
+15. [build-a-pen-windows-app/2-live-input](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/2-live-input.md)
+16. [build-a-pen-windows-app/5-testing](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/5-testing.md) (self-test and replay sections)
+
+Also consulted the [pinned WinPenKit sources](https://github.com/TheSevenPens/WinPenKit/tree/e5a7f61b78d64d6a77249b27bd76975af4d6cb4c) for Scribble.Avalonia startup and gesture handling, AvaloniaPointerSession, PenPoint, PenButtonTracker, HOW_TO_USE excerpts, Diagnostics and PenTilt.
+
+Skipped browser-specific Layers 0, 3 and 6 per the Windows track. Deferred surface, drawing, recordings, performance, later specs and the rest of testing until those steps. No guide reference implementations or earlier builds consulted.

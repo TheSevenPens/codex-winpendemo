@@ -1,0 +1,3 @@
+[submodule "external/WinPenKit"]
+	path = external/WinPenKit
+	url = https://github.com/TheSevenPens/WinPenKit

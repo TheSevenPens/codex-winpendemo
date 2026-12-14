@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Pen.Core/Pen.Core.csproj" />
+  </ItemGroup>
+</Project>

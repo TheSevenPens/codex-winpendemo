@@ -1,0 +1,31 @@
+$ErrorActionPreference = 'Stop'
+Push-Location (Join-Path $PSScriptRoot '..')
+$code = 1
+try {
+    New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+    $log = Join-Path $PWD 'artifacts/checks.txt'
+    "Release checks $(Get-Date -Format o)" | Set-Content $log
+    function Invoke-CheckedProcess([string]$program, [string[]]$arguments) {
+        "[$PWD] $program $arguments" | Tee-Object -FilePath $log -Append
+        & $program @arguments 2>&1 | Tee-Object -FilePath $log -Append
+        if ($LASTEXITCODE -ne 0) {
+            if ($LASTEXITCODE -eq 2) { $script:code = 2 }
+            throw "$program exited with $LASTEXITCODE"
+        }
+    }
+    Invoke-CheckedProcess dotnet @('build','Pen.slnx','-c','Release')
+    Invoke-CheckedProcess dotnet @('test','Pen.slnx','-c','Release','--no-build')
+    $project = 'src/Pen.App.Stage1'
+    $exe = (Resolve-Path "$project/bin/Release/net10.0-windows/Pen.App.Stage1.exe").Path
+    Invoke-CheckedProcess dotnet @('run','--project',$project,'-c','Release','--no-build','--','--selftest')
+    Invoke-CheckedProcess $exe @('--selftest')
+    Push-Location ([IO.Path]::GetTempPath())
+    try { Invoke-CheckedProcess $exe @('--selftest') }
+    finally { Pop-Location }
+    $code = 0
+}
+catch {
+    Write-Host $_
+}
+finally { Pop-Location }
+exit $code

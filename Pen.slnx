@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="src/Pen.Core/Pen.Core.csproj" />
+  <Project Path="src/Pen.Interaction/Pen.Interaction.csproj" />
+  <Project Path="src/Pen.Replay/Pen.Replay.csproj" />
+  <Folder Name="/external/" />
+  <Folder Name="/external/WinPenKit/">
+    <Project Path="external/WinPenKit/WinPenKit.Avalonia/WinPenKit.Avalonia.csproj" />
+    <Project Path="external/WinPenKit/WinPenKit/WinPenKit.csproj" />
+  </Folder>
+  <Project Path="src/Pen.App.Stage1/Pen.App.Stage1.csproj" />
+  <Project Path="tests/Pen.Core.Tests/Pen.Core.Tests.csproj" />
+  <Project Path="tests/Pen.Interaction.Tests/Pen.Interaction.Tests.csproj" />
+  <Project Path="tests/Pen.App.Tests/Pen.App.Tests.csproj" />
+</Solution>

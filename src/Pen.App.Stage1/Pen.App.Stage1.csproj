@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+    <ProjectReference Include="../../src/Pen.Core/Pen.Core.csproj" />
+    <ProjectReference Include="../../src/Pen.Interaction/Pen.Interaction.csproj" />
+    <ProjectReference Include="../../src/Pen.Replay/Pen.Replay.csproj" />
+    <ProjectReference Include="../../external/WinPenKit/WinPenKit.Avalonia/WinPenKit.Avalonia.csproj" />
+    <PackageReference Include="Avalonia.Win32" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+</Project>
