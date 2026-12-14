@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -35,9 +35,19 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## ColorWheel
+
+The gallery opens on Color wheel. It shares a Palette with the hex editor and the hue, saturation and value rows. Try Gray, rotate the hue ring, then raise saturation. The selected hue should survive the gray interval. The gallery scales the wheel up to 320 DIPs. Stage 2B keeps its 182 DIP wheel.
+
+- Pass the host palette to ColorWheel. Use Changed to synchronize the brush and companion fields during a drag, including a rollback. Committed reports a completed change once. Canceled reports Escape or lost capture. Compare HSV state because a hue change can leave the RGB value unchanged.
+- For external edits, update the palette and call InvalidateVisual on the wheel. Preserve hue when setting a neutral RGB color. Keep palette changes out of document history.
+- Start on the ring for hue or inside the fixed triangle for saturation and value. The gap and corners ignore input. The starting region owns the drag until release. Escape restores the original HSV values.
+- With the wheel focused, Left and Right step hue by one degree. Up and Down step value by one percentage point. Hold Shift with Up or Down to step saturation.
+- Check the ring, triangle, capture loss and linked fields at multiple widths. Verify actual rendering after changing hue. The top of the ring stays yellow and the bottom stays blue while the triangle changes.
+
 ## ViewControls
 
-The gallery opens on View controls. Zoom, rotate and mirror the sailboat. Fit restores the centered, upright image. The gallery uses the same View.Navigate method as the painters with smaller document dimensions. Changing the sample width refits the image.
+Choose View controls in the Page dropdown. Zoom, rotate and mirror the sailboat. Fit restores the centered, upright image. The gallery uses the same View.Navigate method as the painters with smaller document dimensions. Changing the sample width refits the image.
 
 - Put ViewControls in the StatusBar action slot. Keep its related commands together on one line in the painter. The standalone gallery lets the groups wrap at narrow widths.
 - Route CommandRequested through the same commands as the View menu. The host owns the transform and the viewport center. Call Refresh after every view change, including shortcuts and wheel zoom. Refresh updates the readouts and mirror states silently.

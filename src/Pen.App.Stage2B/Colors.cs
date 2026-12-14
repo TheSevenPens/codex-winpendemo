@@ -13,7 +13,7 @@ internal sealed partial class PainterWindow
     private readonly Button[] favorites=new Button[8];
     private readonly NumericUpDown[] rgb=new NumericUpDown[3];
     private readonly Border back=new() {Width=28,Height=28};
-    private Wheel? wheel;
+    private ColorWheel wheel=null!;
     private bool syncing;
     private static string FavoritePath=>Path.ChangeExtension(Preference,"colors.json");
     private static IBrush Swatch(uint n)=>new SolidColorBrush(Color.FromRgb((byte)n,(byte)(n>>8),(byte)(n>>16)));
@@ -32,7 +32,8 @@ internal sealed partial class PainterWindow
         colorEditor=new ColorValueEditor(palette.RGB,pair);
         colorEditor.Committed+=rgb=>{palette.RGB=rgb;RefreshColors();};
         colors.Children.Add(colorEditor);
-        wheel=new Wheel(palette,RefreshColors);
+        wheel=new ColorWheel(palette);
+        wheel.Changed+=RefreshColors;
         colors.Children.Add(wheel);
         var row=Row();
         for(int i=0;i<3;i++)
@@ -97,7 +98,7 @@ internal sealed partial class PainterWindow
             favorites[i].Background=palette.Slots[i] is uint n ? Swatch(n) : Brushes.Transparent;
             favorites[i].Content=palette.Slots[i]==null?"+":"";
         }
-        wheel?.InvalidateVisual();
+        wheel.InvalidateVisual();
         syncing=false;
         UpdateStatus();
     }

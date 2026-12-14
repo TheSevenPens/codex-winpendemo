@@ -9,6 +9,43 @@ namespace Pen.App.Stage2B;
 
 internal sealed partial class PainterWindow
 {
+    private async Task CheckWheel(SelfTest test)
+    {
+        var original = (palette.Hue, palette.Saturation, palette.Value);
+        int edits = Doc.Count;
+        System.Drawing.Color Sample(double x, double y)
+        {
+            var point = wheel.PointToScreen(new Point(x, y));
+            using var pixel = new System.Drawing.Bitmap(1, 1);
+            using (var graphics = System.Drawing.Graphics.FromImage(pixel))
+                graphics.CopyFromScreen(point.X, point.Y, 0, 0, pixel.Size);
+            return pixel.GetPixel(0, 0);
+        }
+        try
+        {
+            palette.RGB = 0x0000ff;
+            RefreshColors();
+            await Task.Delay(180);
+            var red = Sample(141, 91);
+            palette.RGB = 0x00ff00;
+            RefreshColors();
+            await Task.Delay(180);
+            var green = Sample(141, 91);
+            var top = Sample(91, 9);
+            var bottom = Sample(91, 173);
+            test.Check("Color.Wheel", red.R > 200 && red.G < 50 && red.B < 50 &&
+                green.G > 200 && green.R < 50 && green.B < 50 &&
+                top.R > 230 && top.G > 230 && top.B < 25 &&
+                bottom.B > 230 && bottom.R < 25 && bottom.G < 25 && edits == Doc.Count,
+                $"triangle {red} to {green}, ring {top} / {bottom}");
+        }
+        finally
+        {
+            (palette.Hue, palette.Saturation, palette.Value) = original;
+            RefreshColors();
+        }
+    }
+
     internal async Task<int> Check(string[] args)
     {
         var test=new SelfTest { AppName=typeof(PainterWindow).Namespace! };
@@ -64,6 +101,7 @@ internal sealed partial class PainterWindow
                 $"favorites end {last}, layer actions {actions}, canvas {bounds}");
             test.Check("Shell."+theme,board.Bounds==bounds && bounds.Width>0,bounds.ToString());
         }
+        await CheckWheel(test);
         var origin=board.PointToScreen(default);
         var view=board.View;
         view.Set(0,0,1,0);

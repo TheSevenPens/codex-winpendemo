@@ -21,6 +21,47 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void WheelAndHexStayLinkedThroughGrayAndResize()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Color wheel");
+            var wheel = window.GetVisualDescendants().OfType<ColorWheel>().Single();
+            var editor = window.GetVisualDescendants().OfType<ColorValueEditor>().Single();
+            var fields = window.GetVisualDescendants().OfType<NumericSetting>().ToArray();
+            var input = editor.GetVisualDescendants().OfType<TextBox>().Single();
+            input.Text = "#0F0";
+            editor.Commit();
+            Assert.Equal(120, fields[0].Value);
+            input.Text = "#808080";
+            editor.Commit();
+            Assert.Equal(120, fields[0].Value);
+            Assert.Equal(0, fields[1].Value);
+            var width = window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Width");
+            width.SelectedItem = 210;
+            window.UpdateLayout();
+            Assert.Equal(210, wheel.Bounds.Width);
+            void Tap(double x, double y)
+            {
+                var p = wheel.TranslatePoint(new Point(x * 210, y * 210), window)!.Value;
+                window.MouseMove(p);
+                window.MouseDown(p, MouseButton.Left);
+                window.MouseUp(p, MouseButton.Left);
+            }
+            Tap(.5, .95);
+            Assert.Equal(240, fields[0].Value);
+            Assert.Equal("#808080", input.Text);
+            Tap(.87, .5);
+            Assert.True(fields[1].Value > 90);
+            Assert.True((editor.Value >> 16) > 235);
+            Assert.Equal(Pen.Core.ColorHex.Format(editor.Value), input.Text);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void ViewExampleMirrorsRotatesAndFitsAgain()
     {
         var window = new GalleryWindow();

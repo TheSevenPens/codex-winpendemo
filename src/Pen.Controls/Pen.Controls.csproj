@@ -2,5 +2,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <ProjectReference Include="../Pen.Core/Pen.Core.csproj" />
+    <ProjectReference Include="../Pen.Interaction/Pen.Interaction.csproj" />
   </ItemGroup>
 </Project>
