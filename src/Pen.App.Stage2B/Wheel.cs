@@ -14,7 +14,7 @@ internal sealed class Wheel : Control
     private readonly Palette palette;
     private readonly Action changed;
     private bool? ring;
-    private readonly WriteableBitmap bitmap=new(new(400,400),new(192,192),PixelFormat.Bgra8888,AlphaFormat.Premul);
+    private readonly WriteableBitmap bitmap=new(new(400,400),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
     private double previous=-1;
 
     public Wheel(Palette palette,Action changed)

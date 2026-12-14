@@ -1,0 +1,83 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Pen.Core;
+using Pen.Interaction;
+using WinPenKit.Diagnostics;
+
+namespace Pen.App.Stage2B;
+
+internal sealed partial class PainterWindow
+{
+    private async Task Workflow(SelfTest test)
+    {
+        int count=Doc.Count;
+        var centre=board.View.Inverse(board.W/2,board.H/2);
+        ToggleCanvas();UpdateLayout();
+        var now=board.View.Inverse(board.W/2,board.H/2);
+        test.Check("Tab",double.Hypot(now.X-centre.X,now.Y-centre.Y)<1,"preserve center");
+        ToggleCanvas();UpdateLayout();
+        ShowSettings();UpdateLayout();await Task.Delay(120);
+        test.Check("T6.plot",Math.Abs(curve!.Bounds.Width-curve.Bounds.Height)*RenderScaling<=1 && curve.Bounds.Width>100,curve.Bounds.ToString());
+        Promote("Opacity",false);Promote("Hardness",true);
+        var fields=options.GetVisualDescendants().OfType<Slider>().ToArray();
+        fields.Last().Value=42;
+        UpdateLayout();
+        var all=settingsPanel.GetVisualDescendants().OfType<Slider>().ToArray();
+        bool synced=all.Last().Value==42;
+        all.Last().Value=85;
+        Choose(Tool.Pencil);Choose(Tool.Round);
+        UpdateLayout();
+        test.Check("Promote",fields.Length==2 && synced && options.GetVisualDescendants().OfType<Slider>().Last().Value==85,"Hardness both directions and switch");
+        var outside=new Point(350,100);
+        bool guarded=GuardPanel(Phase.Down,outside,true) && GuardPanel(Phase.Move,outside,true) && GuardPanel(Phase.Up,outside,true);
+        test.Check("Dismiss",guarded && !settingsPanel.IsVisible && Doc.Count==count && !Doc.Active,"preview, dismissal and drag");
+        painter.Current.Hardness=1;
+        double size=painter.Current.Size;
+        Keys(this,new KeyEventArgs {Key=Key.OemCloseBrackets,Source=fields[0]});
+        test.Check("Bracket",painter.Current.Size>size,"from slider");
+        painter.Current.Size=size;
+        Shortcuts();await Task.Delay(150);
+        search!.Text="eraser";
+        search.RaiseEvent(new KeyEventArgs {Key=Key.Escape,RoutedEvent=KeyDownEvent});
+        await Task.Delay(180);
+        ToolKey(new KeyEventArgs {Key=Key.E});ReleaseKey(Key.E);
+        test.Check("Help",shortcuts==null && painter.Tool==Tool.Eraser,"search, Escape, E");
+        Choose(Tool.Round);
+        var old=Doc.Current;
+        var target=Doc.Layers[0];
+        var popup=rows[target].ContextMenu!;
+        popup.Open(rows[target]);await Task.Delay(150);
+        bool selected=Doc.Current==target;
+        bool Hit(MenuItem item)
+        {
+            var top=TopLevel.GetTopLevel(item);
+            var center=top==null?null:item.TranslatePoint(new Point(item.Bounds.Width/2,item.Bounds.Height/2),top);
+            if(center==null || top!.InputHitTest(center.Value) is not Visual v) return false;
+            return v==item || v.GetVisualAncestors().Contains(item);
+        }
+        int missed=popup.Items.OfType<MenuItem>().Count(m=>!Hit(m));
+        popup.Close();
+        async Task Inspect(MenuItem m)
+        {
+            if(!Hit(m)) {missed++;return;}
+            if(m.Items.Count==0) return;
+            m.IsSubMenuOpen=true;await Task.Delay(120);
+            foreach(var child in m.Items.OfType<MenuItem>()) await Inspect(child);
+            m.IsSubMenuOpen=false;
+        }
+        foreach(var m in menu.Items.OfType<MenuItem>()) await Inspect(m);
+        test.Check("MenuCenters",missed==0,$"{missed} misses");
+        registry["delete"].Run();
+        bool deleted=!Doc.Layers.Contains(target);
+        Edit(Doc.Undo);
+        test.Check("LayerMenu",selected && deleted && Doc.Current==target,$"selected {selected}, deleted {deleted}, restored {Doc.Current==target}");
+        SelectLayer(old);
+        int before=Doc.Count;
+        ToolKey(new KeyEventArgs {Key=Key.Back});
+        test.Check("Clear",Doc.Count==before+1 && !old.Pixels.Any(p=>p!=0),"one edit");
+        Edit(Doc.Undo);
+        board.Focus();Activate();await Task.Delay(180);
+    }
+}

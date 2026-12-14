@@ -76,5 +76,6 @@ internal sealed partial class PainterWindow
     {
         UpdateStatus();
         if(full) Choose(painter.Tool);
+        if(settingsPanel.IsVisible) { curve?.InvalidateVisual(); Preview(); }
     }
 }

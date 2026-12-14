@@ -72,7 +72,7 @@ internal sealed partial class PainterWindow : Window
         var edit=new MenuItem { Header="_Edit" };
         var help=new MenuItem { Header="_Help" };
         menu.Items.Add(edit);menu.Items.Add(view);menu.Items.Add(help);
-        help.Items.Add(Item("Notes and known limitations",Notes));
+        BuildExtras(view,help,bar);
         foreach(var (key,label,icon,shortcut) in new (string,string,string,string?)[]
         {
             ("fit","Fit","Fit","Ctrl+0"),("actual","Actual pixels","100%","Ctrl+1"),
@@ -83,6 +83,7 @@ internal sealed partial class PainterWindow : Window
         {
             Register(key,label,shortcut??"",()=>Navigate(key));
             view.Items.Add(CommandItem(key));
+            if(key=="in") bar.Children.Add(zoom);
             if(key=="reset") bar.Children.Add(angle);
             bar.Children.Add(Icon(icon,key));
         }
@@ -102,7 +103,11 @@ internal sealed partial class PainterWindow : Window
         Put(new TextBlock { Text="Untitled",Margin=new(14,6),FontWeight=FontWeight.SemiBold },0,1,3);
         var dock=new StackPanel { Spacing=4, Margin=new(5) };
         dock.Children.Add(Section("Tools",tools));
-        dock.Children.Add(Section("Tool options",options));
+        var header=Row();
+        header.Children.Add(new TextBlock { Text="Brush",VerticalAlignment=VerticalAlignment.Center });
+        header.Children.Add(Icon("Settings…","settings"));
+        var section=Section("Brush options",options);
+        section.Header=header;dock.Children.Add(section);
         dock.Children.Add(Section("Color",colors));
         Put(new ScrollViewer { Content=dock },0,2);
         Put(board,1,2);Put(notice,1,2);
@@ -135,6 +140,8 @@ internal sealed partial class PainterWindow : Window
         Deactivated+=(_,_)=>{space=false;pan=null;Cancel();};
         ScalingChanged+=(_,_)=>{session.RefreshMapping();board.LayoutChanged();};
         BuildTools(edit);
+        Put(settingsPanel,1,2);
+        Closing+=ConfirmClose;
     }
 
     private void Palette()
@@ -182,18 +189,17 @@ internal sealed partial class PainterWindow : Window
     {
         var v=board.View;
         if(!angle.IsFocused) angle.Text=v.Angle.ToString("0.##");
+        zoom.Content=$"{v.Zoom:P0} ▾";
         status.Text=$"{v.Zoom:P0} · {v.Angle:0.#}° {(v.Horizontal?"H":"")}{(v.Vertical?"V":"")} · {Info()} · 4000 × 3000";
     }
 
     private void Keys(object? sender,KeyEventArgs e)
     {
-        if(e.Source is TextBox) return;
-        string? command=e.KeyModifiers.HasFlag(KeyModifiers.Control) ? e.Key switch
-        {
-            Key.D0=>"fit",Key.D1=>"actual",Key.OemMinus or Key.Subtract=>"out",Key.OemPlus or Key.Add=>"in",_=>null
-        } : null;
-        if(command!=null) { Navigate(command);e.Handled=true; }
-        else if(e.Key==Key.Space) { space=true;e.Handled=true; }
+        if(e.Key==Key.Escape && settingsPanel.IsVisible) { HideSettings();e.Handled=true;return; }
+        if(e.Source is TextBox or NumericUpDown) return;
+        if(e.Key==Key.Space) { space=true;e.Handled=true; }
+        else if(e.KeyModifiers==KeyModifiers.Control && e.Key is Key.Add or Key.Subtract)
+            e.Handled=registry.Execute(e.Key==Key.Add?"Ctrl+OemPlus":"Ctrl+OemMinus");
         else ToolKey(e);
     }
 
@@ -248,6 +254,7 @@ internal sealed partial class PainterWindow : Window
         var local=stream.Convert(p,maximum,p.DesktopX-o.X,p.DesktopY-o.Y);
         var pos=new Point(local.X/board.Scale,local.Y/board.Scale);
         bool inside=new Rect(board.Bounds.Size).Contains(pos);
+        if(GuardPanel(local.Phase,pos,inside)) return;
         if(space || pan!=null) { Pointer(pos,local.Pressure>0,inside && local.Phase==Phase.Down);return; }
         board.CursorPoint=inside ? pos : null;
         var mapped=board.View.Transform(local);

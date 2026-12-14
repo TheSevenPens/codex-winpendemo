@@ -36,3 +36,4 @@ Stage 1 times start at packet processing and end after presentation requests. No
 PF6 compose 1.546 ms, commit 4.099 ms. PF7 one tile 0.580 ms, view invalidation 0.019 ms, excluding asynchronous GPU work.
 | 2B tools | 63 tests | 6.3 s detailed test command | K1–9 and brush cases |
 | 2B PNG | 4000 × 3000, 225% | Light / Dark / System | 574 / 150 / 150 ms incl theme change, pick and compare |
+| 2B editor | 225% window | 33/33 incl PNG and popup checks | 11 s incl build and waits |

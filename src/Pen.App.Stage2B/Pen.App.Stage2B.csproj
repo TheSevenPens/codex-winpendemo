@@ -4,6 +4,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../../tests/recordings/history/multi-stroke-intuosprolarge-2025-20261008-171943.json" Link="preview.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="Pen.App.Tests" />
     <Content Include="../../tests/recordings/*" Link="recordings/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />

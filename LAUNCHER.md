@@ -107,3 +107,11 @@ Reviewed tools, UI sections and checks, ring geometry, pressure editing and perf
 [ painting-app-ui/layer-management.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/layer-management.md) · [ build-a-pen-windows-app/4-files-and-autosave.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/4-files-and-autosave.md)
 
 Read the layer and flat-file sections. Deferred layered saving and autosave.
+
+### Step 11
+
+[Report](STEP-11.md)
+
+[ painting-app-ui/brush-settings.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/brush-settings.md) · [ processing-pen-data/pressure-curves/editing-a-curve.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/processing-pen-data/pressure-curves/editing-a-curve.md) · [ painting-app-ui/app-shell.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/app-shell.md)
+
+Revisited shell and curve requirements in the 2B spec. Used the two-level editor and pinned preview section of Brush settings.

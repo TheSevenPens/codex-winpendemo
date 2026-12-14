@@ -120,7 +120,7 @@ internal sealed partial class PainterWindow
             var popup=new ContextMenu();
             foreach(var id in new[]{"rename","copy","visible","lock","alpha","clear","delete"}) popup.Items.Add(CommandItem(id));
             row.ContextMenu=popup;
-            popup.Opening+=(_,_)=>SelectLayer(l);
+            popup.Opened+=(_,_)=>{SelectLayer(l);slider.Value=l.Opacity*100;};
             Point? pressed=null;
             row.PointerPressed+=async (_,e)=>
             {

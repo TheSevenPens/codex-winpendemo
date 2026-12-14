@@ -118,6 +118,7 @@ internal sealed partial class PainterWindow
             timer.Restart();
         }
         painter.Color=palette.RGB;
+        await Workflow(test);
         if(args.Contains("--inject") && !await Inject(test,handle))
         {
             test.Skip("inject","foreground or injection target unavailable");

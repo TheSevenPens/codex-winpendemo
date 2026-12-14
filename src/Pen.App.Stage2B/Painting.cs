@@ -52,6 +52,7 @@ internal sealed partial class PainterWindow
             options.Children.Add(toggle);
         }
         DrawSettings(options,false);
+        if(settingsPanel.IsVisible && shownTool!=tool) ShowSettings();
         UpdateStatus();
     }
 
@@ -67,6 +68,7 @@ internal sealed partial class PainterWindow
             var n=Math.Clamp((double)d,min,max);
             slider.Value=n;
             set(n);
+            if(options.Children.Contains(row) && settingsPanel.IsVisible) ShowSettings();
         };
         slider.ValueChanged+=(_,_)=>input.Value=(decimal)Math.Round(slider.Value);
         panel.Children.Add(row);panel.Children.Add(slider);
@@ -107,7 +109,7 @@ internal sealed partial class PainterWindow
     private void Cancel()
     {
         painter.HoldEraser("E",false);eraserStart=null;
-        alt=picking=false;
+        suppress=alt=picking=false;
         mouseQueue.Clear();mouseDown=false;
         Doc.Cancel();
         Wake();
@@ -149,6 +151,8 @@ internal sealed partial class PainterWindow
         if(p.Phase==Phase.Down) used=true;
         Process(p);
         notice.Text=painter.Message;
+        if(p.Phase==Phase.Down && rows.TryGetValue(Doc.Current,out var selected))
+            selected.BorderBrush=painter.Message.Length>0?Avalonia.Media.Brushes.OrangeRed:Avalonia.Media.Brushes.Teal;
         lastPen=Environment.TickCount64;
         if(p.Phase==Phase.Down && !testing) _=TimeoutStroke();
     }
@@ -163,6 +167,6 @@ internal sealed partial class PainterWindow
     }
 
     private void Notes() => new Window { Title="Notes",Width=450,Height=220,
-        Content=new TextBlock { Text="Round and Eraser only. 8-bit normal layers. No saving, import, export, locks, renaming, reordering, groups, selections, transforms, fill, smudge or touch. Closing discards the document.",
+        Content=new TextBlock { Text="8-bit normal layers. PNG exports are flat. No layered save, blend modes, groups, masks, selections, transforms, fill, smudge or touch. Closing discards the document. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
         Margin=new(20),TextWrapping=Avalonia.Media.TextWrapping.Wrap } }.ShowDialog(this);
 }
