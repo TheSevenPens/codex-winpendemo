@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Pen.Core;
 using Pen.Interaction;
 using System.Runtime.InteropServices;
 
@@ -14,7 +15,13 @@ internal sealed class Board : Control, IDisposable
     public double Scale => TopLevel.GetTopLevel(this)?.RenderScaling??1;
     public double W => Bounds.Width*Scale;
     public double H => Bounds.Height*Scale;
-    private readonly Dictionary<(int,int),WriteableBitmap> tiles=[];
+    // Each level covers the same document. At 50% and below the viewport can
+    // show all 12 MP, so keep a 3 MP display copy in just twelve larger tiles.
+    private readonly TileSet full = new(256, 1);
+    private readonly TileSet half = new(1024, 2);
+    private readonly int[] reduced = new int[Document.Tile * Document.Tile / 4];
+    private TileSet Display => View.Zoom <= .5 ? half : full;
+    internal int DisplayTileCount => Display.Tiles.Count;
     public event Action? Changed;
     public IBrush Workspace { get; set; } = Brushes.Gray;
     public Point? CursorPoint { get; set; }
@@ -43,38 +50,75 @@ internal sealed class Board : Control, IDisposable
         Changed?.Invoke();
     }
 
-    private readonly Dictionary<(int,int),ILockedFramebuffer> locks=[];
     public void FinishUpdates()
     {
-        foreach(var fb in locks.Values) fb.Dispose();
-        locks.Clear();
+        full.FinishUpdates();
+        half.FinishUpdates();
     }
 
     public void UpdateRegion(int x,int y,int w,int h,int[] bgra,bool ink)
     {
-        int left=x/256*256,top=y/256*256;
-        if(!tiles.TryGetValue((left,top),out var tile))
+        // Document updates are 64-pixel aligned. The right and bottom partial
+        // regions are also even, so no 2x2 block crosses an update boundary.
+        full.UpdateRegion(x,y,w,h,bgra,ink);
+        if (!ink && half.Tiles.Count == 0) return;
+        Reduce(bgra,w,h,reduced);
+        half.UpdateRegion(x,y,w/2,h/2,reduced,ink);
+    }
+
+    internal static void Reduce(ReadOnlySpan<int> src, int width, int height, Span<int> dst)
+    {
+        // Average two channels at once, with room for carry and rounding.
+        const uint mask = 0x00ff00ff;
+        int k = 0;
+        for (int y = 0; y < height; y += 2)
+        for (int x = 0; x < width; x += 2)
         {
-            if(!ink) return;
-            int width=Math.Min(256,4000-left),height=Math.Min(256,3000-top);
-            tiles[(left,top)]=tile=new(new(width,height),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
+            int i = y * width + x;
+            uint a = (uint)src[i], b = (uint)src[i+1], c = (uint)src[i+width], d = (uint)src[i+width+1];
+            uint rb = (a & mask) + (b & mask) + (c & mask) + (d & mask);
+            uint ga = ((a >> 8) & mask) + ((b >> 8) & mask) + ((c >> 8) & mask) + ((d >> 8) & mask);
+            dst[k++] = (int)((((rb + 0x20002) >> 2) & mask) | ((((ga + 0x20002) >> 2) & mask) << 8));
         }
-        if(!locks.TryGetValue((left,top),out var fb)) locks[(left,top)]=fb=tile.Lock();
-        for(int j=0;j<h;j++)
-            Marshal.Copy(bgra,j*w,fb.Address+(j+y-top)*fb.RowBytes+(x-left)*4,w);
     }
 
-    public void Remove(int x,int y)
+    // Keys and span are in document pixels. Only bitmap dimensions and
+    // destination offsets are scaled. Lock each touched bitmap once per batch.
+    private sealed class TileSet(int span, int factor) : IDisposable
     {
-        if(tiles.Remove((x,y),out var tile)) tile.Dispose();
-    }
+        public int Factor => factor;
+        public readonly Dictionary<(int,int),WriteableBitmap> Tiles = [];
+        private readonly Dictionary<(int,int),ILockedFramebuffer> locks = [];
 
-    public void Upload(int x,int y,int w,int h,int[] bgra)
-    {
-        if (!tiles.TryGetValue((x,y),out var tile))
-            tiles[(x,y)]=tile=new(new(w,h),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
-        using var fb=tile.Lock();
-        for(int j=0;j<h;j++) Marshal.Copy(bgra,j*w,fb.Address+j*fb.RowBytes,w);
+        public void FinishUpdates()
+        {
+            foreach (var fb in locks.Values) fb.Dispose();
+            locks.Clear();
+        }
+
+        public void UpdateRegion(int x, int y, int w, int h, int[] bgra, bool ink)
+        {
+            int left = x / span * span, top = y / span * span;
+            var key = (left,top);
+            if (!Tiles.TryGetValue(key, out var tile))
+            {
+                if (!ink) return;
+                int width = Math.Min(span,4000-left)/factor;
+                int height = Math.Min(span,3000-top)/factor;
+                Tiles[key] = tile = new(new(width,height),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
+            }
+            if (!locks.TryGetValue(key, out var fb)) locks[key] = fb = tile.Lock();
+            var address = fb.Address + (y-top)/factor * fb.RowBytes + (x-left)/factor * 4;
+            for (int j = 0; j < h; j++)
+                Marshal.Copy(bgra, j*w, address + j*fb.RowBytes, w);
+        }
+
+        public void Dispose()
+        {
+            FinishUpdates();
+            foreach (var tile in Tiles.Values) tile.Dispose();
+            Tiles.Clear();
+        }
     }
 
     public override void Render(DrawingContext dc)
@@ -88,12 +132,15 @@ internal sealed class Board : Control, IDisposable
             // Tile borders are internal. Blending both edges against the paper
             // leaves a pale seam. Keep filtering the image within each tile.
             using var edges=dc.PushRenderOptions(new RenderOptions { EdgeMode=EdgeMode.Aliased });
-            foreach(var ((x,y),tile) in tiles)
+            var display = Display;
+            foreach(var ((x,y),tile) in display.Tiles)
             {
-                var centre=v.Map(x+tile.PixelSize.Width/2d,y+tile.PixelSize.Height/2d);
-                double pad=182*v.Zoom;
+                int width = tile.PixelSize.Width * display.Factor;
+                int height = tile.PixelSize.Height * display.Factor;
+                var centre = v.Map(x + width/2d, y + height/2d);
+                double pad = double.Hypot(width,height) * v.Zoom / 2;
                 if(centre.X < -pad || centre.Y < -pad || centre.X>W+pad || centre.Y>H+pad) continue;
-                dc.DrawImage(tile,new Rect(x,y,tile.PixelSize.Width,tile.PixelSize.Height));
+                dc.DrawImage(tile,new Rect(x,y,width,height));
             }
         }
         if(CursorPoint is { } p)
@@ -106,7 +153,7 @@ internal sealed class Board : Control, IDisposable
 
     public void Dispose()
     {
-        foreach(var t in tiles.Values) t.Dispose();
-        tiles.Clear();
+        full.Dispose();
+        half.Dispose();
     }
 }

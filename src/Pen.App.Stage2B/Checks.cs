@@ -109,7 +109,16 @@ internal sealed partial class PainterWindow
         view.Pan(20-view.X,20-view.Y);
         var patch=new int[300*200];
         for(int i=0;i<patch.Length;i++) patch[i]=unchecked((int)0xff000000) | ((i*314159)&0xffffff);
-        board.Upload(0,0,300,200,patch);
+        // Use the same partial uploads as the painter at both display resolutions.
+        var block = new int[64*64];
+        for(int y=0;y<200;y+=64)
+        for(int x=0;x<300;x+=64)
+        {
+            int w=Math.Min(64,300-x), h=Math.Min(64,200-y);
+            for(int j=0;j<h;j++) Array.Copy(patch,(y+j)*300+x,block,j*w,w);
+            board.UpdateRegion(x,y,w,h,block,true);
+        }
+        board.FinishUpdates();
         board.Refresh();
         await Task.Delay(250);
         using var bitmap=new System.Drawing.Bitmap(300,200);
@@ -120,8 +129,9 @@ internal sealed partial class PainterWindow
         test.Check("V9",bad==0,$"{bad} incorrect pixels");
         board.Dispose();
         int[] checker = Enumerable.Range(0,4096).Select(i=>((i/64+i)%2==0 ? -1 : unchecked((int)0xff000000))).ToArray();
-        board.Upload(0,0,64,64,checker);
-        foreach(int zoom in new[]{25,400,100})
+        board.UpdateRegion(0,0,64,64,checker,true);
+        board.FinishUpdates();
+        foreach(int zoom in new[]{25,50,400,100})
         {
             view.Set(0,0,zoom/100d,zoom==100?90:0);
             view.Pan((zoom==100?84:20)-view.X,20-view.Y);
@@ -135,7 +145,7 @@ internal sealed partial class PainterWindow
             for(int x=0;x<size;x++)
             {
                 int shade=sample.GetPixel(x,y).R;
-                if(zoom==25 ? Math.Abs(shade-128)>5 : shade!=(checker[zoom==100 ? (63-x)*64+y : y/4*64+x/4]&255))
+                if(zoom<=50 ? Math.Abs(shade-128)>5 : shade!=(checker[zoom==100 ? (63-x)*64+y : y/4*64+x/4]&255))
                     mismatch++;
             }
             test.Check(zoom==100?"V4":"V5."+zoom,mismatch==0,$"{mismatch} incorrect pixels, first {sample.GetPixel(0,0).R}");
@@ -143,13 +153,13 @@ internal sealed partial class PainterWindow
         board.Dispose();
         // A solid patch straddling four display tiles must stay solid at fractional zoom.
         int[] black=Enumerable.Repeat(unchecked((int)0xff000000),64*64).ToArray();
-        for(int y=0;y<512;y+=64)
-        for(int x=0;x<512;x+=64) board.UpdateRegion(x,y,64,64,black,true);
+        for(int y=768;y<1280;y+=64)
+        for(int x=768;x<1280;x+=64) board.UpdateRegion(x,y,64,64,black,true);
         board.FinishUpdates();
         foreach(var (zoom,rotation) in new[]{(.25,0),(1d/3,0),(.42,0),(2d/3,0),(.5,30),(2d,0)})
         {
             view.Set(0,0,zoom,rotation);
-            var seam=view.Map(256,256);
+            var seam=view.Map(1024,1024);
             view.Pan(150.35-seam.X,150.65-seam.Y);
             board.Refresh();
             await Task.Delay(200);
@@ -160,6 +170,29 @@ internal sealed partial class PainterWindow
             for(int x=0;x<80;x++)
                 if(sample.GetPixel(x,y).R>0) light++;
             test.Check($"TileSeam.{zoom:F2}.{rotation}",light==0,$"{light} nonblack pixels");
+        }
+        board.Dispose();
+
+        // Change the partial bottom-right region at full zoom, then verify that
+        // the cached copy shows both the change and subsequent clear.
+        foreach (bool ink in new[] { true, false })
+        {
+            view.Set(0,0,2,0);
+            Array.Fill(block,ink ? unchecked((int)0xff1265af) : -1);
+            board.UpdateRegion(3968,2944,32,56,block,ink);
+            board.FinishUpdates();
+            view.Set(0,0,.5,0);
+            var centre=view.Map(3984,2972);
+            view.Pan(120-centre.X,120-centre.Y);
+            board.Refresh();
+            await Task.Delay(180);
+            using var corner=new System.Drawing.Bitmap(8,8);
+            using(var g=System.Drawing.Graphics.FromImage(corner))
+                g.CopyFromScreen(origin.X+116,origin.Y+116,0,0,corner.Size);
+            int wrong=0;
+            for(int y=0;y<8;y++)
+            for(int x=0;x<8;x++) if(corner.GetPixel(x,y).ToArgb()!=block[0]) wrong++;
+            test.Check(ink ? "Fit.Partial" : "Fit.Clear", wrong==0,$"{wrong} incorrect pixels");
         }
         board.Dispose();
         foreach(var key in new[]{"fit","actual","out","in","left","right","reset","h","v"})

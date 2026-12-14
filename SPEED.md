@@ -71,6 +71,25 @@ The new performance gate **failed**. All 15 speed runs passed their existing lim
 
 In all five 2B trials, Round on the imported image recorded 98 long intervals at Fit and one at 200%. Treat this as a separate reproducible issue from occasional pauses in the sustained test.
 
+### Stage 2B Fit display cache · 2026-12-14
+
+The imported 4000 × 3000 document at Fit repeatedly produced 98 long intervals out of 99 per brush. A filter-only trial with HighQuality instead of MediumQuality still produced 98/99 for each brush. The final change keeps the original filter. It averages each 2 × 2 block of composited pixels and stores the result in a second set of display tiles. Up to 50% zoom, a complete page uses twelve tiles covering 3 million pixels instead of 192 tiles covering 12 million. Both copies receive each changed region, including clears. The extra pixel storage for a complete page is 12 MB before graphics backend overhead. The document, history and exports are unchanged.
+
+Five Release trials before and five after, on the same 225% display with WGL. Each row combines four brushes × 99 callback intervals × five trials. The averages cover 100 callbacks per brush. Long intervals exceed the unchanged 25.42 ms threshold.
+
+| Workload | Before / 1,980 | After / 1,980 | Mean duration before → after |
+| --- | ---: | ---: | ---: |
+| Fit, thumbnails on | 680 | 5 | 2.484 → 1.646 s |
+| Fit, thumbnails off | 1,019 | 7 | 2.631 → 1.648 s |
+| Fit, imported drawing | 1,960 | 5 | 3.337 → 1.648 s |
+| 200%, thumbnails on | 1 | 22 | 1.647 → 1.647 s |
+| 200%, thumbnails off | 1 | 21 | 1.648 → 1.649 s |
+| 200%, imported drawing | 20 | 19 | 1.656 → 1.650 s |
+
+All five speed trials passed 92/92. The 200% workloads had more isolated long intervals overall despite similar total time. These runs switch directly between zoom levels. They do not distinguish transition costs from steady-state frame pacing. The separate heavy brush workloads recorded 38 long intervals out of 7,169, down from 128 out of 6,557. Peak lift took 87.01 ms versus 84.82 ms before.
+
+The separate Stage 2B sustained run failed the strict zero-gap check. Hover had 1/1,802 long intervals (maximum 29.31 ms) and drawing had 5/1,797 (maximum 31.49 ms). All three strokes committed. The solution tests passed 163/163 and Stage 2B replay passed 9/9. The Fit optimization addresses the repeatable slowdown on a large imported page. Intermittent callback stalls remain open.
+
 ## Stage 2A
 
 | Workload | Averages by second (ms) | p95 / lift (ms) | Long callback gaps |
