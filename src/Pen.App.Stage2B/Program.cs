@@ -1,0 +1,30 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Themes.Fluent;
+
+namespace Pen.App.Stage2B;
+
+public sealed class PainterApp : Application
+{
+    [STAThread]
+    public static int Main(string[] args) => AppBuilder.Configure<PainterApp>()
+        .UseWin32().With(new Win32PlatformOptions
+        {
+            CompositionMode=[Win32CompositionMode.LowLatencyDxgiSwapChain,Win32CompositionMode.DirectComposition,Win32CompositionMode.RedirectionSurface]
+        }).UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
+
+    public override void Initialize() => Styles.Add(new FluentTheme());
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var args=desktop.Args??[];
+            var window=new PainterWindow(args.Length>0);
+            desktop.MainWindow=window;
+            if(args.Contains("--selftest") || args.Contains("--replay"))
+                window.Opened+=async (_,_)=>desktop.Shutdown(await window.Check(args));
+        }
+        base.OnFrameworkInitializationCompleted();
+    }
+}

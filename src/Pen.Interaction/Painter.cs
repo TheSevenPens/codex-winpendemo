@@ -2,11 +2,18 @@ using Pen.Core;
 
 namespace Pen.Interaction;
 
-public enum Tool { Round,Eraser }
+public enum Tool { Round,Eraser,Airbrush,Pencil }
 public sealed class Settings
 {
     public double Size=16,Opacity=1,Low,High=1,Bend,Position,Pressure,Taper,Minimum=1;
-    public bool EndTaper;
+    public bool EndTaper,Spray,Erase;
+    public double Flow=.04,Rate=60,Grain=.35,Hardness=1;
+    public HashSet<string> Promoted=new(){"Size","Opacity"};
+    public void Node(bool high,double value)
+    {
+        if(high) High=Math.Clamp(value,Low+.01,1);
+        else Low=Math.Clamp(value,0,High-.01);
+    }
     public double Curve(double raw)
     {
 #if FAULTS
@@ -38,12 +45,36 @@ public sealed class Painter(Document document)
 {
     public Document Document => document;
     public Tool Tool { get; set; }
-    public Dictionary<Tool,Settings> Options { get; }=Enum.GetValues<Tool>().ToDictionary(k=>k,_=>new Settings());
+    public Dictionary<Tool,Settings> Options { get; }=Enum.GetValues<Tool>().ToDictionary(k=>k,k=>k switch
+    {
+        Tool.Airbrush=>new Settings { Size=60,Promoted=["Size","Opacity","Spray"] },
+        Tool.Pencil=>new Settings { Size=10 },
+        _=>new Settings()
+    });
     public Settings Current => Options[Tool];
     public uint Color { get; set; }=0x302010;
     public string Message { get; private set; }="";
     private Settings active=new();
     private Sample previous,last;
+    private Tool strokeTool;
+    private double sprayDebt;
+    public bool Spraying=>document.Active && strokeTool==Tool.Airbrush && active.Spray;
+    public void Tick(double seconds)
+    {
+        if(!Spraying) return;
+        sprayDebt=Math.Min(10,sprayDebt+seconds*active.Rate);
+        while(sprayDebt>=1)
+        {
+            Draw(previous,Diameter(previous,length,false));
+            sprayDebt--;
+        }
+    }
+
+    public void Pick(int x,int y)
+    {
+        if(x>=0 && y>=0 && x<document.Width && y<document.Height)
+            Color=document.Composite(x,y)&0xffffff;
+    }
     private double gap,length;
     private readonly List<(Sample Point,double Distance)> path=[];
     public bool FullRedraw { get; set; }
@@ -77,8 +108,10 @@ public sealed class Painter(Document document)
 #if FAULTS
         if(Faults.Has("shared-curve")) { Options[Tool.Round].Bend=Options[Tool.Eraser].Bend; }
 #endif
+            strokeTool=tool;
+            sprayDebt=0;
             active=Options[tool];
-            if(!document.Begin(Color,active.Opacity,tool==Tool.Eraser))
+            if(!document.Begin(Color,active.Opacity,tool==Tool.Eraser || active.Erase))
             {
                 Message=document.Current.Visible ? "Layer locked" : "Layer hidden";
                 return;
@@ -129,6 +162,18 @@ public sealed class Painter(Document document)
         return Math.Max(active.Minimum,active.Size*pressure*t*t*(3-2*t));
     }
 
+    private void Draw(Sample p,double size)
+    {
+        if(strokeTool==Tool.Airbrush) document.Dab(p.X,p.Y,size,active.Flow,true,.05);
+        else if(strokeTool==Tool.Pencil)
+        {
+            double lean=Math.Atan(double.Hypot(Math.Tan(p.TiltX*Math.PI/180),Math.Tan(p.TiltY*Math.PI/180)));
+            document.Dab(p.X,p.Y,size,aspect:1+2*Math.Min(1,lean*180/Math.PI/65),
+                angle:p.ScreenAzimuth*Math.PI/180,grain:active.Grain);
+        }
+        else document.Dab(p.X,p.Y,size,hardness:active.Hardness);
+    }
+
     private void Stamp(Sample p,double distance)
     {
         double size=Diameter(p,distance,false);
@@ -136,7 +181,7 @@ public sealed class Painter(Document document)
 #if FAULTS
         if(Faults.Has("start-spacing")) { gap=active.Size*.15; }
 #endif
-        document.Dab(p.X,p.Y,size);
+        Draw(p,size);
         if(active.EndTaper && active.Taper>0) path.Add((p,distance));
     }
 
@@ -150,7 +195,7 @@ public sealed class Painter(Document document)
         for(int i=FullRedraw?0:start;i<path.Count;i++)
         {
             var (p,d)=path[i];
-            document.StartRedraw(p.X,p.Y,Diameter(p,d,false)+2);
+            document.StartRedraw(p.X,p.Y,Diameter(p,d,false)*(strokeTool==Tool.Pencil?3:1)+2);
         }
 #if FAULTS
         if(Faults.Has("lost-crossing")) { if(!FullRedraw) path.RemoveRange(0,start); }
@@ -159,7 +204,7 @@ public sealed class Painter(Document document)
         {
             var (p,d)=path[i];
             double size=Diameter(p,d,true);
-            document.Dab(p.X,p.Y,size);
+            Draw(p,size);
             if(i<start || i==path.Count-1) continue;
             var next=path[i+1];
             double delta=next.Distance-d;
@@ -172,7 +217,7 @@ public sealed class Painter(Document document)
             {
                 double t=(double)j/parts;
                 var q=Between(p,next.Point,t);
-                document.Dab(q.X,q.Y,Diameter(q,d+t*delta,true));
+                Draw(q,Diameter(q,d+t*delta,true));
             }
         }
         document.FinishRedraw();

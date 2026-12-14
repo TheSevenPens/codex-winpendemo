@@ -91,3 +91,11 @@ Read EMA, catch-up and selective redraw details, plus tap/hold and bracket rules
 [ build-a-pen-web-app/reference-painter/check-faults.mjs ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference-painter/check-faults.mjs) · [ build-a-pen-web-app/painter/4-brushes-and-tools.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/4-brushes-and-tools.md)
 
 Reviewed fault names, performance cases and the physical-pen checklist.
+
+### Step 9
+
+[Report](STEP-09.md)
+
+[ build-a-pen-web-app/specs/stage-2b-painting-app.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2b-painting-app.md) · [ build-a-pen-web-app/painter/4-brushes-and-tools.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/painter/4-brushes-and-tools.md) · [ painting-app-ui/README.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/README.md) · [ painting-app-ui/view-management.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/view-management.md) · [ painting-app-ui/layer-management.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/layer-management.md) · [ painting-app-ui/colour-picker.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/colour-picker.md) · [ processing-pen-data/pressure-curves/editing-a-curve.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/processing-pen-data/pressure-curves/editing-a-curve.md) · [ build-a-pen-web-app/performance.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/performance.md) · [ painting-app-ui/app-shell.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/painting-app-ui/app-shell.md)
+
+Reviewed tools, UI sections and checks, ring geometry, pressure editing and performance. The engine is shared with 2A.

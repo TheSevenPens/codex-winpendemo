@@ -1,0 +1,103 @@
+using Avalonia;
+using System.Diagnostics;
+using WinPenKit.Diagnostics;
+using Pen.Core;
+using Pen.Interaction;
+
+namespace Pen.App.Stage2B;
+
+internal sealed partial class PainterWindow
+{
+    private Task NextFrame()
+    {
+        var t=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        RequestAnimationFrame(_=>t.SetResult());
+        return t.Task;
+    }
+
+    private async Task Measure(SelfTest test)
+    {
+        var small=new Document(2048,2048);
+        small.Begin(0xff,1,false);
+        for(int i=0;i<2048;i+=3) small.Dab(i,i,32);
+        long clock=Stopwatch.GetTimestamp();
+        small.Commit();
+        double commit=Stopwatch.GetElapsedTime(clock).TotalMilliseconds;
+        clock=Stopwatch.GetTimestamp();
+        long sum=0;
+        for(int y=0;y<4;y++)
+        for(int x=0;x<4;x++) if(small.RenderTile(y*small.Columns+x,buffer)) sum++;
+        test.Check("PF6",sum>0,$"compose {Stopwatch.GetElapsedTime(clock).TotalMilliseconds:F3} ms, commit {commit:F3} ms");
+        Flush();
+        Doc.Begin(0,1,false);
+        Doc.Dab(30,30,8);
+        Doc.Commit();
+        int dirty=Doc.Dirty.Count;
+        clock=Stopwatch.GetTimestamp();
+        Flush();
+        double change=Stopwatch.GetElapsedTime(clock).TotalMilliseconds;
+        clock=Stopwatch.GetTimestamp();
+        Navigate("fit");
+        test.Check("PF7",dirty==1 && Doc.Dirty.Count==0,$"one tile {change:F3} ms, view invalidation {Stopwatch.GetElapsedTime(clock).TotalMilliseconds:F3} ms");
+        foreach(var tool in Enum.GetValues<Tool>())
+        {
+            painter.Tool=tool;
+            foreach(int percent in new[]{0,200,300})
+            {
+                Navigate("fit");
+                bool stress=percent==300;
+                if(percent==200) board.View.Set(board.W/2,board.H/2,2);
+                board.Refresh();
+                var s=painter.Current;
+                s.Size=stress ? 300 : 16;
+                s.Position=stress ? .85 : 0;
+                s.EndTaper=stress;
+                s.Taper=stress?450:0;
+                int frames=stress?240:100;
+                var work=new double[frames];
+                long previous=0;
+                int drops=0;
+                var finished=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                int i=0,sample=0;
+                var elapsed=new double[frames];
+                long first=0;
+                void Frame(TimeSpan time)
+                {
+                    long start=Stopwatch.GetTimestamp();
+                    if(previous!=0 && Stopwatch.GetElapsedTime(previous,start).TotalMilliseconds>1500d/59) drops++;
+                    previous=start;
+                    if(first==0) first=start;
+                    elapsed[i]=Stopwatch.GetElapsedTime(first,start).TotalSeconds;
+                    int due=stress ? Math.Min(frames,Math.Max(sample/3+1,(int)(elapsed[i]*60)+1))*3 : sample+3;
+                    while(sample<due)
+                    {
+                        double t=sample/(frames*3d-1);
+                        double x=stress?2000+1600*Math.Sin(4*Math.PI*t):400+3200*t;
+                        double y=stress?1500+1100*Math.Sin(8*Math.PI*t):350+2300*t+200*Math.Sin(10*t);
+                        var pt=board.View.Map(x,y);
+                        Feed(board.View.Transform(new Sample { X=pt.X,Y=pt.Y,Pressure=1,TiltX=65,
+                            Phase=sample==0?Phase.Down:Phase.Move,Microseconds=sample++*5556L }),true);
+                    }
+                    Flush();
+                    work[i]=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                    i++;
+                    if(sample<frames*3) RequestAnimationFrame(Frame);
+                    else finished.SetResult();
+                }
+                RequestAnimationFrame(Frame);
+                await finished.Task;
+                await NextFrame();
+                clock=Stopwatch.GetTimestamp();
+                Feed(new Sample { Phase=Phase.Up },true);
+                Flush();
+                double lift=Stopwatch.GetElapsedTime(clock).TotalMilliseconds;
+                double[] averages=Enumerable.Range(0,i).GroupBy(k=>Math.Min(3,(int)elapsed[k])).Select(g=>g.Average(k=>work[k])).ToArray();
+                Array.Sort(work,0,i);
+                double p95=work[(int)Math.Ceiling(i*.95)-1];
+                string id=stress?"PF8":percent==200?"Fast200":"FastFit";
+                test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && Doc.RedrawnTiles<Doc.TouchedTiles : p95<5,
+                    $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {drops}, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}");
+            }
+        }
+    }
+}

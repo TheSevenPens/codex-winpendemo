@@ -1,0 +1,80 @@
+using Avalonia.Controls;
+using Pen.Interaction;
+using System.Text.Json;
+
+namespace Pen.App.Stage2B;
+
+internal sealed partial class PainterWindow
+{
+    private static readonly string Promotions=Path.ChangeExtension(Preference,"promoted.json");
+    private void LoadPromotions()
+    {
+        if(testing || !File.Exists(Promotions)) return;
+        try
+        {
+            var sets=JsonSerializer.Deserialize<Dictionary<Tool,HashSet<string>>>(File.ReadAllText(Promotions));
+            if(sets!=null) foreach(var (tool,set) in sets)
+                if(set!=null && painter.Options.ContainsKey(tool)) painter.Options[tool].Promoted=set;
+        }
+        catch(JsonException) { }
+    }
+
+    private void Promote(string name,bool show)
+    {
+        if(show) painter.Current.Promoted.Add(name);else painter.Current.Promoted.Remove(name);
+        if(!testing)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Promotions)!);
+            File.WriteAllText(Promotions,JsonSerializer.Serialize(painter.Options.ToDictionary(p=>p.Key,p=>p.Value.Promoted)));
+        }
+        Choose(painter.Tool);
+    }
+
+    private void DrawSettings(StackPanel panel,bool full)
+    {
+        var s=painter.Current;
+        bool Show(string key)
+        {
+            if(full)
+            {
+                var check=new CheckBox { Content="◉  Show in dock",IsChecked=s.Promoted.Contains(key) };
+                check.Click+=(_,_)=>Promote(key,check.IsChecked==true);
+                panel.Children.Add(check);
+            }
+            return full || s.Promoted.Contains(key);
+        }
+        void Number(string key,double max,double value,Action<double> change,double min=0)
+        {
+            if(Show(key)) Field(panel,key,min,max,value,x=>{change(x);ChangedSetting(full);});
+        }
+        void Toggle(string key,string label,bool initial,Action<bool> change)
+        {
+            if(!Show(key)) return;
+            var check=new CheckBox { Content=label,IsChecked=initial };
+            check.Click+=(_,_)=>{change(check.IsChecked==true);ChangedSetting(full);};
+            panel.Children.Add(check);
+        }
+        Number("Size",300,s.Size,x=>{s.Size=x;board.Radius=x/2;},1);
+        Number("Opacity",100,s.Opacity*100,x=>s.Opacity=x/100);
+        Number("Bend",100,s.Bend*100,x=>s.Bend=x/100,-100);
+        Number("Position",99,s.Position*100,x=>s.Position=x/100);
+        Number("Pressure",99,s.Pressure*100,x=>s.Pressure=x/100);
+        Number("Taper",600,s.Taper,x=>s.Taper=x);
+        Toggle("End taper","End taper",s.EndTaper,x=>s.EndTaper=x);
+        Number("Min width",300,s.Minimum,x=>s.Minimum=x);
+        if(painter.Tool==Tool.Airbrush)
+        {
+            Toggle("Spray","Spray while held still",s.Spray,x=>s.Spray=x);
+            Number("Rate",180,s.Rate,x=>s.Rate=x,1);
+            Number("Flow",100,s.Flow*100,x=>s.Flow=x/100,1);
+        }
+        else if(painter.Tool==Tool.Pencil) Number("Grain",100,s.Grain*100,x=>s.Grain=x/100);
+        else Number("Hardness",100,s.Hardness*100,x=>s.Hardness=x/100);
+    }
+
+    private void ChangedSetting(bool full)
+    {
+        UpdateStatus();
+        if(full) Choose(painter.Tool);
+    }
+}

@@ -39,7 +39,7 @@ internal sealed partial class PainterWindow
         clock=Stopwatch.GetTimestamp();
         Navigate("fit");
         test.Check("PF7",dirty==1 && Doc.Dirty.Count==0,$"one tile {change:F3} ms, view invalidation {Stopwatch.GetElapsedTime(clock).TotalMilliseconds:F3} ms");
-        foreach(var tool in Enum.GetValues<Tool>())
+        foreach(var tool in new[]{Tool.Round,Tool.Eraser})
         {
             painter.Tool=tool;
             foreach(int percent in new[]{0,200,300})

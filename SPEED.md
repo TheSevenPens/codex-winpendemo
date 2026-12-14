@@ -34,3 +34,4 @@ Stage 1 times start at packet processing and end after presentation requests. No
 | Eraser 300 px | 4.99 / 5.20 / 4.02 / 3.53 | 9.33 / 54.63 | 107 |
 
 PF6 compose 1.546 ms, commit 4.099 ms. PF7 one tile 0.580 ms, view invalidation 0.019 ms, excluding asynchronous GPU work.
+| 2B tools | 63 tests | 6.3 s detailed test command | K1–9 and brush cases |

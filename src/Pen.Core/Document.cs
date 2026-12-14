@@ -184,15 +184,23 @@ public sealed class Document
         redraw=null;
     }
 
-    public void Dab(double x,double y,double diameter,double amount=1,bool flow=false)
+    private static readonly float[] grainMap=Enumerable.Range(0,65536)
+        .Select(i=>((uint)(i*2654435761u)>>16)/65535f).ToArray();
+
+    public void Dab(double x,double y,double diameter,double amount=1,bool flow=false,
+        double hardness=1,double aspect=1,double angle=0,double grain=0)
     {
         if(target==null || diameter<=0) return;
 #if FAULTS
         if(Faults.Has("full-dirty")) { Invalidate(); }
 #endif
         double r=diameter/2,outer=r+.5,inner=Math.Max(0,r-.5);
-        int x0=Math.Max(0,(int)(x-outer)),y0=Math.Max(0,(int)(y-outer));
-        int x1=Math.Min(Width,(int)Math.Ceiling(x+outer)),y1=Math.Min(Height,(int)Math.Ceiling(y+outer));
+        var (sin,cos)=Math.SinCos(angle);
+        double ex=outer*Math.Sqrt(aspect*aspect*cos*cos+sin*sin);
+        double ey=outer*Math.Sqrt(aspect*aspect*sin*sin+cos*cos);
+        double inverse=1/(aspect*aspect);
+        int x0=Math.Max(0,(int)(x-ex)),y0=Math.Max(0,(int)(y-ey));
+        int x1=Math.Min(Width,(int)Math.Ceiling(x+ex)),y1=Math.Min(Height,(int)Math.Ceiling(y+ey));
         if(x1<=x0 || y1<=y0) return;
         for(int ty=y0/Tile;ty<=(y1-1)/Tile;ty++)
         for(int tx=x0/Tile;tx<=(x1-1)/Tile;tx++)
@@ -214,8 +222,26 @@ public sealed class Document
                 for(int i=start;i<end;i++,k++)
                 {
                     double dx=i+.5-x,d2=dx*dx+dy*dy;
+                    double u=0,v=0;
+                    if(aspect!=1)
+                    {
+                        u=cos*dx+sin*dy;v=cos*dy-sin*dx;
+                        d2=u*u*inverse+v*v;
+                    }
                     if(d2>=outer*outer) continue;
-                    float f=(float)(amount*(d2<=inner*inner ? 1 : outer-Math.Sqrt(d2)));
+                    double weight=1;
+                    if(hardness<1)
+                    {
+                        double t=Math.Clamp((r-Math.Sqrt(d2))/Math.Max(.001,r*(1-hardness)),0,1);
+                        weight=t*t*(3-2*t);
+                    }
+                    else if(d2>inner*inner)
+                    {
+                        weight=aspect==1 ? outer-Math.Sqrt(d2) :
+                            Math.Clamp(.5+(r*r-d2)/(2*Math.Sqrt(u*u*inverse*inverse+v*v)),0,1);
+                    }
+                    if(grain>0) weight*=1-grain*grainMap[((j&255)<<8)|(i&255)];
+                    float f=(float)(amount*weight);
                     coverage[k]=flow ? f+coverage[k]*(1-f) : Math.Max(coverage[k],f);
                 }
             }
