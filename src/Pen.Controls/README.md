@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~PressureChartTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -36,9 +36,15 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## PressureChart
+
+Pass the existing chronological telemetry history to [PressureChart](PressureChart.cs). Keep all 180 samples even when text updates are throttled or the section is folded. Invalidate the plot after a batch. Keep the newest sample on the right, full pressure at the top, 2 DIP insets and a fixed 84 DIP height. A single point must be visible. Skip nonfinite samples and break the trace at gaps.
+
+Choose Pressure chart in the gallery. Ramp fills the history from zero to one. Reset clears it. Drag with a pen to replace older samples and verify that mouse input leaves the trace alone.
+
 ## ReadoutGrid
 
-The gallery opens on Readouts. Press and drag in the pad, then lift to keep the last sample. Mouse input should clear pen-only values. Try Long values at 210 DIPs, switch themes and reset. The pad measures local DIPs. Stage 1 reports desktop and canvas pixels.
+Choose Readouts in the gallery. Press and drag in the pad, then lift to keep the last sample. Mouse input should clear pen-only values. Try Long values at 210 DIPs, switch themes and reset. The pad measures local DIPs. Stage 1 reports desktop and canvas pixels.
 
 Use one [ReadoutGrid](ReadoutGrid.cs) per diagnostic section. Supply distinct, nonblank labels in display order. Keep the grid alive and update the existing blocks through `grid.Fields["Pressure"].Text`, even when collapsed. The host owns units, precision, unavailable states and theme emphasis. Use an em dash before the first sample and distinguish an unavailable measurement from a measured zero.
 

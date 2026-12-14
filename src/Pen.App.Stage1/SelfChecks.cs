@@ -108,6 +108,8 @@ public sealed partial class TesterWindow
                 Math.Abs(v.Bounds.Left - g.First().Bounds.Left) <= 1 / RenderScaling &&
                 Math.Abs(v.Bounds.Right - grid.Bounds.Width) <= 1 / RenderScaling)),
             $"{fields.Count} fields across {groups.Length} grids");
+        test.Check("L0.chart", chart.Samples == data.History && chart.Samples.Last() == .5 &&
+            chart.Bounds.Width > 180 && Math.Abs(chart.Bounds.Height - 84) < 1, chart.Bounds.ToString());
         test.Check("L0.readouts", fields["Pressure"].Text == $"{0.5:F4}" &&
             fields["Canvas px"].Text == $"{17.25:F2}, {22.75:F2}" &&
             fields["Buttons"].Text == "1 · tip, barrel 1" &&

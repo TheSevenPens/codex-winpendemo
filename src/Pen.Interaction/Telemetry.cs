@@ -6,6 +6,7 @@ public enum Device { None, Pen, Mouse, Touch }
 
 public sealed class Telemetry
 {
+    public const int HistoryLength = 180;
     private readonly Queue<long> deliveries = new();
     private readonly Queue<double> history = new();
     public IReadOnlyCollection<double> History => history;
@@ -20,7 +21,7 @@ public sealed class Telemetry
         if (Device != Device.Pen) deliveries.Clear();
         Device = Device.Pen;
         deliveries.Enqueue(arrivalMs);
-        if (history.Count == 180) history.Dequeue();
+        if (history.Count == HistoryLength) history.Dequeue();
         history.Enqueue(sample.Pressure);
     }
 

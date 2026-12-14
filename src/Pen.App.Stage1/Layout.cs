@@ -35,7 +35,7 @@ public sealed partial class TesterWindow
         Readouts("Pen", "Pressure", "Raw / max", "Tilt X, Y", "Azimuth, altitude", "Twist");
         Readouts("Contact", "Buttons", "Cursor", "Eraser", "Proximity");
         fields["Proximity"].Text = "Unavailable";
-        Section("Pressure", chart, "Last 180 samples");
+        Section("Pressure", chart, $"Last {Pen.Interaction.Telemetry.HistoryLength} samples");
         panel.Children.Add(new TextBlock { Text = "Eraser draws red. Touch is ignored. No layers, undo, zoom, colors or saving.",
             TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = .72, Margin = new(0, 10, 0, 0) });
 

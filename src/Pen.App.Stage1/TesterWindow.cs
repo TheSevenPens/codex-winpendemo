@@ -43,7 +43,7 @@ public sealed partial class TesterWindow : Window
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         session = new AvaloniaPointerSession(this);
-        chart = new(data) { Height = 84 };
+        chart = new(data.History);
         BuildLayout();
         brush.Changed += kind =>
         {

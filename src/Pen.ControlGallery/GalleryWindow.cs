@@ -32,7 +32,7 @@ public sealed class GalleryWindow : Window
         var dark = new CheckBox { Content = "Dark theme", IsChecked = ActualThemeVariant == ThemeVariant.Dark };
         dark.IsCheckedChanged += (_, _) => RequestedThemeVariant =
             dark.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
-        var page = new CompactSelector<string>("Page", ["Readouts", "Pressure curve", "Color swatches", "Color wheel", "View controls", "Status bar", "Selectors", "Layers", "Brush controls"], "Readouts",
+        var page = new CompactSelector<string>("Page", ["Pressure chart", "Readouts", "Pressure curve", "Color swatches", "Color wheel", "View controls", "Status bar", "Selectors", "Layers", "Brush controls"], "Pressure chart",
             fieldWidth: 164, labelWidth: 72);
         var width = new CompactSelector<int>("Width", [210, 260, 320, 380], 260,
             n => $"{n} DIPs", fieldWidth: 164, labelWidth: 72);
@@ -65,6 +65,7 @@ public sealed class GalleryWindow : Window
         var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(), BuildToolExamples(), brush, help } };
         var pages = new Dictionary<string, Control>
         {
+            ["Pressure chart"] = new ReadoutExamples(Log, showChart: true),
             ["Readouts"] = new ReadoutExamples(Log),
             ["Pressure curve"] = new PressureExamples(Log),
             ["Color swatches"] = new SwatchExamples(Log),
@@ -94,13 +95,14 @@ public sealed class GalleryWindow : Window
             page, new WrapPanel { ItemSpacing = 14, Children = { width, enabled } }
         } });
         left.Children.Add(preview);
+        const string chartTips = "Drag with a pen to plot the latest 180 samples. Mouse input leaves the trace intact. Ramp fills the chart with example data.";
         const string readoutTips = "Drag in the pad and lift to hold the last sample. Try Long values at 210 DIPs to check wrapping. Mouse input leaves pen fields unavailable.";
         const string pressureTips = "Drag either endpoint or adjust Bend. Press in the test area with your pen to see the response. With a mouse, drag horizontally.";
         const string swatchTips = "Both grids share sample favorites. Tap + to save or a color to pick. Drag to swap. Hold with a pen or right-click to replace or clear.";
         const string wheelTips = "Drag the ring for hue or the triangle for saturation and value. Try Gray, change hue, then raise saturation. Esc cancels a drag.";
         const string viewTips = "Try a zoom preset, enter an angle, or mirror the sailboat. Double-tap the angle to reset rotation. Fit restores the whole drawing.";
         const string statusTips = "Tap shortened text for the full message. Change the sample input or zoom, then try a narrower width. The action buttons stay in place.";
-        var tips = new TextBlock { Text = readoutTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
+        var tips = new TextBlock { Text = chartTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
         left.Children.Add(tips);
         page.Changed += choice =>
         {
@@ -115,7 +117,8 @@ public sealed class GalleryWindow : Window
                 "Color wheel" => wheelTips,
                 "Color swatches" => swatchTips,
                 "Pressure curve" => pressureTips,
-                _ => readoutTips
+                "Readouts" => readoutTips,
+                _ => chartTips
             };
         };
 

@@ -21,6 +21,32 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void ChartRampAndResetWorkWithoutHardware()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Pressure chart");
+            var chart = window.GetVisualDescendants().OfType<PressureChart>().Single();
+            void Click(string name)
+            {
+                var button = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, name));
+                var p = button.TranslatePoint(new Point(10, 10), window)!.Value;
+                window.MouseMove(p);
+                window.MouseDown(p, MouseButton.Left);
+                window.MouseUp(p, MouseButton.Left);
+            }
+            Click("Ramp");
+            Assert.Equal(180, chart.Samples.Count);
+            Assert.Equal(0, chart.Samples.First());
+            Assert.Equal(1, chart.Samples.Last());
+            Click("Reset");
+            Assert.Empty(chart.Samples);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void ReadoutsHoldPenPressureAndClearItForMouseInput()
     {
         var window = new GalleryWindow();
