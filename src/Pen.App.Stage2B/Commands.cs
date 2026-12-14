@@ -44,7 +44,17 @@ internal sealed partial class PainterWindow
 
     private void ResizeBrush(bool up)
     {
-        painter.Current.Resize(up);Choose(painter.Tool);
+        painter.Current.Resize(up);
+        double size=painter.Current.Size;
+        if(dockNumbers.TryGetValue("Size",out var dockSize)) dockSize.Value=size;
+        if(settingsPanel.IsVisible)
+        {
+            editorNumbers["Size"].Value=size;
+            Preview();
+        }
+        board.Radius=size/2;
+        board.InvalidateVisual();
+        UpdateStatus();
     }
 
     private void Process(Sample p)

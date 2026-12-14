@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Pen.Core;
+using Pen.Controls;
 using Brush=Avalonia.Media.Brush;
 using System.Runtime.InteropServices;
 
@@ -17,6 +18,8 @@ internal sealed partial class PainterWindow
     private readonly Dictionary<Layer,(Image Image,WriteableBitmap Bitmap,int Version)> thumbnails=[];
     private readonly Dictionary<Layer,Border> rows=[];
     private bool showThumbs=true;
+    private NumericSetting layerOpacity=null!;
+    private readonly Dictionary<Layer,TextBlock> opacityLabels=[];
 
     private void RegisterLayers(MenuItem edit)
     {
@@ -39,7 +42,9 @@ internal sealed partial class PainterWindow
 
     private void SelectLayer(Layer l)
     {
+        layerOpacity.Cancel();
         Doc.Select(l);
+        layerOpacity.Value=l.Opacity*100;
         StyleRows();
         UpdateStatus();
     }
@@ -86,18 +91,10 @@ internal sealed partial class PainterWindow
             thumbnails[key].Bitmap.Dispose();
             thumbnails.Remove(key);
         }
-        var number=new NumericUpDown {Minimum=0,Maximum=100,Width=86,Value=(decimal)(Doc.Current.Opacity*100)};
-        var slider=new Slider {Minimum=0,Maximum=100,Value=(double)number.Value!};
-        void Commit(double n)
-        {
-            if(Math.Abs(Doc.Current.Opacity*100-n)>.001) Edit(()=>Doc.SetOpacity(Doc.Current,n/100));
-        }
-        slider.ValueChanged+=(_,_)=>number.Value=(decimal)Math.Round(slider.Value);
-        slider.AddHandler(PointerReleasedEvent,(_,_)=>Commit(Math.Round(slider.Value)),handledEventsToo:true);
-        slider.KeyUp+=(_,_)=>Commit(Math.Round(slider.Value));
-        number.KeyDown+=(_,e)=>{if(e.Key==Key.Enter && number.Value is decimal n) Commit((double)n);};
-        number.LostFocus+=(_,_)=>{if(number.Value is decimal n && number.IsAttachedToVisualTree()) Commit((double)n);};
-        layers.Children.Add(SettingRow("Opacity",slider,number));
+        opacityLabels.Clear();
+        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>
+            opacityLabels[Doc.Current].Text=Doc.Current.Opacity.ToString("P0"));
+        layers.Children.Add(layerOpacity);
         foreach(var l in Doc.Layers.Reverse())
         {
             var line=Row();line.Spacing=1;
@@ -136,7 +133,7 @@ internal sealed partial class PainterWindow
             title.DoubleTapped+=(_,_)=>Rename(l);
             var detail=new StackPanel {Width=66,VerticalAlignment=VerticalAlignment.Center};
             detail.Children.Add(title);
-            detail.Children.Add(new TextBlock {Text=l.Opacity.ToString("P0"),FontSize=10,Opacity=.75});
+            detail.Children.Add(opacityLabels[l]=new TextBlock {Text=l.Opacity.ToString("P0"),FontSize=10,Opacity=.75});
             ToolTip.SetTip(detail,l.Name);
             line.Children.Add(detail);
             var row=rows[l]=new Border {Child=line,CornerRadius=new(4),
@@ -144,12 +141,12 @@ internal sealed partial class PainterWindow
             var popup=new ContextMenu();
             foreach(var id in new[]{"rename","copy","visible","lock","alpha","clear","delete"}) popup.Items.Add(CommandItem(id));
             row.ContextMenu=popup;
-            popup.Opened+=(_,_)=>{SelectLayer(l);slider.Value=l.Opacity*100;};
+            popup.Opened+=(_,_)=>SelectLayer(l);
             Point? pressed=null;
             row.PointerPressed+=async (_,e)=>
             {
                 SelectLayer(l);
-                slider.Value=l.Opacity*100;
+
                 if(e.Pointer.Type==PointerType.Mouse) return;
                 pressed=e.GetPosition(row);
                 await Task.Delay(500);

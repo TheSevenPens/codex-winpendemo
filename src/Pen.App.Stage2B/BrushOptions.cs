@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Pen.Interaction;
+using Pen.Controls;
 using System.Text.Json;
 
 namespace Pen.App.Stage2B;
@@ -30,9 +31,14 @@ internal sealed partial class PainterWindow
         Choose(painter.Tool);
     }
 
+    private readonly Dictionary<string,NumericSetting> dockNumbers=[], editorNumbers=[];
+
     private void DrawSettings(StackPanel panel,bool full)
     {
         var s=painter.Current;
+        var numbers=full?editorNumbers:dockNumbers;
+        var peers=full?dockNumbers:editorNumbers;
+        numbers.Clear();
         void Add(string key,Control field)
         {
             if(!full) {panel.Children.Add(field);return;}
@@ -45,7 +51,25 @@ internal sealed partial class PainterWindow
         }
         void Number(string key,double max,double value,Action<double> change,double min=0)
         {
-            if(full || s.Promoted.Contains(key)) Add(key,Field(key,min,max,value,x=>{change(x);ChangedSetting(full);}));
+            if(!full && !s.Promoted.Contains(key)) return;
+            string unit=key switch
+            {
+                "Size" or "Min width" or "Taper"=>"px",
+                "Rate"=>"dabs per second",
+                _=>"%"
+            };
+            var row=numbers[key]=new NumericSetting(key,min,max,value,unit:unit);
+            void Apply(double n)
+            {
+                change(n);
+                if(s!=painter.Current) return;
+                if(peers.TryGetValue(key,out var peer)) peer.Value=n;
+                UpdateStatus();
+                if(settingsPanel.IsVisible) { curve?.InvalidateVisual(); Preview(); }
+            }
+            row.Preview+=Apply;
+            row.Canceled+=Apply;
+            Add(key,row);
         }
         void Toggle(string key,string label,bool initial,Action<bool> change)
         {

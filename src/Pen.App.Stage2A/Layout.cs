@@ -119,25 +119,4 @@ internal sealed partial class PainterWindow
         StyleRows();
     }
 
-    private static void CompactNumber(NumericUpDown input)
-    {
-        input.ShowButtonSpinner=false;
-        input.Width=48;input.MinWidth=0;input.MinHeight=0;input.Height=24;
-        input.Padding=new(5,1);
-        input.VerticalContentAlignment=VerticalAlignment.Center;
-    }
-
-    private static Grid SettingRow(string label,Slider slider,NumericUpDown number)
-    {
-        CompactNumber(number);
-        var row=new Grid {ColumnDefinitions=new("78,*,48"),Height=29};
-        // Fluent's slider template has a 48 DIP track host. Center it in
-        // the compact row and keep its pointer target within that row.
-        slider.Height=48;slider.Margin=new(0,-10,6,-10);
-        var track=new Border {ClipToBounds=true,Child=slider};
-        row.Children.Add(new TextBlock {Text=label,VerticalAlignment=VerticalAlignment.Center});
-        Grid.SetColumn(track,1);Grid.SetColumn(number,2);
-        row.Children.Add(track);row.Children.Add(number);
-        return row;
-    }
 }

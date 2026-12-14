@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Pen.Controls;
 using WinPenKit;
 using WinPenKit.Diagnostics;
 using System.Text.Json;
@@ -44,7 +46,7 @@ internal sealed partial class PainterWindow
             test.Check("Dock."+theme,end is { } corner && corner.Y<=bounds.Bottom && corner.X<=bounds.Left
                 && actions is { } top && Math.Abs(top.Y-bounds.Top)<15 && top.X>=bounds.Right
                 && rows.Count==3 && rows.Values.All(r=>r.Bounds.Height is >32 and <46)
-                && options.Children.OfType<Grid>().Count(g=>g.Bounds.Height<32)==9,
+                && options.Children.OfType<NumericSetting>().Count(g=>g.Bounds.Height<32)==9,
                 $"color ends {end}, layer actions {actions}, canvas {bounds}");
             test.Check("Shell."+theme,board.Bounds==bounds && bounds.Width>0,bounds.ToString());
         }
@@ -103,6 +105,16 @@ internal sealed partial class PainterWindow
             test.Check("View."+key,hit && double.Hypot(centre.X-targetX,centre.Y-targetY)<1e-6,$"{view.Zoom:P0}, {view.Angle}°");
         }
         Topmost=false;
+        int edits=Doc.Count;
+        var controls=options.Children.OfType<NumericSetting>().ToArray();
+        var low=controls[2].GetVisualDescendants().OfType<Slider>().Single();
+        var high=controls[3].GetVisualDescendants().OfType<Slider>().Single();
+        high.Value=70;
+        low.Value=90;
+        test.Check("Numeric.Curve",controls[2].Value==69 && low.Value==69 && painter.Current.Low==.69
+            && Doc.Count==edits,"lower bound stops one percent before upper bound without history");
+        low.Value=0;
+        high.Value=100;
         ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.E });
         ReleaseKey(Avalonia.Input.Key.E);
         bool tapped=painter.Tool==Pen.Interaction.Tool.Eraser;

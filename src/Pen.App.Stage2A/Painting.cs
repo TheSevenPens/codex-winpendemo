@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.VisualTree;
+using Pen.Controls;
 using Avalonia.Media;
 using Pen.Core;
 using Pen.Interaction;
@@ -60,19 +60,11 @@ internal sealed partial class PainterWindow
         layers.Children.Clear();
         rows.Clear();
         var selected=Doc.Current;
-        var slider=new Slider { Minimum=0,Maximum=100,Value=selected.Opacity*100 };
-        var number=new NumericUpDown {Minimum=0,Maximum=100,Value=(decimal)slider.Value};
-        layers.Children.Add(SettingRow("Opacity %",slider,number));
-        void Commit()
-        {
-            if(number.Value is decimal value && selected==Doc.Current && Math.Abs((double)value-selected.Opacity*100)>.001)
-                Edit(()=>Doc.SetOpacity(selected,(double)value/100));
-        }
-        slider.ValueChanged+=(_,_)=>number.Value=(decimal)Math.Round(slider.Value);
-        slider.AddHandler(PointerReleasedEvent,(_,_)=>Commit(),handledEventsToo:true);
-        slider.KeyUp+=(_,_)=>Commit();
-        number.KeyDown+=(_,e)=>{if(e.Key==Key.Enter) Commit();};
-        number.LostFocus+=(_,_)=>{if(number.IsAttachedToVisualTree()) Commit();};
+        var percent=new TextBlock { Width=45,TextAlignment=TextAlignment.Right,
+            VerticalAlignment=VerticalAlignment.Center,Opacity=.8 };
+        void UpdatePercent() => percent.Text=selected.Opacity.ToString("P0");
+        UpdatePercent();
+        layers.Children.Add(LayerOpacity.Create(Doc,Wake,UpdatePercent,78));
         foreach(var layer in Doc.Layers.Reverse())
         {
             var line=Row();
@@ -87,7 +79,7 @@ internal sealed partial class PainterWindow
             select.Background=select.BorderBrush=Brushes.Transparent;
             if(layer==selected) select.FontWeight=FontWeight.SemiBold;
             line.Children.Add(select);
-            line.Children.Add(new TextBlock {Text=layer.Opacity.ToString("P0"),Width=45,TextAlignment=TextAlignment.Right,
+            line.Children.Add(layer==selected ? percent : new TextBlock {Text=layer.Opacity.ToString("P0"),Width=45,TextAlignment=TextAlignment.Right,
                 VerticalAlignment=VerticalAlignment.Center,Opacity=.8});
             var row=rows[layer]=new Border {Child=line,Padding=new(3,4),Margin=new(0,2),
                 BorderThickness=new(1),CornerRadius=new(4)};
@@ -105,8 +97,8 @@ internal sealed partial class PainterWindow
         var s=painter.Current;
         Field("Size",1,300,s.Size,x=>{s.Size=x;board.Radius=x/2;board.InvalidateVisual();UpdateStatus();});
         Field("Opacity %",0,100,s.Opacity*100,x=>s.Opacity=x/100);
-        Field("Curve low %",0,99,s.Low*100,x=>s.Low=Math.Min(x/100,s.High-.01));
-        Field("Curve high %",1,100,s.High*100,x=>s.High=Math.Max(x/100,s.Low+.01));
+        Field("Curve low %",0,99,s.Low*100,x=>s.Low=x/100,x=>Math.Min(x,s.High*100-1));
+        Field("Curve high %",1,100,s.High*100,x=>s.High=x/100,x=>Math.Max(x,s.Low*100+1));
         Field("Bend %",-100,100,s.Bend*100,x=>s.Bend=x/100);
         Field("Position %",0,99,s.Position*100,x=>s.Position=x/100);
         Field("Pressure %",0,99,s.Pressure*100,x=>s.Pressure=x/100);
@@ -118,18 +110,12 @@ internal sealed partial class PainterWindow
         UpdateStatus();
     }
 
-    private void Field(string name,double min,double max,double initial,Action<double> set)
+    private void Field(string name,double min,double max,double initial,Action<double> set,Func<double,double>? constrain=null)
     {
-        var input=new NumericUpDown { Minimum=(decimal)min,Maximum=(decimal)max,Value=(decimal)initial,Width=82,Increment=1 };
-        var slider=new Slider { Minimum=min,Maximum=max,Value=initial };
-        var row=SettingRow(name,slider,input);
-        input.ValueChanged+=(_,_)=>{
-            if(input.Value is not decimal d) return;
-            var n=Math.Clamp((double)d,min,max);
-            slider.Value=n;
-            set(n);
-        };
-        slider.ValueChanged+=(_,_)=>input.Value=(decimal)Math.Round(slider.Value);
+        var row=new NumericSetting(name,min,max,initial,labelWidth:78,
+            unit:name is "Size" or "Min width" ? "px" : "") {Constrain=constrain};
+        row.Preview+=set;
+        row.Canceled+=set;
         options.Children.Add(row);
     }
 

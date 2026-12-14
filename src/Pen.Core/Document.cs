@@ -185,6 +185,19 @@ public sealed class Document
         Change(()=>layer.Visible=old,()=>layer.Visible=!old);
     }
 
+    // Only display compositing sees the transient slider value. History, export
+    // and layer properties stay at their committed values until release.
+    private double? previewOpacity;
+
+    public void PreviewOpacity(double? value)
+    {
+        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value is < 0 or > 1))
+            throw new ArgumentOutOfRangeException(nameof(value));
+        if (value == previewOpacity) return;
+        previewOpacity = value;
+        Invalidate();
+    }
+
     public void SetOpacity(Layer layer,double value)
     {
         double old=layer.Opacity;
@@ -354,8 +367,9 @@ public sealed class Document
         bool blank=true;
         foreach(var layer in layers)
         {
-            if(!layer.Visible || layer.Opacity<=0) continue;
-            float f=(float)layer.Opacity;
+            double layerOpacity = layer == Current ? previewOpacity ?? layer.Opacity : layer.Opacity;
+            if(!layer.Visible || layerOpacity<=0) continue;
+            float f=(float)layerOpacity;
             bool live=target==layer && coverage!=null;
             for(int j=0;j<h;j++)
             {
@@ -406,6 +420,7 @@ public sealed class Document
 
     public void Cancel()
     {
+        PreviewOpacity(null);
         if(!Active) return;
         Dirty.UnionWith(touched);
         Release();

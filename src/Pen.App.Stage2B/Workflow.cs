@@ -33,6 +33,14 @@ internal sealed partial class PainterWindow
         var all=settingsPanel.GetVisualDescendants().OfType<Slider>().ToArray();
         bool synced=all.Last().Value==42;
         all.Last().Value=85;
+        test.Check("Numeric.Peer",fields.Last().Value==85 && painter.Current.Hardness==.85
+            && fields.Last().IsAttachedToVisualTree() && all.Last().IsAttachedToVisualTree() && Doc.Count==count,
+            "promoted edits preserve both control instances and history");
+        var oldSize=painter.Current.Size;
+        ResizeBrush(true);
+        test.Check("Numeric.Shortcut",fields.First().Value==all.First().Value && all.First().Value>oldSize,
+            "size shortcut updates both controls");
+        fields.First().Value=oldSize;
         Choose(Tool.Pencil);Choose(Tool.Round);
         UpdateLayout();
         test.Check("Promote",fields.Length==2 && synced && options.GetVisualDescendants().OfType<Slider>().Last().Value==85,"Hardness both directions and switch");

@@ -57,22 +57,6 @@ internal sealed partial class PainterWindow
         UpdateStatus();
     }
 
-    private Grid Field(string name,double min,double max,double initial,Action<double> set)
-    {
-        var input=new NumericUpDown { Minimum=(decimal)min,Maximum=(decimal)max,Value=(decimal)initial,Width=82,Increment=1 };
-        var slider=new Slider { Minimum=min,Maximum=max,Value=initial };
-        var row=SettingRow(name,slider,input);
-        input.ValueChanged+=(_,_)=>{
-            if(input.Value is not decimal d) return;
-            var n=Math.Clamp((double)d,min,max);
-            slider.Value=n;
-            set(n);
-            if(options.Children.Contains(row) && settingsPanel.IsVisible) ShowSettings();
-        };
-        slider.ValueChanged+=(_,_)=>input.Value=(decimal)Math.Round(slider.Value);
-        return row;
-    }
-
     private long? eraserStart;
     private bool used;
     private void ReleaseKey(Key key)

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -180,6 +181,8 @@ internal sealed partial class PainterWindow : Window
 
     private void Keys(object? sender,KeyEventArgs e)
     {
+        if(e.Key==Key.Escape && e.Source is Visual source &&
+            source.FindAncestorOfType<Pen.Controls.NumericSetting>() is { } setting && setting.IsEditing) return;
         if(e.Key==Key.Escape && settingsPanel.IsVisible) { HideSettings();e.Handled=true;return; }
         if(e.Source is TextBox or NumericUpDown) return;
         if(e.Key==Key.Space) { space=true;e.Handled=true; }

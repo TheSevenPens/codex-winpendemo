@@ -30,6 +30,8 @@ internal sealed partial class PainterWindow
         zoom.ContextMenu=levels;zoom.Click+=(_,_)=>levels.Open(zoom);
         angle.DoubleTapped+=(_,e)=>{Navigate("reset");angle.Text="0";e.Handled=true;};
         AddHandler(PointerPressedEvent,(_,e)=>{
+            if(e.Source is Visual source && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<Pen.Controls.NumericSetting>(source) is { } row
+                && dockNumbers.ContainsValue(row)) return;
             if(!settingsPanel.IsVisible || new Rect(settingsPanel.Bounds.Size).Contains(e.GetPosition(settingsPanel))) return;
             if(e.Pointer.Type==PointerType.Pen && new Rect(board.Bounds.Size).Contains(e.GetPosition(board))) suppress=true;
             HideSettings();e.Handled=true;
