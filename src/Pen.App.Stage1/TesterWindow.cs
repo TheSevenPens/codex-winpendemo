@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -15,10 +16,16 @@ namespace Pen.App.Stage1;
 public sealed partial class TesterWindow : Window
 {
     private readonly TileCanvas canvas = new() { Cursor = new(StandardCursorType.Cross) };
-    private readonly ComboBox brush = new() { ItemsSource = new[] { "Width","Opacity","Tilt direction","Tilt amount","Rotation" }, SelectedIndex = 0 };
+    private readonly CompactSelector<BrushKind> brush = new("Brush", Enum.GetValues<BrushKind>(), BrushKind.Width,
+        kind => kind switch
+        {
+            BrushKind.TiltDirection => "Tilt direction",
+            BrushKind.TiltAmount => "Tilt amount",
+            _ => kind.ToString()
+        }, fieldWidth: 138);
     private Brush selected = new();
     private readonly TextBlock status = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly ComboBox api = new() { ItemsSource = new[] { "Avalonia Pointer" }, SelectedIndex = 0 };
+    private readonly CompactSelector<string> api = new("Input API", ["Avalonia Pointer"], "Avalonia Pointer", fieldWidth: 154);
     private readonly Telemetry data = new();
     private readonly PenStream stream = new();
     private readonly PressureChart chart;
@@ -38,9 +45,9 @@ public sealed partial class TesterWindow : Window
         session = new AvaloniaPointerSession(this);
         chart = new(data) { Height = 84 };
         BuildLayout();
-        brush.SelectionChanged += (_,_) =>
+        brush.Changed += kind =>
         {
-            selected = new((BrushKind)brush.SelectedIndex);
+            selected = new(kind);
             HideOutline();
         };
 

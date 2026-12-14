@@ -32,9 +32,11 @@ public sealed class GalleryWindow : Window
         var dark = new CheckBox { Content = "Dark theme", IsChecked = ActualThemeVariant == ThemeVariant.Dark };
         dark.IsCheckedChanged += (_, _) => RequestedThemeVariant =
             dark.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
-        var width = new ComboBox { ItemsSource = new[] { 210, 260, 320, 380 }, SelectedIndex = 1, Width = 82 };
-        AutomationProperties.SetName(width, "Row width in DIPs");
-        samples.Width = (int)width.SelectedItem!;
+        var page = new CompactSelector<string>("Page", ["Selectors", "Layers", "Brush controls"], "Selectors",
+            fieldWidth: 164, labelWidth: 72);
+        var width = new CompactSelector<int>("Width", [210, 260, 320, 380], 260,
+            n => $"{n} DIPs", fieldWidth: 164, labelWidth: 72);
+        samples.Width = width.Value;
 
         var enabled = new CheckBox { Content = "Enabled", IsChecked = true };
         enabled.IsCheckedChanged += (_, _) => samples.IsEnabled = enabled.IsChecked == true;
@@ -61,35 +63,31 @@ public sealed class GalleryWindow : Window
         help.ExpansionChanged += open => Log(open ? "Expanded   Editing" : "Collapsed  Editing");
         var layers = new LayerExamples(Log) { Width = samples.Width };
         var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(enabled), BuildToolExamples(enabled), brush, help } };
-        width.SelectionChanged += (_, _) =>
-        {
-            if (width.SelectedItem is int n) layers.Width = examples.Width = samples.Width = n;
-        };
-        enabled.IsCheckedChanged += (_, _) => layers.IsEnabled = enabled.IsChecked == true;
+        var selectors = BuildSelectorExamples();
+        selectors.Width = samples.Width;
+        width.Changed += n => layers.Width = examples.Width = samples.Width = selectors.Width = n;
+        enabled.IsCheckedChanged += (_, _) => layers.IsEnabled = selectors.IsEnabled = enabled.IsChecked == true;
 
-        preview.Child = layers;
+        preview.Child = selectors;
         var left = new StackPanel { Margin = new(16, 10), Spacing = 12 };
-        var switchPage = new Button { Content = "Brush controls" };
-        var headingText = new TextBlock { Text = "Layers", FontSize = 16, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        left.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16,
-            Children = { headingText, switchPage, dark } });
-        left.Children.Add(new WrapPanel
+        left.Children.Add(Header("Control gallery", dark));
+        left.Children.Add(new StackPanel { Spacing = Compact.Gap, Children =
         {
-            Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 4,
-            Children = { new TextBlock { Text = "Width", VerticalAlignment = VerticalAlignment.Center },
-                width, new TextBlock { Text = "DIPs", VerticalAlignment = VerticalAlignment.Center }, enabled }
-        });
+            page, new WrapPanel { ItemSpacing = 14, Children = { width, enabled } }
+        } });
         left.Children.Add(preview);
-        const string layerTips = "Tap a name to select. Drag the Stage 2B handle to reorder. Visibility and locks act on their own row. Both lists share one document.";
-        var tips = new TextBlock { Text = layerTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
+        const string selectorTips = "Change either brush to update both lists. Try the longest preset at 210 DIPs, then use Reset to restore the defaults.";
+        var tips = new TextBlock { Text = selectorTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
         left.Children.Add(tips);
-        switchPage.Click += (_, _) =>
+        page.Changed += choice =>
         {
-            bool showLayers = preview.Child == examples;
-            preview.Child = showLayers ? layers : examples;
-            headingText.Text = showLayers ? "Layers" : "Brush";
-            switchPage.Content = showLayers ? "Brush controls" : "Layer controls";
-            tips.Text = showLayers ? layerTips : "Try #F80, use 1–3 for tips, or drag a slider. Enter applies and Escape cancels.";
+            preview.Child = choice switch { "Layers" => layers, "Brush controls" => examples, _ => selectors };
+            tips.Text = choice switch
+            {
+                "Layers" => "Tap a name to select. Drag the Stage 2B handle to reorder. Visibility and locks act on their own row. Both lists share one document.",
+                "Brush controls" => "Try #F80, use 1–3 for tips, or drag a slider. Enter applies and Escape cancels.",
+                _ => selectorTips
+            };
         };
 
         var clear = new Button { Content = "Clear" };
@@ -106,6 +104,30 @@ public sealed class GalleryWindow : Window
         Content = new Grid { ColumnDefinitions = new("440,*"), Children = { new ScrollViewer { Content = left }, activity } };
         ActualThemeVariantChanged += (_, _) => ApplyPalette();
         ApplyPalette();
+    }
+
+    private StackPanel BuildSelectorExamples()
+    {
+        string[] brushes = ["Width", "Opacity", "Tilt direction", "Tilt amount", "Rotation"];
+        var api = new CompactSelector<string>("Input API", ["Avalonia Pointer"], "Avalonia Pointer", labelWidth: 72);
+        var brush = new CompactSelector<string>("Brush", brushes, "Width", labelWidth: 72);
+        var peer = new CompactSelector<string>("Linked", brushes, "Width", labelWidth: 72);
+        var preset = new CompactSelector<int>("Preset", [1, 2, 3], 1,
+            n => n switch { 1 => "Round", 2 => "Soft pencil", _ => "Fine ink with pressure taper" }, labelWidth: 72);
+        var disabled = new CompactSelector<string>("Disabled", brushes, "Opacity", labelWidth: 72) { IsEnabled = false };
+        brush.Changed += value => { peer.Value = value; Log($"Brush      {value}"); };
+        peer.Changed += value => { brush.Value = value; Log($"Linked     {value}"); };
+        preset.Changed += value => Log($"Preset     {value}");
+        var reset = new Button { Content = "Reset", MinHeight = 0, Height = Compact.Selector };
+        reset.Click += (_, _) => { brush.Value = peer.Value = "Width"; preset.Value = 1; };
+        return new StackPanel
+        {
+            Children =
+            {
+                new CollapsibleSection("Selectors", new StackPanel { Spacing = Compact.Gap,
+                    Children = { api, brush, peer, preset, disabled } }, reset)
+            }
+        };
     }
 
     private Control BuildColorExample(CheckBox enabled)

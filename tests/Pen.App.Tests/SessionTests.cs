@@ -20,7 +20,7 @@ public class SessionTests
     {
         var window = new TesterWindow();
         var header = Assert.Single(Assert.IsType<Grid>(window.Content).Children.OfType<Grid>());
-        var combo = Assert.Single(header.Children.OfType<ComboBox>(), c => c.ItemCount == 1);
+        var combo = Assert.Single(header.Children.OfType<Pen.Controls.CompactSelector<string>>().SelectMany(s => s.Children.OfType<ComboBox>()), c => c.ItemCount == 1);
         Assert.Equal(1, combo.ItemCount);
         Assert.Equal("Avalonia Pointer", combo.SelectedItem);
         window.Close();

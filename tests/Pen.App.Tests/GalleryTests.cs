@@ -10,16 +10,44 @@ using Pen.Controls;
 
 public class GalleryTests
 {
-    private static void ShowBrushControls(GalleryWindow window)
+    private static void ShowPage(GalleryWindow window, string page)
     {
         window.Show();
         window.UpdateLayout();
-        var button = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Brush controls"));
-        var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
-        window.MouseMove(point);
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
+        var pages = window.GetVisualDescendants().OfType<ComboBox>()
+            .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Page");
+        pages.SelectedItem = page;
         window.UpdateLayout();
+    }
+
+    [AvaloniaFact]
+    public void LinkedSelectorsReportOnlyTheOriginatingChange()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Selectors");
+            ComboBox Find(string name) => window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == name);
+            var brush = Find("Brush");
+            var linked = Find("Linked");
+            brush.SelectedItem = "Rotation";
+            Assert.Equal("Rotation", linked.SelectedItem);
+            linked.SelectedItem = "Opacity";
+            Assert.Equal("Opacity", brush.SelectedItem);
+            var log = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Linked ") == true);
+            Assert.Equal(2, log.Text!.Split(Environment.NewLine).Length);
+            var before = log.Text;
+            var reset = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Reset"));
+            var center = reset.TranslatePoint(new Point(reset.Bounds.Width / 2, reset.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(center);
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Assert.Equal("Width", brush.SelectedItem);
+            Assert.Equal("Width", linked.SelectedItem);
+            Assert.Equal(before, log.Text);
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]
@@ -28,8 +56,7 @@ public class GalleryTests
         var window = new GalleryWindow();
         try
         {
-            window.Show();
-            window.UpdateLayout();
+            ShowPage(window, "Layers");
             var lists = window.GetVisualDescendants().OfType<LayerList>().ToArray();
             Assert.Equal(2, lists.Length);
             void Click(string label, int count)
@@ -58,7 +85,7 @@ public class GalleryTests
         var window = new GalleryWindow();
         try
         {
-            ShowBrushControls(window);
+            ShowPage(window, "Brush controls");
             window.UpdateLayout();
             var groups = window.GetVisualDescendants().OfType<ToolGroup>().ToArray();
             var erase = window.GetVisualDescendants().OfType<ToolButton>().Single(b => b.Id == "Erase");
@@ -85,10 +112,11 @@ public class GalleryTests
         var window = new GalleryWindow();
         try
         {
-            ShowBrushControls(window);
+            ShowPage(window, "Brush controls");
             var rows = window.GetVisualDescendants().OfType<NumericSetting>().ToArray();
             Assert.Equal(5, rows.Length);
-            var width = window.GetVisualDescendants().OfType<ComboBox>().Single();
+            var width = window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Width");
             var switches = window.GetVisualDescendants().OfType<CheckBox>().ToArray();
             var dark = switches.Single(c => Equals(c.Content, "Dark theme"));
             var enabled = switches.Single(c => Equals(c.Content, "Enabled"));
@@ -125,7 +153,7 @@ public class GalleryTests
         var window = new GalleryWindow();
         try
         {
-            ShowBrushControls(window);
+            ShowPage(window, "Brush controls");
             window.UpdateLayout();
             var row = window.GetVisualDescendants().OfType<NumericSetting>().First();
             var input = row.GetVisualDescendants().OfType<TextBox>().Single();

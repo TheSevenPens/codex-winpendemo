@@ -16,36 +16,22 @@ public sealed partial class TesterWindow
     {
         FontSize = Compact.Body;
         var root = new Grid { RowDefinitions = new("40,*"), ColumnDefinitions = new("*,264") };
-        var header = new Grid { ColumnDefinitions = new("Auto,Auto,Auto,Auto,Auto,*"), Margin = new(12, 0) };
+        var header = new Grid { ColumnDefinitions = new("Auto,Auto,Auto,*"), Margin = new(12, 0) };
         void Add(Control control, int column)
         {
             Grid.SetColumn(control, column);
             header.Children.Add(control);
         }
-        void Selector(string name, ComboBox box, int column, double width)
-        {
-            var caption = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center,
-                FontWeight = FontWeight.SemiBold, Margin = new(0, 0, 8, 0), Opacity = .8 };
-            box.VerticalAlignment = VerticalAlignment.Center;
-            box.Width = width;
-            box.MinHeight = 0;
-            box.Height = 27;
-            box.Margin = new(0, 0, 16, 0);
-            box.Padding = new(8, 2);
-            box.VerticalContentAlignment = VerticalAlignment.Center;
-            Avalonia.Automation.AutomationProperties.SetName(box, name);
-            Add(caption, column);
-            Add(box, column + 1);
-        }
-        Selector("Input API", api, 0, 154);
-        Selector("Brush", brush, 2, 138);
-        var clear = new Button { Content = "Clear", MinHeight = 0, Height = 27,
+        api.Margin = brush.Margin = new(0, 0, 16, 0);
+        Add(api, 0);
+        Add(brush, 1);
+        var clear = new Button { Content = "Clear", MinHeight = 0, Height = Compact.Selector,
             Padding = new(14, 1), CornerRadius = new(4), VerticalContentAlignment = VerticalAlignment.Center };
         clear.Click += (_, _) => ClearInk();
-        Add(clear, 4);
+        Add(clear, 2);
         status.HorizontalAlignment = HorizontalAlignment.Right;
         status.TextTrimming = TextTrimming.CharacterEllipsis;
-        Add(status, 5);
+        Add(status, 3);
 
         Readouts("Position and rate", "Pointer", "Desktop px", "Canvas px", "Samples/s");
         Readouts("Pen", "Pressure", "Raw / max", "Tilt X, Y", "Azimuth, altitude", "Twist");

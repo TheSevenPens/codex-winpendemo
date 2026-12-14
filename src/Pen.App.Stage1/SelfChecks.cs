@@ -48,10 +48,25 @@ public sealed partial class TesterWindow
         test.CheckGestureQuery(handle);
         test.ReportScale(RenderScaling);
         test.Check("L0.session", session.IsRunning && session.Api == InputApi.AvaloniaPointer &&
-            api.ItemCount == 1 && api.SelectedIndex == 0, error ?? $"{session.Api}, max {session.MaxPressure}");
+            api.Value == "Avalonia Pointer", error ?? $"{session.Api}, max {session.MaxPressure}");
         test.Check("L0.layout", canvas.Bounds.Width > 0 && chart.Bounds.Height > 0 &&
             fields.Values.All(v => v.Bounds.Width > 0), $"{canvas.Bounds.Size}, {fields.Count} fields");
         var original = canvas.Bounds;
+        var inputBox = api.Children.OfType<Avalonia.Controls.ComboBox>().Single();
+        var brushBox = brush.Children.OfType<Avalonia.Controls.ComboBox>().Single();
+        bool mapped = true;
+        foreach (var kind in Enum.GetValues<Pen.Core.BrushKind>().Reverse())
+        {
+            brushBox.SelectedItem = kind;
+            UpdateLayout();
+            mapped &= selected.Kind == kind && canvas.Bounds == original;
+        }
+        // Each edge snaps independently at fractional display scales.
+        bool Fits(double actual, double expected) => Math.Abs(actual - expected) * RenderScaling <= 1.000001;
+        test.Check("L0.selectors", mapped && inputBox.ItemCount == 1 && brushBox.ItemCount == 5
+            && Fits(inputBox.Bounds.Width, 154) && Fits(brushBox.Bounds.Width, 138)
+            && Fits(inputBox.Bounds.Height, 27) && Fits(brushBox.Bounds.Height, 27),
+            $"API {inputBox.Bounds.Size}, brush {brushBox.Bounds.Size}, mapped {mapped}");
         bool stable = true;
         foreach (var section in sections)
         {

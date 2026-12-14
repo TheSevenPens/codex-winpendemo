@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -25,6 +25,7 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Body text | 12 |
 | Section title, semibold | 11.5 |
 | Section header | 28 |
+| Labeled selector | 27 |
 | Numeric row | 29 |
 | Numeric text field height | 24 |
 | Minimum numeric field width | 48 |
@@ -33,9 +34,24 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## CompactSelector
+
+Use a labeled selector for one choice from a nonempty set of distinct values. Use the value itself to identify the choice. For example, Stage 1 passes BrushKind values and formats TiltDirection as “Tilt direction”. Its behavior stays independent of item order.
+
+```csharp
+var size = new CompactSelector<int>("Size", [10, 20, 30], 10,
+    n => $"{n} px", labelWidth: 72);
+size.Changed += n => brush.Size = n;
+size.Value = 20; // silent model refresh
+```
+
+Use fieldWidth for a fixed toolbar field or labelWidth to align a stack of rows. The dropdown fills the available width by default. Long selections trim with an ellipsis and the tooltip gives the full label. Check dimensions within one physical pixel at fractional display scales.
+
+The gallery opens on Selectors. Change Brush or Linked and check that both match with a single event. Reset restores defaults silently. Try the long preset at 210 DIPs, switch themes and press Escape with the dropdown open. The Page and Width controls stay available when examples are disabled.
+
 ## LayerRow and LayerList
 
-The gallery opens on Layers. Stage 2A and Stage 2B examples share one small document. The colored thumbnail placeholders illustrate the space reserved for the painter’s bitmap previews. Choose Brush controls to reach the earlier examples.
+Choose Layers in the Page dropdown. Stage 2A and Stage 2B examples share one small document. The colored thumbnail placeholders illustrate the space reserved for the painter’s bitmap previews. Choose Brush controls in the same dropdown to reach the earlier examples.
 
 - Use a basic LayerList for selection, visibility, name and opacity. Use the advanced layout for drag handles, locks, alpha locks and double-tap rename. Pass a thumbnail factory for advanced previews. The host owns bitmap updates and disposal.
 - Handle Requested in the host. Select only on a selection request. Visibility and lock actions target the specified layer even when another layer is selected. Attach context menus once in RowCreated.

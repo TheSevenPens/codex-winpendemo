@@ -6,7 +6,7 @@ namespace Pen.Controls;
 public static class Compact
 {
     public const int Body = 12, Row = 29, Header = 28, Gap = 5, Gutter = 10;
-    public const int NumericEditor = 24, MinNumberWidth = 48;
+    public const int Selector = 27, NumericEditor = 24, MinNumberWidth = 48;
     public const double Heading = 11.5;
     public static readonly IBrush Accent = Brush.Parse("#2563EB");
     public static readonly CompactPalette Light = new("#F5F7FA", "#E1E7EF", "#C6D0DE", "#E8EDF4", "#C4CEDC", "#DBEAFE", "#E8EDF4", "#1D55CC");
