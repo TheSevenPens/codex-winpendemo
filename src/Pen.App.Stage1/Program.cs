@@ -18,8 +18,12 @@ public sealed class TesterApp : Application
         {
             var window = new TesterWindow();
             desktop.MainWindow = window;
-            if (desktop.Args?.Contains("--selftest") == true)
-                window.Opened += async (_, _) => desktop.Shutdown(await window.CheckAsync());
+            var args = desktop.Args ?? [];
+            int replay = Array.IndexOf(args,"--replay");
+            if (replay >= 0)
+                window.Opened += async (_, _) => desktop.Shutdown(await window.ReplayAsync(args.ElementAtOrDefault(replay+1)));
+            else if (args.Contains("--selftest"))
+                window.Opened += async (_, _) => desktop.Shutdown(await window.CheckAsync(args.Contains("--inject")));
         }
         base.OnFrameworkInitializationCompleted();
     }

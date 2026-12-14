@@ -16,6 +16,9 @@ internal sealed class TileCanvas : Control, IDisposable
     private readonly int[] row = new int[Surface.Tile];
     private double scale;
     public Surface Paper { get; private set; } = new(1,1);
+    private Ink? ink;
+    public Ink Ink => ink ??= new(Paper);
+    public (Sample Point, Nib Shape)? Outline { get; set; }
     public double RenderMs { get; private set; }
 
     public TileCanvas()
@@ -42,10 +45,14 @@ internal sealed class TileCanvas : Control, IDisposable
         if (scale == view.Scale && Paper.Width == view.PixelWidth && Paper.Height == view.PixelHeight) return;
         Dispose();
         scale = view.Scale;
+        bool hadInk = ink != null;
+        ink?.End(false);
+        ink = null;
         var previous = Paper;
         Paper = new(view.PixelWidth, view.PixelHeight);
         for (int y=0; y<Math.Min(previous.Height,Paper.Height); y++)
             Array.Copy(previous.Pixels, y*previous.Width, Paper.Pixels, y*Paper.Width, Math.Min(previous.Width,Paper.Width));
+        if (hadInk) Ink.LoadBackground();
         for (int i=0; i<Paper.Columns*((Paper.Height+Surface.Tile-1)/Surface.Tile); i++)
             Paper.Dirty.Add(i);
         Upload();
@@ -88,6 +95,15 @@ internal sealed class TileCanvas : Control, IDisposable
             // Use the entire 96-DPI source. At monitor DPI Avalonia 12.1.2 samples
             // only part of the tile on this backend (WS5 and V9 at 225%).
             context.DrawImage(bitmap, new Rect(x/scale,y/scale,bitmap.PixelSize.Width/scale,bitmap.PixelSize.Height/scale));
+        }
+        if (Outline is { } guide)
+        {
+            var center = new Point(guide.Point.X/scale,guide.Point.Y/scale);
+            using var transform = context.PushTransform(Matrix.CreateRotation(guide.Shape.Angle,center));
+            var rx = guide.Shape.Major/scale;
+            var ry = guide.Shape.Minor/scale;
+            context.DrawEllipse(null,new Avalonia.Media.Pen(Brushes.White,3/scale),center,rx,ry);
+            context.DrawEllipse(null,new Avalonia.Media.Pen(Brushes.Black,1/scale),center,rx,ry);
         }
         RenderMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }

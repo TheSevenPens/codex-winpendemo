@@ -4,6 +4,8 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Pen.Interaction;
+using Pen.Core;
+using Brush = Pen.Core.Brush;
 using Pen.Replay;
 using WinPenKit;
 using WinPenKit.Avalonia;
@@ -13,6 +15,8 @@ namespace Pen.App.Stage1;
 public sealed partial class TesterWindow : Window
 {
     private readonly TileCanvas canvas = new() { Cursor = new(StandardCursorType.Cross) };
+    private readonly ComboBox brush = new() { ItemsSource = new[] { "Width","Opacity","Tilt direction","Tilt amount","Rotation" }, SelectedIndex = 0 };
+    private Brush selected = new();
     private readonly TextBlock status = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox api = new() { ItemsSource = new[] { "Avalonia Pointer" }, SelectedIndex = 0 };
     private readonly Telemetry data = new();
@@ -28,18 +32,30 @@ public sealed partial class TesterWindow : Window
         Title = "Pen tester";
         Width = 960;
         Height = 680;
-        MinWidth = 640;
+        MinWidth = 800;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         session = new AvaloniaPointerSession(this);
         chart = new(data) { Height = 92 };
-        var header = new Grid { ColumnDefinitions = new("Auto,Auto,Auto,*"), Margin = new(20, 12) };
+        var header = new Grid { ColumnDefinitions = new("Auto,Auto,Auto,Auto,Auto,*"), Margin = new(20, 12) };
         header.Children.Add(new TextBlock { Text = Title, FontSize = 21, FontWeight = FontWeight.SemiBold,
             VerticalAlignment = VerticalAlignment.Center });
         var label = new TextBlock { Text = "Input API", Margin = new(30, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(label, 1);
         Grid.SetColumn(api, 2);
-        Grid.SetColumn(status, 3);
+        Grid.SetColumn(brush,3);
+        brush.Margin = new(10,0);
+        var clear = new Button { Content = "Clear" };
+        Grid.SetColumn(clear,4);
+        header.Children.Add(brush);
+        header.Children.Add(clear);
+        Grid.SetColumn(status, 5);
+        clear.Click += (_,_) => ClearInk();
+        brush.SelectionChanged += (_,_) =>
+        {
+            selected = new((BrushKind)brush.SelectedIndex);
+            HideOutline();
+        };
         status.HorizontalAlignment = HorizontalAlignment.Right;
         header.Children.Add(label);
         header.Children.Add(api);
@@ -61,7 +77,7 @@ public sealed partial class TesterWindow : Window
         fields["Proximity"].Text = "Unavailable";
         panel.Children.Add(Heading("PRESSURE  /  LAST 180 SAMPLES"));
         panel.Children.Add(chart);
-        panel.Children.Add(new TextBlock { Text = "Input test only. No drawing, layers, undo, zoom, colors or saving. Touch is ignored.",
+        panel.Children.Add(new TextBlock { Text = "Tester only. No layers, undo, zoom, colors or saving. Eraser draws red. Touch is ignored.",
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.75 });
         var sidebar = new ScrollViewer { Content = panel };
         var root = new Grid { RowDefinitions = new("Auto,*"), ColumnDefinitions = new("*,320") };
@@ -76,6 +92,9 @@ public sealed partial class TesterWindow : Window
 
         canvas.PointerMoved += OtherPointer;
         canvas.PointerPressed += OtherPointer;
+        canvas.PointerReleased += OtherPointer;
+        canvas.PointerExited += (_,_) => HideOutline();
+        Deactivated += (_,_) => CancelInk();
         Opened += (_, _) =>
         {
             Win32Properties.AddWndProcHookCallback(this, TabletGestures.Hook);
@@ -110,7 +129,7 @@ public sealed partial class TesterWindow : Window
 
     private void OtherPointer(object? sender, PointerEventArgs e)
     {
-        if (e.Pointer.Type == PointerType.Pen || data.Latest.Pressure > 0 && data.Rate(Environment.TickCount64) > 0)
+        if (replaying || e.Pointer.Type == PointerType.Pen || (!mouse && canvas.Ink.Active))
             return;
         var device = e.Pointer.Type == PointerType.Touch ? Device.Touch : Device.Mouse;
         if (data.Device != device)
@@ -120,9 +139,53 @@ public sealed partial class TesterWindow : Window
             fields["Pointer"].Text = device.ToString();
         }
         var position = e.GetPosition(canvas) * RenderScaling;
+        if (device == Device.Mouse)
+        {
+            bool down = e.GetCurrentPoint(canvas).Properties.IsLeftButtonPressed;
+            if (down && !mouse && e is PointerPressedEventArgs)
+            {
+                mouse = true;
+                e.Pointer.Capture(canvas);
+                canvas.Ink.Brush = mouseBrush;
+                canvas.Ink.Feed(new Sample { X=position.X,Y=position.Y,Pressure=1,Phase=Phase.Down });
+            }
+            else if (mouse)
+            {
+                canvas.Ink.Feed(new Sample { X=position.X,Y=position.Y,Pressure=1,Phase=down ? Phase.Move : Phase.Up });
+                if (!down) { mouse = false; e.Pointer.Capture(null); }
+            }
+            Wake();
+        }
         var origin = canvas.PointToScreen(default);
         fields["Canvas px"].Text = $"{position.X:F2}, {position.Y:F2}";
         fields["Desktop px"].Text = $"{origin.X + position.X:F2}, {origin.Y + position.Y:F2}";
+    }
+
+    private bool mouse, replaying;
+    private static readonly Brush mouseBrush = new(Size: 10);
+    private long lastPoint;
+    private List<Sample>? received;
+
+    private void HideOutline()
+    {
+        if (canvas.Outline == null) return;
+        canvas.Outline = null;
+        canvas.InvalidateVisual();
+    }
+
+    private void CancelInk()
+    {
+        mouse = false;
+        canvas.Ink.End(false);
+        HideOutline();
+        Wake();
+    }
+
+    private void ClearInk()
+    {
+        CancelInk();
+        canvas.Ink.Clear();
+        Wake();
     }
 
     private void ClampWindow()
@@ -145,7 +208,10 @@ public sealed partial class TesterWindow : Window
     {
         if (!running || scheduled) return;
         scheduled = true;
-        RequestAnimationFrame(Frame);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (running) RequestAnimationFrame(Frame);
+        }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     private void Frame(TimeSpan elapsed)
@@ -154,7 +220,7 @@ public sealed partial class TesterWindow : Window
         callbacks++;
         if (!running) return;
         long now = Environment.TickCount64;
-        if (session.HasNewData)
+        if (!replaying && session.HasNewData)
         {
             Span<PenPoint> batch = stackalloc PenPoint[256];
             int count;
@@ -167,23 +233,40 @@ public sealed partial class TesterWindow : Window
                 }
             if (latest is { } p) ShowPoint(p);
         }
+        if (!mouse && !replaying && canvas.Ink.Active && now-lastPoint>500) CancelInk();
+        Present();
         if (data.Device == Device.Pen)
         {
             int rate = data.Rate(now);
             fields["Samples/s"].Text = rate > 0 ? rate.ToString() : "No new samples";
         }
         status.Text = error ?? data.Status(now);
-        if (data.Rate(now) > 0) Wake();
+        if (data.Rate(now) > 0 && !replaying) Wake();
     }
 
-    private void Accept(PenPoint p, long now)
+    private void Present()
+    {
+        canvas.Ink.Preview();
+        if (canvas.Upload()==0 && canvas.Outline != null) canvas.InvalidateVisual();
+    }
+
+    private void Accept(PenPoint p, long now, int? maximum = null)
     {
         var w = this.PointToScreen(default);
         var c = canvas.TranslatePoint(default, this)!.Value;
         var view = new Viewport(canvas.Bounds.Width, canvas.Bounds.Height, RenderScaling);
         var local = view.Local(p.DesktopX, p.DesktopY, w.X, w.Y, c.X, c.Y);
-        var sample = stream.Convert(p, session.MaxPressure, local.X, local.Y);
+        var sample = stream.Convert(p, maximum ?? session.MaxPressure, local.X, local.Y);
         data.Accept(sample, now);
+        lastPoint = now;
+        if (mouse) CancelInk();
+        received?.Add(sample);
+        canvas.Ink.Brush = selected;
+        canvas.Ink.Feed(sample);
+        if (selected.Kind >= BrushKind.TiltDirection && p.IsInProximity &&
+            sample.X>=0 && sample.Y>=0 && sample.X<canvas.Paper.Width && sample.Y<canvas.Paper.Height)
+            canvas.Outline = (sample,selected.Shape(sample));
+        else HideOutline();
     }
 
     private void ShowPoint(PenPoint p)

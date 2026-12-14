@@ -1,3 +1,4 @@
+param([switch]$Inject)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 $code = 1
@@ -22,6 +23,11 @@ try {
     Push-Location ([IO.Path]::GetTempPath())
     try { Invoke-CheckedProcess $exe @('--selftest') }
     finally { Pop-Location }
+    Invoke-CheckedProcess $exe @('--replay')
+    if ($Inject) {
+        Write-Host "Starting guarded synthetic pen input. Leave the tester in front."
+        Invoke-CheckedProcess $exe @('--selftest','--inject')
+    }
     $code = 0
 }
 catch {

@@ -1,0 +1,3 @@
+The loop fixture is the unmodified [loop-crossing recording](https://github.com/TheSevenPens/StrokeCorpus/blob/80fc94d266694e9a35f3e14d1f1343b0be839155/traces/loop-crossing-wacom-cintiq-24-20260916-102217.json) by TheSevenPens, Stroke Corpus, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was renamed loop.json.
+
+The four CSVs are the [devnotes Layer 4 fixtures](https://github.com/TheSevenPens/devnotes/tree/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/reference/strokes), including the WinPenKit WM_POINTER hardware recording. See each file header for provenance.

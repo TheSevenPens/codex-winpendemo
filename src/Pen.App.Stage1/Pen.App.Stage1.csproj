@@ -4,6 +4,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../../tests/recordings/*" Link="recordings/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
     <ProjectReference Include="../../src/Pen.Core/Pen.Core.csproj" />
     <ProjectReference Include="../../src/Pen.Interaction/Pen.Interaction.csproj" />

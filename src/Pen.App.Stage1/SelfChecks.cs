@@ -21,7 +21,7 @@ public sealed partial class TesterWindow
         return bytes.ToArray();
     }
 
-    internal async Task<int> CheckAsync()
+    internal async Task<int> CheckAsync(bool inject)
     {
         var test = new SelfTest { AppName = "Pen.App.Stage1" };
         var handle = TryGetPlatformHandle()?.Handle ?? 0;
@@ -69,15 +69,21 @@ public sealed partial class TesterWindow
             fields["Twist"].Text == $"{27:F1}° · seen" &&
             data.History.Last() == 0.5 && canvas.Bounds == bounds,
             $"constructed packet, canvas {fields["Canvas px"].Text}, pressure {fields["Pressure"].Text}, {fields["Buttons"].Text}");
+        await ContactChecks(test,handle);
+        if (inject && test.AllPassed && !await InjectAsync(test, handle))
+        {
+            WriteReport(test,2);
+            return 2;
+        }
         int code = test.AllPassed ? 0 : 1;
         WriteReport(test, code);
         return code;
     }
 
-    private static void WriteReport(SelfTest test, int code)
+    private static void WriteReport(SelfTest test, int code, string name = "selftest")
     {
         var report = new { exitCode = code, results = test.Format().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries) };
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "selftest.json"), JsonSerializer.Serialize(report));
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, name+".json"), JsonSerializer.Serialize(report));
         test.Emit();
     }
 }
