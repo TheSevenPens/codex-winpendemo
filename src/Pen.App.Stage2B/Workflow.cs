@@ -25,6 +25,17 @@ internal sealed partial class PainterWindow
         Swap();
         test.Check("Color.Sync",channels && syncedHex && swapped && hex.Text=="#11AACC" && Doc.Count==count,
             "hex, RGB and swap stay synchronized without history");
+        string saved=palette.Save();
+        var favorite=(Button)favorites.Children[0];
+        favorite.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        bool stored=palette.Slots[0]==0xccaa11;
+        palette.RGB=0;
+        RefreshColors();
+        favorite.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        test.Check("Color.Favorites",stored && painter.Color==0xccaa11 && hex.Text=="#11AACC" &&
+            rgb[0].Value==17 && rgb[1].Value==170 && rgb[2].Value==204 && Doc.Count==count,
+            "saving and picking a favorite updates the brush without document edits");
+        palette.Restore(saved);
         palette.RGB=initial;
         RefreshColors();
         alt=true;

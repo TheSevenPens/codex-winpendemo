@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -35,9 +35,19 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## ColorSwatchGrid
+
+The gallery opens on Color swatches. The Stage 2B row and the two-row example share eight sample favorites. Reset restores those examples. Gallery edits never write the painter’s saved favorites.
+
+- Construct ColorSwatchGrid with the host Palette. The default uses eight columns. Pass columns: 4 for two rows. Refresh after an external palette change or restore. A dot marks each swatch matching the foreground.
+- Tap an empty slot to save the foreground. Tap a filled slot to pick it. Hold with a pen or right-click to save the current color over a slot or clear it. Arrow keys move focus and Enter activates the focused slot.
+- Drag between slots to exchange their contents, including empty slots. Use the arranged bounds in both dimensions. A gap, an outside drop, lost capture or Escape must leave the palette unchanged.
+- Handle Picked to update the brush, wheel, hex and RGB fields. Handle FavoritesChanged to persist an edit once. Preserve slot order when loading. Refresh is silent. Neither operation adds document undo history.
+- Test cross-row drags and the last slot at the narrowest width. Verify a long press opens the menu without also activating the slot. Confirm physical pen behavior separately from headless pointer tests.
+
 ## ColorWheel
 
-The gallery opens on Color wheel. It shares a Palette with the hex editor and the hue, saturation and value rows. Try Gray, rotate the hue ring, then raise saturation. The selected hue should survive the gray interval. The gallery scales the wheel up to 320 DIPs. Stage 2B keeps its 182 DIP wheel.
+Choose Color wheel in the Page dropdown. It shares a Palette with the hex editor and the hue, saturation and value rows. Try Gray, rotate the hue ring, then raise saturation. The selected hue should survive the gray interval. The gallery scales the wheel up to 320 DIPs. Stage 2B keeps its 182 DIP wheel.
 
 - Pass the host palette to ColorWheel. Use Changed to synchronize the brush and companion fields during a drag, including a rollback. Committed reports a completed change once. Canceled reports Escape or lost capture. Compare HSV state because a hue change can leave the RGB value unchanged.
 - For external edits, update the palette and call InvalidateVisual on the wheel. Preserve hue when setting a neutral RGB color. Keep palette changes out of document history.

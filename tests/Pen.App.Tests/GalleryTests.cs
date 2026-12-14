@@ -21,6 +21,39 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void SwatchesShareOneSamplePaletteAndResetSilently()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Color swatches");
+            var grids = window.GetVisualDescendants().OfType<ColorSwatchGrid>().ToArray();
+            Assert.Equal(2, grids.Length);
+            var editor = window.GetVisualDescendants().OfType<ColorValueEditor>().Single();
+            void Tap(Control control)
+            {
+                var p = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+                window.MouseMove(p);
+                window.MouseDown(p, MouseButton.Left);
+                window.MouseUp(p, MouseButton.Left);
+                window.UpdateLayout();
+            }
+            Tap(grids[0].Children[7]);
+            Assert.Contains("#2563EB", Avalonia.Automation.AutomationProperties.GetName(grids[1].Children[7]));
+            Tap(grids[1].Children[0]);
+            Assert.Equal(0x302010u, editor.Value);
+            Tap(grids[1].Children[7]);
+            Assert.Equal(0xeb6325u, editor.Value);
+            var log = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Pick 8") == true);
+            string? before = log.Text;
+            Tap(window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Reset")));
+            Assert.All(grids, g => Assert.Contains("Empty", Avalonia.Automation.AutomationProperties.GetName(g.Children[7])));
+            Assert.Equal(before, log.Text);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void WheelAndHexStayLinkedThroughGrayAndResize()
     {
         var window = new GalleryWindow();

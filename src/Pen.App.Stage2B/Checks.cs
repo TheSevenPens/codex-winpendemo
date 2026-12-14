@@ -92,11 +92,12 @@ internal sealed partial class PainterWindow
                 section.Toggle();
             }
             UpdateLayout();
-            var last=favorites[^1].TranslatePoint(new Point(favorites[^1].Bounds.Width,favorites[^1].Bounds.Height),root);
+            var last=favorites.TranslatePoint(new Point(favorites.Bounds.Width,favorites.Bounds.Height),root);
             var actions=layerActions.TranslatePoint(default,root);
             test.Check("Dock."+theme,last is { } corner && corner.Y<=bounds.Bottom && corner.X<=bounds.Left
                 && actions is { } top && Math.Abs(top.Y-bounds.Top)<15 && top.X>=bounds.Right
                 && layerList.Rows.Values.All(r=>r.Bounds.Height is >32 and <46)
+                && favorites.Children.Count==8 && favorites.Children.All(b=>b.Bounds.Width>=23 && b.Bounds.Height>=24)
                 && rgb.All(n=>n.Bounds.Width>=46 && !n.ShowButtonSpinner),
                 $"favorites end {last}, layer actions {actions}, canvas {bounds}");
             test.Check("Shell."+theme,board.Bounds==bounds && bounds.Width>0,bounds.ToString());
