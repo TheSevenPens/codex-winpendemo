@@ -28,9 +28,11 @@ internal sealed partial class PainterWindow
             Directory.CreateDirectory(Path.GetDirectoryName(Promotions)!);
             File.WriteAllText(Promotions,JsonSerializer.Serialize(painter.Options.ToDictionary(p=>p.Key,p=>p.Value.Promoted)));
         }
+        if (promotionToggles.TryGetValue(name, out var eye)) eye.IsChecked = show;
         Choose(painter.Tool);
     }
 
+    private readonly Dictionary<string,PromotionToggle> promotionToggles=[];
     private readonly Dictionary<string,NumericSetting> dockNumbers=[], editorNumbers=[];
 
     private void DrawSettings(StackPanel panel,bool full)
@@ -39,14 +41,13 @@ internal sealed partial class PainterWindow
         var numbers=full?editorNumbers:dockNumbers;
         var peers=full?dockNumbers:editorNumbers;
         numbers.Clear();
+        if(full) promotionToggles.Clear();
         void Add(string key,Control field)
         {
             if(!full) {panel.Children.Add(field);return;}
             var line=new DockPanel();
-            var eye=Symbol(ButtonFor("\uE7B3","Show "+key+" in dock",()=>Promote(key,!s.Promoted.Contains(key))),"\uE7B3");
-            eye.Padding=new(2);eye.Margin=new(0,0,5,0);
-            void Mark()=>eye.Opacity=s.Promoted.Contains(key)?1:.45;
-            Mark();eye.Click+=(_,_)=>Mark();
+            var eye=promotionToggles[key]=new PromotionToggle(key,s.Promoted.Contains(key));
+            eye.Requested+=show=>{ if(s==painter.Current) Promote(key,show); };
             line.Children.Add(eye);line.Children.Add(field);panel.Children.Add(line);
         }
         void Number(string key,double max,double value,Action<double> change,double min=0)

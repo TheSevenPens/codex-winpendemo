@@ -54,6 +54,8 @@ internal sealed partial class PainterWindow
         ShowSettings();UpdateLayout();await Task.Delay(120);
         test.Check("T6.plot",Math.Abs(curve!.Bounds.Width-curve.Bounds.Height)*RenderScaling<=1 && curve.Bounds.Width>100,curve.Bounds.ToString());
         Promote("Bend",true);
+        test.Check("PromotionToggle",promotionToggles["Bend"].IsChecked==true &&
+            dockNumbers.ContainsKey("Bend") && Doc.Count==count,"Bend shown without document edits");
         var originalCurve=curve;
         var editorBend=editorNumbers["Bend"];
         var promotedBend=dockNumbers["Bend"];
@@ -67,6 +69,8 @@ internal sealed partial class PainterWindow
             painter.Current.Low==0 && painter.Current.High==1 && painter.Current.Bend==0 && Doc.Count==count,
             "curve reset keeps both Bend controls attached without history");
         Promote("Bend",false);
+        test.Check("PromotionToggle.Hide",promotionToggles["Bend"].IsChecked==false &&
+            !dockNumbers.ContainsKey("Bend") && curve==originalCurve,"hide preserves settings panel");
         Promote("Opacity",false);Promote("Hardness",true);
         var fields=options.GetVisualDescendants().OfType<Slider>().ToArray();
         fields.Last().Value=42;
