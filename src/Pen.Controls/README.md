@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -32,6 +32,19 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 | Painter sidebar inset | 10 |
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## CollapsibleSection
+
+Use one section per sidebar group. Pass the body once and put any always-available button or readout in the accessory slot. The default spacing matches the painters. Use `dense: true` for diagnostic groups like Stage 1.
+
+```csharp
+var section = new CollapsibleSection("Brush", options, resetButton);
+section.ExpansionChanged += open => SaveBrushPanelState(open);
+```
+
+The body’s visibility determines expansion. Set `IsExpanded` or call `Toggle()` to change it. The section keeps its children attached, reclaims their space when folded and updates the disclosure arrow when the host changes visibility. Only the title button toggles the section. Enter and Space activate it when focused.
+
+In the gallery, change Size, collapse Brush and reopen it to check the value. Fold Brush again, tap Reset and verify that Brush stays folded. Reopen it and check that Size is 16. Expand Editing to check the dense layout and the independent readout. Watch for one event per expansion change.
 
 ## NumericSetting
 

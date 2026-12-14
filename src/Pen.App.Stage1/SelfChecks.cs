@@ -53,12 +53,12 @@ public sealed partial class TesterWindow
             fields.Values.All(v => v.Bounds.Width > 0), $"{canvas.Bounds.Size}, {fields.Count} fields");
         var original = canvas.Bounds;
         bool stable = true;
-        foreach (var toggle in toggles)
+        foreach (var section in sections)
         {
-            toggle();
+            section.Toggle();
             UpdateLayout();
             stable &= canvas.Bounds == original;
-            toggle();
+            section.Toggle();
             UpdateLayout();
         }
         var end = panel.TranslatePoint(new Avalonia.Point(panel.Bounds.Width, panel.Bounds.Height), this);

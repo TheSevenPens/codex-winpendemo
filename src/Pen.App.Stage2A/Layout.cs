@@ -10,8 +10,7 @@ namespace Pen.App.Stage2A;
 
 internal sealed partial class PainterWindow
 {
-    private readonly List<Action> sectionToggles=[];
-    private readonly List<Border> sections=[];
+    private readonly List<CollapsibleSection> sections=[];
     private readonly Dictionary<Tool,Button> choices=[];
     private readonly Dictionary<Pen.Core.Layer,Border> rows=[];
     private readonly Border tab=new(),tabs=new(),footer=new();
@@ -56,31 +55,11 @@ internal sealed partial class PainterWindow
         }
     }
 
-    private Border Section(string name,Control body,Control? action=null)
+    private CollapsibleSection Section(string name,Control body,Control? action=null)
     {
-        var group=new StackPanel {Spacing=Compact.Gap};
-        var header=new DockPanel {Height=Compact.Header};
-        if(action!=null)
-        {
-            DockPanel.SetDock(action,Dock.Right);
-            header.Children.Add(action);
-        }
-        string Caption()=> (body.IsVisible?"▾   ":"▸   ")+name.ToUpperInvariant();
-        void Toggle(){body.IsVisible=!body.IsVisible;}
-        var button=ButtonFor(Caption(),name,Toggle);
-        body.PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty) button.Content=Caption();};
-        sectionToggles.Add(Toggle);
-        button.FontWeight=FontWeight.SemiBold;
-        button.FontSize=Compact.Heading;button.Opacity=.78;
-        button.Background=button.BorderBrush=Brushes.Transparent;
-        button.HorizontalAlignment=HorizontalAlignment.Stretch;
-        button.HorizontalContentAlignment=HorizontalAlignment.Left;
-        button.Padding=new(1,0);
-        header.Children.Add(button);
-        group.Children.Add(header);group.Children.Add(body);
-        var frame=new Border { Child=group,Padding=new(0,7,0,10),BorderThickness=new(0,0,0,1) };
-        sections.Add(frame);
-        return frame;
+        var section=new CollapsibleSection(name,body,action);
+        sections.Add(section);
+        return section;
     }
 
     private void BuildLayout(StackPanel bar)
@@ -116,7 +95,6 @@ internal sealed partial class PainterWindow
         tabs.Background=paletteColors.Strip;
         var line=paletteColors.Divider;
         footer.BorderBrush=tabs.BorderBrush=tab.BorderBrush=line;
-        foreach(var s in sections) s.BorderBrush=line;
 
         StyleRows();
     }

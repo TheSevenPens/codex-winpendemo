@@ -33,7 +33,7 @@ public sealed class GalleryWindow : Window
         var width = new ComboBox { ItemsSource = new[] { 210, 260, 320, 380 }, SelectedIndex = 1, Width = 82 };
         AutomationProperties.SetName(width, "Row width in DIPs");
         samples.Width = (int)width.SelectedItem!;
-        width.SelectionChanged += (_, _) => { if (width.SelectedItem is int n) samples.Width = n; };
+
         var enabled = new CheckBox { Content = "Enabled", IsChecked = true };
         enabled.IsCheckedChanged += (_, _) => samples.IsEnabled = enabled.IsChecked == true;
         var reset = new Button { Content = "Reset" };
@@ -48,19 +48,33 @@ public sealed class GalleryWindow : Window
         Add("Spacing", 0, 5, 0.25, "px", 0.05, 2);
         Add("Disabled", 0, 100, 40, "%").IsEnabled = false;
         preview.HorizontalAlignment = HorizontalAlignment.Center;
-        preview.Child = samples;
+        var brush = new CollapsibleSection("Brush", samples, reset);
+        brush.ExpansionChanged += open => Log(open ? "Expanded   Brush" : "Collapsed  Brush");
+        var help = new CollapsibleSection("Editing", new TextBlock
+        {
+            Text = "Drag or type. Enter or leaving the field commits. Esc restores the previous value. ↑ and ↓ step the value.",
+            TextWrapping = TextWrapping.Wrap, LineHeight = 18, Opacity = .8
+        }, new TextBlock { Text = "Tips", VerticalAlignment = VerticalAlignment.Center, Opacity = .7 },
+            dense: true) { IsExpanded = false };
+        help.ExpansionChanged += open => Log(open ? "Expanded   Editing" : "Collapsed  Editing");
+        var examples = new StackPanel { Width = samples.Width, Children = { brush, help } };
+        width.SelectionChanged += (_, _) =>
+        {
+            if (width.SelectedItem is int n) examples.Width = samples.Width = n;
+        };
+        preview.Child = examples;
         var left = new StackPanel { Margin = new(16, 10), Spacing = 12 };
-        left.Children.Add(Header("Numeric setting", dark));
+        left.Children.Add(Header("Collapsible section", dark));
         left.Children.Add(new WrapPanel
         {
             Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 4,
             Children = { new TextBlock { Text = "Width", VerticalAlignment = VerticalAlignment.Center },
-                width, new TextBlock { Text = "DIPs", VerticalAlignment = VerticalAlignment.Center }, enabled, reset }
+                width, new TextBlock { Text = "DIPs", VerticalAlignment = VerticalAlignment.Center }, enabled }
         });
         left.Children.Add(preview);
         left.Children.Add(new TextBlock
         {
-            Text = "Drag a slider or type a value. Enter or leaving the field commits.\nEsc restores the previous value. ↑ and ↓ step the value.",
+            Text = "Tap a heading to fold or expand it. Reset works even when Brush is folded. Open Editing for slider tips.",
             Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap
         });
 
@@ -95,19 +109,24 @@ public sealed class GalleryWindow : Window
         double step = 1, int precision = 0)
     {
         var row = new NumericSetting(label, min, max, initial, step, precision, unit);
-        void Log(string kind, double value)
+        void Record(string kind, double value)
         {
-            if (history.Count == 100) history.Dequeue();
-            history.Enqueue($"{kind,-10} {label,-8} {value.ToString($"F{precision}")} {unit}");
-            empty.IsVisible = false;
-            events.Text = string.Join(Environment.NewLine, history.Reverse());
+            Log($"{kind,-10} {label,-8} {value.ToString($"F{precision}")} {unit}");
         }
-        row.Preview += n => Log("Preview", n);
-        row.Committed += n => Log("Committed", n);
-        row.Canceled += n => Log("Canceled", n);
+        row.Preview += n => Record("Preview", n);
+        row.Committed += n => Record("Committed", n);
+        row.Canceled += n => Record("Canceled", n);
         defaults.Add((row, initial));
         samples.Children.Add(row);
         return row;
+    }
+
+    private void Log(string message)
+    {
+        if (history.Count == 100) history.Dequeue();
+        history.Enqueue(message);
+        empty.IsVisible = false;
+        events.Text = string.Join(Environment.NewLine, history.Reverse());
     }
 
     private void ApplyPalette()

@@ -34,11 +34,11 @@ internal sealed partial class PainterWindow
         foreach(string theme in new[]{"Light","Dark","System"})
         {
             ApplyTheme(theme,false);
-            foreach(var toggle in sectionToggles)
+            foreach(var section in sections)
             {
-                toggle();UpdateLayout();
+                section.Toggle();UpdateLayout();
                 if(board.Bounds!=bounds) test.Check("Shell",false,"fold moved canvas");
-                toggle();
+                section.Toggle();
             }
             UpdateLayout();
             var end=colors.TranslatePoint(new Point(colors.Bounds.Width,colors.Bounds.Height),root);

@@ -10,8 +10,7 @@ namespace Pen.App.Stage1;
 public sealed partial class TesterWindow
 {
     private readonly StackPanel panel = new() { Margin = new(12, 4, 12, 10), VerticalAlignment = VerticalAlignment.Top };
-    private readonly List<Border> sections = [];
-    private readonly List<Action> toggles = [];
+    private readonly List<CollapsibleSection> sections = [];
 
     private void BuildLayout()
     {
@@ -75,7 +74,6 @@ public sealed partial class TesterWindow
             var colors = Compact.Palette(dark);
             root.Background = colors.Surface;
             divider.Background = sidebar.BorderBrush = colors.Divider;
-            foreach (var frame in sections) frame.BorderBrush = sidebar.BorderBrush;
             Resources["ButtonBackground"] = colors.Button;
             Resources["ButtonBorderBrush"] = sidebar.BorderBrush;
             fields["Pressure"].Foreground = colors.Emphasis;
@@ -104,25 +102,10 @@ public sealed partial class TesterWindow
 
     private void Section(string title, Control body, string? note = null)
     {
-        var header = new DockPanel { Height = Compact.Header };
-        if (note != null)
-        {
-            var caption = new TextBlock { Text = note, FontSize = 11, Opacity = .7, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(caption, Dock.Right);
-            header.Children.Add(caption);
-        }
-        var button = new Button { FontSize = Compact.Heading, FontWeight = FontWeight.SemiBold, Opacity = .82,
-            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new(1, 0), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent };
-        void Label() => button.Content = (body.IsVisible ? "▾   " : "▸   ") + title.ToUpperInvariant();
-        void Toggle() { body.IsVisible = !body.IsVisible; Label(); }
-        Label();
-        toggles.Add(Toggle);
-        button.Click += (_, _) => Toggle();
-        header.Children.Add(button);
-        var group = new StackPanel { Children = { header, body } };
-        var frame = new Border { Child = group, Padding = new(0, 4, 0, 7), BorderThickness = new(0, 0, 0, 1) };
-        sections.Add(frame);
-        panel.Children.Add(frame);
+        var caption = note == null ? null : new TextBlock { Text = note, FontSize = 11, Opacity = .7,
+            VerticalAlignment = VerticalAlignment.Center };
+        var section = new CollapsibleSection(title, body, caption, dense: true);
+        sections.Add(section);
+        panel.Children.Add(section);
     }
 }
