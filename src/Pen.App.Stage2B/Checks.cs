@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using Avalonia;
 using Avalonia.Controls;
 using WinPenKit;
@@ -31,6 +32,11 @@ internal sealed partial class PainterWindow
         Topmost=true;
         var bounds=board.Bounds;
         var message=status.Text;
+        var angle=viewControls.GetVisualDescendants().OfType<TextBox>().Single();
+        var viewButtons=viewControls.GetVisualDescendants().OfType<Pen.Controls.ToolButton>().ToDictionary(b=>b.Id);
+        test.Check("View.Layout",viewButtons.Count==9 && viewControls.Bounds.Height<=28 &&
+            viewControls.Bounds.Width>0 && viewControls.TranslatePoint(new Point(viewControls.Bounds.Width,0),root) is { } endOfBar
+            && endOfBar.X<=root.Bounds.Width, $"view controls {viewControls.Bounds}");
         var anglePosition=angle.TranslatePoint(default,root);
         status.Text=new string('W',300);
         UpdateLayout();
@@ -119,7 +125,7 @@ internal sealed partial class PainterWindow
         board.Dispose();
         foreach(var key in new[]{"fit","actual","out","in","left","right","reset","h","v"})
         {
-            Navigate(key);
+            viewButtons[key].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             double targetX=board.W/2+30,targetY=board.H/2-32;
             var doc=view.Inverse(targetX,targetY);
             var point=new PenPoint { DesktopX=origin.X+targetX,DesktopY=origin.Y+targetY,Pressure=512,Source=session.Api };

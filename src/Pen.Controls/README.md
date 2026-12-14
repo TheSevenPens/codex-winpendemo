@@ -6,7 +6,7 @@ Build each reusable control in Pen.Controls. Define its input, output, cancellat
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
-dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
 1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
@@ -35,9 +35,19 @@ Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select t
 
 Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
 
+## ViewControls
+
+The gallery opens on View controls. Zoom, rotate and mirror the sailboat. Fit restores the centered, upright image. The gallery uses the same View.Navigate method as the painters with smaller document dimensions. Changing the sample width refits the image.
+
+- Put ViewControls in the StatusBar action slot. Keep its related commands together on one line in the painter. The standalone gallery lets the groups wrap at narrow widths.
+- Route CommandRequested through the same commands as the View menu. The host owns the transform and the viewport center. Call Refresh after every view change, including shortcuts and wheel zoom. Refresh updates the readouts and mirror states silently.
+- Use showPresets and doubleTapReset for Stage 2B. ZoomRequested gives a whole percentage. AngleCommitted gives degrees. Apply the new value in the host and return the normalized angle via Refresh.
+- Enter or leaving the field commits a changed, finite angle once. Escape and invalid input restore the latest model angle. A view refresh during typing preserves the draft.
+- Check all nine actions, the preset menu, both mirror indicators and the actual canvas mapping. Verify the 26 DIP control height inside the 34 DIP footer at the target display scale.
+
 ## StatusBar
 
-The gallery opens on Status bar. Try a 210 DIP width, change the simulated input device, tap the zoom controls and tap a shortened message to read it in full. The example actions update only the gallery.
+Choose Status bar in the Page dropdown. Try a 210 DIP width, change the simulated input device, tap the zoom controls and tap a shortened message to read it in full. The example actions update only the gallery.
 
 Use `new StatusBar(inline: true)` for the right-aligned readout in a header. For a footer, pass the existing action panel to `new StatusBar(actions)`. Put it in an auto-sized grid row so hiding the bar returns the space to the canvas. The host supplies the status text and handles the actions.
 

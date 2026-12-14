@@ -8,12 +8,11 @@ namespace Pen.App.Stage2B;
 
 internal sealed partial class PainterWindow
 {
-    private readonly Button zoom=new();
     private bool canvasOnly,confirmed,asking;
     private Window? shortcuts;
     private TextBox? search;
 
-    private void BuildExtras(MenuItem view,MenuItem help,StackPanel bar)
+    private void BuildExtras(MenuItem view,MenuItem help)
     {
         Register("keys","Keyboard shortcuts","Shift+OemQuestion",Shortcuts);
         Register("notes","Notes and known limitations","",Notes);
@@ -21,14 +20,8 @@ internal sealed partial class PainterWindow
         Register("canvas","Canvas only","Tab",ToggleCanvas);
         help.Items.Add(CommandItem("keys"));help.Items.Add(CommandItem("notes"));
         view.Items.Add(CommandItem("canvas"));
-        var levels=new ContextMenu();
-        foreach(int n in new[]{25,33,50,67,100,150,200,300,400,800})
-        {
+        foreach(int n in Pen.Controls.ViewControls.ZoomLevels)
             Register("zoom"+n,"Zoom to "+n+"%","",()=>{board.View.Set(board.W/2,board.H/2,n/100d);board.Refresh();});
-            levels.Items.Add(CommandItem("zoom"+n));
-        }
-        zoom.ContextMenu=levels;zoom.Click+=(_,_)=>levels.Open(zoom);
-        angle.DoubleTapped+=(_,e)=>{Navigate("reset");angle.Text="0";e.Handled=true;};
         AddHandler(PointerPressedEvent,(_,e)=>{
             if(e.Source is Visual source && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<Pen.Controls.NumericSetting>(source) is { } row
                 && dockNumbers.ContainsValue(row)) return;

@@ -32,7 +32,7 @@ public sealed class GalleryWindow : Window
         var dark = new CheckBox { Content = "Dark theme", IsChecked = ActualThemeVariant == ThemeVariant.Dark };
         dark.IsCheckedChanged += (_, _) => RequestedThemeVariant =
             dark.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
-        var page = new CompactSelector<string>("Page", ["Status bar", "Selectors", "Layers", "Brush controls"], "Status bar",
+        var page = new CompactSelector<string>("Page", ["View controls", "Status bar", "Selectors", "Layers", "Brush controls"], "View controls",
             fieldWidth: 164, labelWidth: 72);
         var width = new CompactSelector<int>("Width", [210, 260, 320, 380], 260,
             n => $"{n} DIPs", fieldWidth: 164, labelWidth: 72);
@@ -65,6 +65,7 @@ public sealed class GalleryWindow : Window
         var examples = new StackPanel { Width = samples.Width, Children = { BuildColorExample(), BuildToolExamples(), brush, help } };
         var pages = new Dictionary<string, Control>
         {
+            ["View controls"] = new ViewExamples(Log),
             ["Status bar"] = BuildStatusExamples(),
             ["Selectors"] = BuildSelectorExamples(),
             ["Layers"] = layers,
@@ -89,8 +90,9 @@ public sealed class GalleryWindow : Window
             page, new WrapPanel { ItemSpacing = 14, Children = { width, enabled } }
         } });
         left.Children.Add(preview);
+        const string viewTips = "Try a zoom preset, enter an angle, or mirror the sailboat. Double-tap the angle to reset rotation. Fit restores the whole drawing.";
         const string statusTips = "Tap shortened text for the full message. Change the sample input or zoom, then try a narrower width. The action buttons stay in place.";
-        var tips = new TextBlock { Text = statusTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
+        var tips = new TextBlock { Text = viewTips, Opacity = .8, LineHeight = 19, TextWrapping = TextWrapping.Wrap };
         left.Children.Add(tips);
         page.Changed += choice =>
         {
@@ -100,7 +102,8 @@ public sealed class GalleryWindow : Window
                 "Layers" => "Tap a name to select. Drag the Stage 2B handle to reorder. Visibility and locks act on their own row. Both lists share one document.",
                 "Brush controls" => "Try #F80, use 1–3 for tips, or drag a slider. Enter applies and Escape cancels.",
                 "Selectors" => "Change either brush to update both lists. Try the longest preset at 210 DIPs, then use Reset to restore the defaults.",
-                _ => statusTips
+                "Status bar" => statusTips,
+                _ => viewTips
             };
         };
 

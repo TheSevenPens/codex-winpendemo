@@ -22,7 +22,7 @@ internal sealed partial class PainterWindow : Window
     private ToolGroup tools=null!;
     private readonly Menu menu=new();
     private readonly Grid root=new() { ColumnDefinitions=new("240,*,240"),RowDefinitions=new("Auto,28,*,Auto") };
-    private readonly TextBox angle=new() { Width=54,MinWidth=0,MinHeight=0,Height=25,Padding=new(5,2),VerticalContentAlignment=VerticalAlignment.Center };
+    private readonly ViewControls viewControls=new();
     private readonly Dictionary<string,MenuItem> themes=[];
     private readonly IPenSession session;
     private readonly PenStream stream=new();
@@ -66,26 +66,19 @@ internal sealed partial class PainterWindow : Window
         Content=root;
         session=new AvaloniaPointerSession(this);
         var view=new MenuItem { Header="_View" };
-        var bar=Row();
-        status=new StatusBar(bar);
+        status=new StatusBar(viewControls);
         var edit=new MenuItem { Header="_Edit" };
         var help=new MenuItem { Header="_Help" };
         menu.Items.Add(edit);menu.Items.Add(view);menu.Items.Add(help);
         help.Items.Add(Item("Notes and known limitations",Notes));
-        foreach(var (key,label,icon,shortcut) in new (string,string,string,string?)[]
-        {
-            ("fit","Fit","Fit","Ctrl+0"),("actual","Actual pixels","100%","Ctrl+1"),
-            ("out","Zoom out","−","Ctrl+OemMinus"),("in","Zoom in","+","Ctrl+OemPlus"),
-            ("left","Rotate left","↶",null),("reset","Reset rotation","0°",null),
-            ("right","Rotate right","↷",null),("h","Mirror left–right","⇆",null),("v","Mirror top–bottom","⇅",null)
-        })
-        {
+        foreach(var (key,label,_,shortcut) in ViewControls.Commands)
             view.Items.Add(Item(label,()=>Navigate(key),shortcut));
-            if(key=="reset") bar.Children.Add(angle);
-            bar.Children.Add(ButtonFor(icon,label,()=>Navigate(key)));
-        }
-        angle.KeyDown+=(_,e)=>{ if(e.Key==Key.Enter) { ApplyAngle();board.Focus();e.Handled=true; } };
-        angle.LostFocus+=(_,_)=>ApplyAngle();
+        viewControls.CommandRequested+=Navigate;
+        viewControls.AngleCommitted+=degrees=>
+        {
+            board.View.Set(board.W/2,board.H/2,angle:degrees);
+            board.Refresh();
+        };
         var theme=new MenuItem { Header="Theme" };
         foreach(string name in new[]{"System","Light","Dark"})
         {
@@ -144,26 +137,9 @@ internal sealed partial class PainterWindow : Window
         }
     }
 
-    private void ApplyAngle()
-    {
-        if(double.TryParse(angle.Text,out var degrees) && double.IsFinite(degrees))
-            board.View.Set(board.W/2,board.H/2,angle:degrees);
-        board.Refresh();
-    }
-
     private void Navigate(string command)
     {
-        var v=board.View;
-        double x=board.W/2,y=board.H/2;
-        switch(command)
-        {
-            case "fit": v.Fit(board.W,board.H);break;
-            case "actual": v.Set(x,y,1);break;
-            case "in": case "out": v.Step(command=="in"?1:-1,x,y);break;
-            case "left": case "right": v.Set(x,y,angle:Math.Round(v.Angle)+(command=="left"?-15:15));break;
-            case "reset": v.Set(x,y,angle:0);break;
-            case "h": case "v": v.Set(x,y,flipX:command=="h",flipY:command=="v");break;
-        }
+        board.View.Navigate(command,board.W,board.H,Doc.Width,Doc.Height);
         board.Refresh();
     }
 
@@ -171,7 +147,7 @@ internal sealed partial class PainterWindow : Window
     {
         var v=board.View;
         UpdateSelection();
-        if(!angle.IsFocused) angle.Text=v.Angle.ToString("0.##");
+        viewControls.Refresh(v.Zoom,v.Angle,v.Horizontal,v.Vertical);
         status.Text=$"{v.Zoom:P0} · {v.Angle:0.#}° {(v.Horizontal?"H":"")}{(v.Vertical?"V":"")} · {Info()} · 4000 × 3000";
     }
 

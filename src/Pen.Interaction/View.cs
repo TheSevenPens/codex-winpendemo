@@ -89,6 +89,22 @@ public sealed class View
         Pan(0,0);
     }
 
+    public void Navigate(string command, double viewportWidth, double viewportHeight,
+        int documentWidth = 4000, int documentHeight = 3000)
+    {
+        double x = viewportWidth / 2, y = viewportHeight / 2;
+        switch (command)
+        {
+            case "fit": Fit(viewportWidth, viewportHeight, documentWidth, documentHeight); break;
+            case "actual": Set(x, y, 1); break;
+            case "in": case "out": Step(command == "in" ? 1 : -1, x, y); break;
+            case "left": case "right": Set(x, y, angle: Math.Round(Angle) + (command == "left" ? -15 : 15)); break;
+            case "reset": Set(x, y, angle: 0); break;
+            case "h": case "v": Set(x, y, flipX: command == "h", flipY: command == "v"); break;
+            default: throw new ArgumentException("Unknown view command.", nameof(command));
+        }
+    }
+
     public void Step(int direction,double x,double y) => Set(x,y,direction>0 ?
         Steps.FirstOrDefault(z=>z>Zoom+1e-9,64) : Steps.LastOrDefault(z=>z<Zoom-1e-9,Steps[0]));
 }

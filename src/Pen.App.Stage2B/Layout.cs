@@ -74,7 +74,6 @@ internal sealed partial class PainterWindow
         var right=Section("Layers",layers,layerActions);
         right.Margin=new(Compact.Gutter,0);right.VerticalAlignment=VerticalAlignment.Top;
         Put(new ScrollViewer {Content=right},2,2);
-        zoom.Padding=new(6,1);zoom.MinHeight=0;zoom.Height=26;
         Put(status,0,3,3);
         StyleLayout();
     }

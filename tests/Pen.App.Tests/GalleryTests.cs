@@ -21,6 +21,42 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void ViewExampleMirrorsRotatesAndFitsAgain()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "View controls");
+            var controls = window.GetVisualDescendants().OfType<ViewControls>().Single();
+            var buttons = controls.GetVisualDescendants().OfType<ToolButton>().ToDictionary(b => b.Id);
+            var angle = controls.GetVisualDescendants().OfType<TextBox>().Single();
+            var paper = window.GetVisualDescendants().OfType<Canvas>().Single(c => c.Children.Count == 1).Children[0];
+            var initial = paper.RenderTransform!.Value;
+            void Click(string id)
+            {
+                var b = buttons[id];
+                var center = b.TranslatePoint(new Point(b.Bounds.Width / 2, b.Bounds.Height / 2), window)!.Value;
+                window.MouseMove(center);
+                window.MouseDown(center, MouseButton.Left);
+                window.MouseUp(center, MouseButton.Left);
+                window.UpdateLayout();
+            }
+            Click("h");
+            Assert.True(buttons["h"].IsSelected);
+            Assert.True(paper.RenderTransform.Value.M11 < 0);
+            Click("right");
+            Assert.Equal("15", angle.Text);
+            Click("in");
+            Assert.NotEqual(initial, paper.RenderTransform.Value);
+            Click("fit");
+            Assert.False(buttons["h"].IsSelected);
+            Assert.Equal("0", angle.Text);
+            Assert.Equal(initial, paper.RenderTransform.Value);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void StatusExamplesUpdateIndependentlyAtMinimumWidth()
     {
         var window = new GalleryWindow();
