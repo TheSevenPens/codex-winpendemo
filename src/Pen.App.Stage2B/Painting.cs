@@ -41,14 +41,15 @@ internal sealed partial class PainterWindow
         painter.Tool=tool;
         board.Radius=painter.Current.Size/2;
         options.Children.Clear();
-        var list=Row();
-        foreach(var (glyph,id) in new[]{("●","round"),("◌","air"),("✎","pencil"),("⌫","eraser")})
-            list.Children.Add(Icon(glyph,id));
+        options.Spacing=3;
+        var list=Row();list.Spacing=4;
+        foreach(var (glyph,id) in new[]{("●","round"),("⁙","air"),("\uE70F","pencil"),("\uE75C","eraser")})
+            list.Children.Add(Choice(id,glyph,52));
         options.Children.Add(list);
         if(tool!=Tool.Eraser)
         {
-            var toggle=Row();
-            toggle.Children.Add(Icon("✐","paint"));toggle.Children.Add(Icon("⌫","erase"));
+            var toggle=Row();toggle.Spacing=4;
+            toggle.Children.Add(Choice("paint","Paint",108));toggle.Children.Add(Choice("erase","Erase",108));
             options.Children.Add(toggle);
         }
         DrawSettings(options,false);
@@ -56,13 +57,11 @@ internal sealed partial class PainterWindow
         UpdateStatus();
     }
 
-    private void Field(StackPanel panel,string name,double min,double max,double initial,Action<double> set)
+    private Grid Field(string name,double min,double max,double initial,Action<double> set)
     {
-        var row=Row();
         var input=new NumericUpDown { Minimum=(decimal)min,Maximum=(decimal)max,Value=(decimal)initial,Width=82,Increment=1 };
         var slider=new Slider { Minimum=min,Maximum=max,Value=initial };
-        row.Children.Add(new TextBlock { Text=name,Width=100,VerticalAlignment=Avalonia.Layout.VerticalAlignment.Center });
-        row.Children.Add(input);
+        var row=SettingRow(name,slider,input);
         input.ValueChanged+=(_,_)=>{
             if(input.Value is not decimal d) return;
             var n=Math.Clamp((double)d,min,max);
@@ -71,7 +70,7 @@ internal sealed partial class PainterWindow
             if(options.Children.Contains(row) && settingsPanel.IsVisible) ShowSettings();
         };
         slider.ValueChanged+=(_,_)=>input.Value=(decimal)Math.Round(slider.Value);
-        panel.Children.Add(row);panel.Children.Add(slider);
+        return row;
     }
 
     private long? eraserStart;
@@ -165,7 +164,7 @@ internal sealed partial class PainterWindow
         Process(p);
         notice.Text=painter.Message;
         if(p.Phase==Phase.Down && rows.TryGetValue(Doc.Current,out var selected))
-            selected.BorderBrush=painter.Message.Length>0?Avalonia.Media.Brushes.OrangeRed:Avalonia.Media.Brushes.Teal;
+            selected.BorderBrush=painter.Message.Length>0?Avalonia.Media.Brushes.OrangeRed:Accent;
         lastPen=Environment.TickCount64;
         if(p.Phase==Phase.Down && !testing) _=TimeoutStroke();
     }

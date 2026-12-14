@@ -33,26 +33,26 @@ internal sealed partial class PainterWindow
     private void DrawSettings(StackPanel panel,bool full)
     {
         var s=painter.Current;
-        bool Show(string key)
+        void Add(string key,Control field)
         {
-            if(full)
-            {
-                var check=new CheckBox { Content="◉  Show in dock",IsChecked=s.Promoted.Contains(key) };
-                check.Click+=(_,_)=>Promote(key,check.IsChecked==true);
-                panel.Children.Add(check);
-            }
-            return full || s.Promoted.Contains(key);
+            if(!full) {panel.Children.Add(field);return;}
+            var line=new DockPanel();
+            var eye=Symbol(ButtonFor("\uE7B3","Show "+key+" in dock",()=>Promote(key,!s.Promoted.Contains(key))),"\uE7B3");
+            eye.Padding=new(2);eye.Margin=new(0,0,5,0);
+            void Mark()=>eye.Opacity=s.Promoted.Contains(key)?1:.45;
+            Mark();eye.Click+=(_,_)=>Mark();
+            line.Children.Add(eye);line.Children.Add(field);panel.Children.Add(line);
         }
         void Number(string key,double max,double value,Action<double> change,double min=0)
         {
-            if(Show(key)) Field(panel,key,min,max,value,x=>{change(x);ChangedSetting(full);});
+            if(full || s.Promoted.Contains(key)) Add(key,Field(key,min,max,value,x=>{change(x);ChangedSetting(full);}));
         }
         void Toggle(string key,string label,bool initial,Action<bool> change)
         {
-            if(!Show(key)) return;
+            if(!full && !s.Promoted.Contains(key)) return;
             var check=new CheckBox { Content=label,IsChecked=initial };
             check.Click+=(_,_)=>{change(check.IsChecked==true);ChangedSetting(full);};
-            panel.Children.Add(check);
+            Add(key,check);
         }
         Number("Size",300,s.Size,x=>{s.Size=x;board.Radius=x/2;},1);
         Number("Opacity",100,s.Opacity*100,x=>s.Opacity=x/100);

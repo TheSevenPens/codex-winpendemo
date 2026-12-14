@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Pen.Core;
+using Brush=Avalonia.Media.Brush;
 using System.Runtime.InteropServices;
 
 namespace Pen.App.Stage2B;
@@ -39,8 +40,28 @@ internal sealed partial class PainterWindow
     private void SelectLayer(Layer l)
     {
         Doc.Select(l);
-        foreach(var (key,row) in rows) row.BorderThickness=key==l?new(2):new(0);
+        StyleRows();
         UpdateStatus();
+    }
+
+    private void StyleRows()
+    {
+        foreach(var (key,row) in rows)
+        {
+            bool active=key==Doc.Current;
+            row.BorderBrush=active?Accent:Brushes.Transparent;
+            row.Background=Brush.Parse(active?(Dark?"#203E69":"#DBEAFE"):(Dark?"#2D3440":"#E8EDF4"));
+        }
+    }
+
+    private sealed class Transparency : Control
+    {
+        public override void Render(DrawingContext context)
+        {
+            for(int y=0;y<Bounds.Height;y+=4)
+            for(int x=0;x<Bounds.Width;x+=4)
+                context.FillRectangle(((x+y)/4%2)==0?Brushes.White:Brushes.LightGray,new Rect(x,y,4,4));
+        }
     }
 
     private void Rename(Layer l)
@@ -65,12 +86,8 @@ internal sealed partial class PainterWindow
             thumbnails[key].Bitmap.Dispose();
             thumbnails.Remove(key);
         }
-        var commands=Row();
-        commands.Children.Add(Icon("+","add"));commands.Children.Add(Icon("⧉","copy"));commands.Children.Add(Icon("🗑","delete"));
-        layers.Children.Add(commands);
-        var opacity=Row();
         var number=new NumericUpDown {Minimum=0,Maximum=100,Width=86,Value=(decimal)(Doc.Current.Opacity*100)};
-        var slider=new Slider {Minimum=0,Maximum=100,Width=105,Value=(double)number.Value!};
+        var slider=new Slider {Minimum=0,Maximum=100,Value=(double)number.Value!};
         void Commit(double n)
         {
             if(Math.Abs(Doc.Current.Opacity*100-n)>.001) Edit(()=>Doc.SetOpacity(Doc.Current,n/100));
@@ -80,13 +97,11 @@ internal sealed partial class PainterWindow
         slider.KeyUp+=(_,_)=>Commit(Math.Round(slider.Value));
         number.KeyDown+=(_,e)=>{if(e.Key==Key.Enter && number.Value is decimal n) Commit((double)n);};
         number.LostFocus+=(_,_)=>{if(number.Value is decimal n && number.IsAttachedToVisualTree()) Commit((double)n);};
-        opacity.Children.Add(slider);opacity.Children.Add(number);
-        layers.Children.Add(opacity);
+        layers.Children.Add(SettingRow("Opacity",slider,number));
         foreach(var l in Doc.Layers.Reverse())
         {
-            var body=new StackPanel();
-            var line=Row();
-            var grip=new TextBlock { Text="≡",FontSize=22,Width=20,Cursor=new(StandardCursorType.SizeNorthSouth) };
+            var line=Row();line.Spacing=1;
+            var grip=new TextBlock { Text="≡",FontSize=16,Width=16,VerticalAlignment=VerticalAlignment.Center,Cursor=new(StandardCursorType.SizeNorthSouth) };
             ToolTip.SetTip(grip,"Drag to reorder");
             grip.PointerPressed+=(_,e)=>{SelectLayer(l);e.Pointer.Capture(grip);e.Handled=true;};
             grip.PointerReleased+=(_,e)=>
@@ -100,23 +115,32 @@ internal sealed partial class PainterWindow
             void Toggle(string glyph,string label,bool on,Action action)
             {
                 var b=ButtonFor(glyph,label,()=>Edit(action));
-                b.Opacity=on?1:.45;
+                if(glyph[0]>=0xe000) Symbol(b,glyph);
+                b.Padding=new(0);b.Width=26;
+                b.Background=on?Brush.Parse("#302563EB"):Brushes.Transparent;
+                b.BorderBrush=Brushes.Transparent;b.Opacity=on?1:.58;
                 line.Children.Add(b);
             }
-            Toggle(l.Visible?"◉":"○","Visibility",l.Visible,()=>Doc.Visibility(l));
-            Toggle(l.Locked?"🔒":"🔓","Lock",l.Locked,()=>Doc.Lock(l));
+            Toggle(l.Visible?"\uE7B3":"\uED1A","Visibility",l.Visible,()=>Doc.Visibility(l));
+            Toggle(l.Locked?"\uE72E":"\uE785","Lock",l.Locked,()=>Doc.Lock(l));
             Toggle("▣","Alpha lock",l.AlphaLock,()=>Doc.Lock(l,true));
-            var thumb=new Image { Width=42,Height=32 };
+            var thumb=new Image { Width=36,Height=28 };
             var bitmap=thumbnails.TryGetValue(l,out var prior) ? prior.Bitmap :
                 new WriteableBitmap(new(84,64),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
             thumbnails[l]=(thumb,bitmap,prior.Bitmap==null?-1:prior.Version);
-            thumb.Source=bitmap;line.Children.Add(thumb);
-            body.Children.Add(line);
-            var title=new TextBlock {Text=$"{l.Name}   {l.Opacity:P0}",TextTrimming=TextTrimming.CharacterEllipsis,Margin=new(4,2)};
+            thumb.Source=bitmap;
+            var preview=new Grid {Width=36,Height=28,Margin=new(3,0,5,0)};
+            preview.Children.Add(new Transparency());preview.Children.Add(thumb);
+            line.Children.Add(preview);
+            var title=new TextBlock {Text=l.Name,TextTrimming=TextTrimming.CharacterEllipsis};
             title.DoubleTapped+=(_,_)=>Rename(l);
-            body.Children.Add(title);
-            var row=rows[l]=new Border {Child=body,Background=Brushes.Transparent,BorderBrush=Brushes.Teal,
-                BorderThickness=Doc.Current==l?new(2):new(0),Padding=new(3),Margin=new(0,2)};
+            var detail=new StackPanel {Width=66,VerticalAlignment=VerticalAlignment.Center};
+            detail.Children.Add(title);
+            detail.Children.Add(new TextBlock {Text=l.Opacity.ToString("P0"),FontSize=10,Opacity=.75});
+            ToolTip.SetTip(detail,l.Name);
+            line.Children.Add(detail);
+            var row=rows[l]=new Border {Child=line,CornerRadius=new(4),
+                BorderThickness=new(1),Padding=new(3,4),Margin=new(0,2)};
             var popup=new ContextMenu();
             foreach(var id in new[]{"rename","copy","visible","lock","alpha","clear","delete"}) popup.Items.Add(CommandItem(id));
             row.ContextMenu=popup;
@@ -135,7 +159,7 @@ internal sealed partial class PainterWindow
             row.PointerReleased+=(_,_)=>pressed=null;
             layers.Children.Add(row);
         }
-        UpdateThumbs();UpdateStatus();
+        StyleRows();UpdateThumbs();UpdateStatus();
     }
 
     private void UpdateThumbs()

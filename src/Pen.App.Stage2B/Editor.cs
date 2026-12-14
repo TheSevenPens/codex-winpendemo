@@ -99,7 +99,7 @@ internal sealed partial class PainterWindow
     {
         shownTool=painter.Tool;
         settingsPanel.IsVisible=true;
-        settingsPanel.Background=Background??Brushes.Gray;
+        settingsPanel.Background=root.Background;
         strip.Source=preview;
         if(strip.Parent is Panel old) old.Children.Remove(strip);
         var panel=new DockPanel();

@@ -22,7 +22,13 @@ internal sealed partial class PainterWindow
     {
         palette.RGB=painter.Color;
         if(!testing && File.Exists(FavoritePath)) palette.Restore(File.ReadAllText(FavoritePath));
-        var pair=Row();
+        colors.Spacing=6;
+        var pair=Row();pair.Spacing=5;
+        front.CornerRadius=back.CornerRadius=new(4);
+        front.BorderThickness=back.BorderThickness=new(1);
+        front.BorderBrush=back.BorderBrush=Brushes.SlateGray;
+        hex.MinHeight=0;hex.Height=26;hex.Padding=new(6,1);
+        hex.VerticalContentAlignment=Avalonia.Layout.VerticalAlignment.Center;
         pair.Children.Add(front);pair.Children.Add(back);
         pair.Children.Add(ButtonFor("⇆","Swap colors (X)",Swap));
         pair.Children.Add(hex);
@@ -31,32 +37,35 @@ internal sealed partial class PainterWindow
         colors.Children.Add(pair);
         wheel=new Wheel(palette,RefreshColors);
         colors.Children.Add(wheel);
+        var row=Row();
         for(int i=0;i<3;i++)
         {
-            var row=Row();
             int shift=i*8;
-            row.Children.Add(new TextBlock {Text="RGB"[i].ToString(),Width=22});
+            row.Children.Add(new TextBlock {Text="RGB"[i].ToString(),Width=17,VerticalAlignment=Avalonia.Layout.VerticalAlignment.Center});
             var field=rgb[i]=new NumericUpDown { Width=110,Minimum=0,Maximum=255,Increment=1 };
+            CompactNumber(field);
             row.Children.Add(field);
             field.ValueChanged+=(_,_)=>{
                 if(syncing || field.Value==null) return;
                 palette.RGB=(palette.RGB&~(255u<<shift))|((uint)field.Value<<shift);
                 RefreshColors();
             };
-            colors.Children.Add(row);
         }
+        colors.Children.Add(row);
+        colors.Children.Add(new TextBlock {Text="Favorites",FontSize=11,Opacity=.8});
         var slots=Row();
-        slots.Spacing=2;
+        slots.Spacing=3;
         for(int i=0;i<8;i++)
         {
             int index=i;
-            var slot=favorites[i]=new Button {Padding=new(0),Width=22,Height=25,MinWidth=0,HorizontalContentAlignment=Avalonia.Layout.HorizontalAlignment.Center};
+            var slot=favorites[i]=new Button {Padding=new(0),Width=24.5,Height=25,MinHeight=0,MinWidth=0,HorizontalContentAlignment=Avalonia.Layout.HorizontalAlignment.Center};
+            slot.BorderThickness=new(1);slot.BorderBrush=Brush.Parse("#909DAF");slot.CornerRadius=new(3);
             ToolTip.SetTip(slot,$"Favorite {i+1} · tap to save or pick, drag to swap");
             slot.ContextMenu=new ContextMenu { Items={ Item("Clear favorite",()=>{palette.Slots[index]=null;Persist();}) } };
             slot.AddHandler(PointerReleasedEvent,(_,e)=>{
                 if(e.InitialPressMouseButton!=Avalonia.Input.MouseButton.Left) return;
                 var p=e.GetPosition(slots);
-                int dest=(int)(p.X/24);
+                int dest=(int)Math.Floor(p.X/(slot.Width+slots.Spacing));
                 if(dest<0 || dest>=8) return;
                 if(index==dest) palette.Favorite(index);
                 else palette.Exchange(index,dest);
@@ -84,6 +93,7 @@ internal sealed partial class PainterWindow
         uint color=painter.Color=palette.RGB;
         front.Background=Swatch(color);
         back.Background=Swatch(palette.Background);
+        lightness.Text=$"L  {palette.Lightness():P1}";
         hex.Text=palette.Hex;
         for(int i=0;i<3;i++) rgb[i].Value=(color>>(8*i))&255;
         for(int i=0;i<8;i++)

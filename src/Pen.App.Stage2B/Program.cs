@@ -13,7 +13,7 @@ public sealed class PainterApp : Application
             CompositionMode=[Win32CompositionMode.LowLatencyDxgiSwapChain,Win32CompositionMode.DirectComposition,Win32CompositionMode.RedirectionSurface]
         }).UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
 
-    public override void Initialize() => Styles.Add(new FluentTheme());
+    public override void Initialize() => Styles.Add(new FluentTheme { DensityStyle=DensityStyle.Compact });
 
     public override void OnFrameworkInitializationCompleted()
     {

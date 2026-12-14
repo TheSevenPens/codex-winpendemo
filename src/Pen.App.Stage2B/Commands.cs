@@ -38,7 +38,8 @@ internal sealed partial class PainterWindow
         Register("smaller","Smaller brush","OemOpenBrackets",()=>ResizeBrush(false));
         Register("larger","Larger brush","OemCloseBrackets",()=>ResizeBrush(true));
         edit.Items.Add(CommandItem("undo"));edit.Items.Add(CommandItem("redo"));
-        tools.Children.Add(Icon("✎","brush"));tools.Children.Add(Icon("◉","pick"));
+        tools.Spacing=4;
+        tools.Children.Add(Choice("brush","\uE790",52));tools.Children.Add(Choice("pick","\uEF3C",52));
     }
 
     private void ResizeBrush(bool up)
