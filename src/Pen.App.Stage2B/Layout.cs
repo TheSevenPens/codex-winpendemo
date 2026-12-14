@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -14,10 +15,10 @@ internal sealed partial class PainterWindow
     private readonly Dictionary<string,Button> choices=[];
     private readonly TextBlock lightness=new() { VerticalAlignment=VerticalAlignment.Center,FontSize=11 };
     private readonly Border tab=new(),tabs=new(),footer=new();
-    private readonly StackPanel dock=new() {Margin=new(10,0),VerticalAlignment=VerticalAlignment.Top};
+    private readonly StackPanel dock=new() {Margin=new(Compact.Gutter,0),VerticalAlignment=VerticalAlignment.Top};
     private readonly StackPanel layerActions=Row();
     private bool Dark=>ActualThemeVariant==ThemeVariant.Dark;
-    private static readonly IBrush Accent=Brush.Parse("#2563EB");
+    private static readonly IBrush Accent=Compact.Accent;
     private static readonly FontFamily Symbols=new("Segoe Fluent Icons, Segoe MDL2 Assets");
     private static Button Symbol(Button b,string glyph)
     {
@@ -32,7 +33,7 @@ internal sealed partial class PainterWindow
         if(id=="brush") b.Content=new PathIcon {Width=15,Height=15,Data=Geometry.Parse("M2 16C3 12 6 12 8 14C10 16 8 20 1 20Q2 19 2 16Z M7 12L18 1Q21 -1 20 3L10 15Z")};
         if(id=="air") b.Content=new PathIcon {Width=16,Height=16,Data=Geometry.Parse("M1 17L8 10L11 13L4 20Z M9 5h3v3h-3Z M14 8h3v3h-3Z M14 2h2v2h-2Z M19 5h2v2h-2Z M19 0h2v2h-2Z")};
         if(id=="round") b.FontSize=17;
-        b.Width=width;b.Height=29;
+        b.Width=width;b.Height=Compact.Row;
         choices[id]=b;
         return b;
     }
@@ -65,8 +66,8 @@ internal sealed partial class PainterWindow
 
     private Border Section(string name,Control body,Control? action=null)
     {
-        var group=new StackPanel {Spacing=5};
-        var header=new DockPanel {Height=28};
+        var group=new StackPanel {Spacing=Compact.Gap};
+        var header=new DockPanel {Height=Compact.Header};
         if(action!=null)
         {
             DockPanel.SetDock(action,Dock.Right);
@@ -78,7 +79,7 @@ internal sealed partial class PainterWindow
         body.PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty) button.Content=Caption();};
         sectionToggles.Add(Toggle);
         button.FontWeight=FontWeight.SemiBold;
-        button.FontSize=11.5;button.Opacity=.78;
+        button.FontSize=Compact.Heading;button.Opacity=.78;
         button.Background=button.BorderBrush=Brushes.Transparent;
         button.HorizontalAlignment=HorizontalAlignment.Stretch;
         button.HorizontalContentAlignment=HorizontalAlignment.Left;
@@ -107,9 +108,9 @@ internal sealed partial class PainterWindow
         foreach(var (id,glyph) in new[]{("add","\uE710"),("copy","\uE8C8"),("clear","\uE894"),("delete","\uE74D")})
             layerActions.Children.Add(Symbol(Icon(glyph,id),glyph));
         var right=Section("Layers",layers,layerActions);
-        right.Margin=new(10,0);right.VerticalAlignment=VerticalAlignment.Top;
+        right.Margin=new(Compact.Gutter,0);right.VerticalAlignment=VerticalAlignment.Top;
         Put(new ScrollViewer {Content=right},2,2);
-        var bottom=new Grid {ColumnDefinitions=new("*,Auto"),Margin=new(10,0)};
+        var bottom=new Grid {ColumnDefinitions=new("*,Auto"),Margin=new(Compact.Gutter,0)};
         zoom.Padding=new(6,1);zoom.MinHeight=0;zoom.Height=26;
         bar.VerticalAlignment=VerticalAlignment.Center;
         bottom.Children.Add(status);Grid.SetColumn(bar,1);bottom.Children.Add(bar);
@@ -119,11 +120,12 @@ internal sealed partial class PainterWindow
 
     private void StyleLayout()
     {
-        Resources["ButtonBackground"]=Brush.Parse(Dark?"#313A48":"#E8EDF4");
-        Resources["ButtonBorderBrush"]=Brush.Parse(Dark?"#465368":"#C4CEDC");
-        root.Background=tab.Background=Brush.Parse(Dark?"#20252D":"#F5F7FA");
-        tabs.Background=Brush.Parse(Dark?"#171B22":"#E1E7EF");
-        var line=Brush.Parse(Dark?"#414A57":"#C6D0DE");
+        var paletteColors = Compact.Palette(Dark);
+        Resources["ButtonBackground"]=paletteColors.Button;
+        Resources["ButtonBorderBrush"]=paletteColors.Outline;
+        root.Background=tab.Background=paletteColors.Surface;
+        tabs.Background=paletteColors.Strip;
+        var line=paletteColors.Divider;
         footer.BorderBrush=tabs.BorderBrush=tab.BorderBrush=line;
         foreach(var s in sections) s.BorderBrush=line;
         settingsPanel.Background=root.Background;

@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="src/Pen.ControlGallery/Pen.ControlGallery.csproj" />
   <Project Path="src/Pen.Controls/Pen.Controls.csproj" />
   <Project Path="src/Pen.Core/Pen.Core.csproj" />
   <Project Path="src/Pen.Interaction/Pen.Interaction.csproj" />

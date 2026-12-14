@@ -1,0 +1,95 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
+using Pen.ControlGallery;
+using Pen.Controls;
+
+public class GalleryTests
+{
+    [AvaloniaFact]
+    public void RowWidthsAndThemesPreserveTheSameExamples()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            window.Show();
+            var rows = window.GetVisualDescendants().OfType<NumericSetting>().ToArray();
+            Assert.Equal(5, rows.Length);
+            var width = window.GetVisualDescendants().OfType<ComboBox>().Single();
+            var switches = window.GetVisualDescendants().OfType<CheckBox>().ToArray();
+            var dark = switches.Single(c => Equals(c.Content, "Dark theme"));
+            var enabled = switches.Single(c => Equals(c.Content, "Enabled"));
+            foreach (int size in new[] { 210, 260, 320, 380 })
+            {
+                width.SelectedItem = size;
+                window.UpdateLayout();
+                Assert.All(rows, row =>
+                {
+                    Assert.Equal(size, row.Bounds.Width);
+                    Assert.Equal(29, row.Bounds.Height);
+                    Assert.True(row.GetVisualDescendants().OfType<Slider>().Single().Bounds.Width > 0);
+                });
+            }
+            enabled.IsChecked = false;
+            Assert.All(rows, row => Assert.False(row.IsEffectivelyEnabled));
+            enabled.IsChecked = true;
+            Assert.True(rows[0].IsEffectivelyEnabled);
+            Assert.False(rows[^1].IsEffectivelyEnabled);
+            foreach (bool state in new[] { true, false })
+            {
+                dark.IsChecked = state;
+                Assert.Equal(state ? ThemeVariant.Dark : ThemeVariant.Light, window.ActualThemeVariant);
+                Assert.Same(Compact.Palette(state).Surface, window.Background);
+                Assert.Equal(rows, window.GetVisualDescendants().OfType<NumericSetting>().ToArray());
+            }
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void LiveLogTracksEditsAndSilentReset()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var row = window.GetVisualDescendants().OfType<NumericSetting>().First();
+            var input = row.GetVisualDescendants().OfType<TextBox>().Single();
+            void Click(string label)
+            {
+                var button = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+                var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                Assert.True(button.IsEffectivelyVisible);
+                window.MouseMove(center);
+                window.MouseDown(center, MouseButton.Left);
+                window.MouseUp(center, MouseButton.Left);
+            }
+            void Edit(string text, PhysicalKey key)
+            {
+                input.Focus();
+                input.SelectAll();
+                window.KeyTextInput(text);
+                window.KeyPressQwerty(key, RawInputModifiers.None);
+                window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            }
+            Edit("45", PhysicalKey.Enter);
+            Edit("7", PhysicalKey.Escape);
+            var log = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.Contains("Committed") == true);
+            Assert.StartsWith("Canceled", log.Text);
+            Assert.Contains("Preview", log.Text);
+            Assert.Equal(45, row.Value);
+            var before = log.Text;
+            Click("Reset");
+            Assert.Equal(16, row.Value);
+            Assert.Equal(before, log.Text);
+            Click("Clear");
+            Assert.Equal("", log.Text);
+        }
+        finally { window.Close(); }
+    }
+}

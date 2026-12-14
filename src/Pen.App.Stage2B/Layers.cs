@@ -55,7 +55,7 @@ internal sealed partial class PainterWindow
         {
             bool active=key==Doc.Current;
             row.BorderBrush=active?Accent:Brushes.Transparent;
-            row.Background=Brush.Parse(active?(Dark?"#203E69":"#DBEAFE"):(Dark?"#2D3440":"#E8EDF4"));
+            row.Background=active ? Compact.Palette(Dark).Selected : Compact.Palette(Dark).Item;
         }
     }
 

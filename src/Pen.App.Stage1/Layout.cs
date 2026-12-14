@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -14,7 +15,7 @@ public sealed partial class TesterWindow
 
     private void BuildLayout()
     {
-        FontSize = 12;
+        FontSize = Compact.Body;
         var root = new Grid { RowDefinitions = new("40,*"), ColumnDefinitions = new("*,264") };
         var header = new Grid { ColumnDefinitions = new("Auto,Auto,Auto,Auto,Auto,*"), Margin = new(12, 0) };
         void Add(Control control, int column)
@@ -71,12 +72,13 @@ public sealed partial class TesterWindow
         void StyleLayout()
         {
             bool dark = ActualThemeVariant == ThemeVariant.Dark;
-            root.Background = Brush.Parse(dark ? "#20252D" : "#F5F7FA");
-            divider.Background = sidebar.BorderBrush = Brush.Parse(dark ? "#414A57" : "#C6D0DE");
+            var colors = Compact.Palette(dark);
+            root.Background = colors.Surface;
+            divider.Background = sidebar.BorderBrush = colors.Divider;
             foreach (var frame in sections) frame.BorderBrush = sidebar.BorderBrush;
-            Resources["ButtonBackground"] = Brush.Parse(dark ? "#313A48" : "#E8EDF4");
+            Resources["ButtonBackground"] = colors.Button;
             Resources["ButtonBorderBrush"] = sidebar.BorderBrush;
-            fields["Pressure"].Foreground = Brush.Parse(dark ? "#80B4FF" : "#1D55CC");
+            fields["Pressure"].Foreground = colors.Emphasis;
         }
         ActualThemeVariantChanged += (_, _) => StyleLayout();
         StyleLayout();
@@ -102,14 +104,14 @@ public sealed partial class TesterWindow
 
     private void Section(string title, Control body, string? note = null)
     {
-        var header = new DockPanel { Height = 28 };
+        var header = new DockPanel { Height = Compact.Header };
         if (note != null)
         {
             var caption = new TextBlock { Text = note, FontSize = 11, Opacity = .7, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(caption, Dock.Right);
             header.Children.Add(caption);
         }
-        var button = new Button { FontSize = 11.5, FontWeight = FontWeight.SemiBold, Opacity = .82,
+        var button = new Button { FontSize = Compact.Heading, FontWeight = FontWeight.SemiBold, Opacity = .82,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new(1, 0), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent };
         void Label() => button.Content = (body.IsVisible ? "▾   " : "▸   ") + title.ToUpperInvariant();

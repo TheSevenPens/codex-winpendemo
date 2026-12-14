@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -62,7 +63,7 @@ internal sealed partial class PainterWindow : Window
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Resources["SliderHorizontalThumbHeight"]=16d;
         Resources["SliderHorizontalThumbWidth"]=16d;
-        FontSize=12;
+        FontSize=Compact.Body;
         Content=root;
         session=new AvaloniaPointerSession(this);
         var view=new MenuItem { Header="_View" };

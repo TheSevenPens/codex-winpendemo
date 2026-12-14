@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pen.App.Stage2A\Pen.App.Stage2A.csproj" />
     <ProjectReference Include="..\..\src\Pen.App.Stage2B\Pen.App.Stage2B.csproj" />
+    <ProjectReference Include="..\..\src\Pen.ControlGallery\Pen.ControlGallery.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="../recordings/history/*.json" Link="history/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

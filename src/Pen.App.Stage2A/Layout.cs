@@ -1,3 +1,4 @@
+using Pen.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -14,10 +15,10 @@ internal sealed partial class PainterWindow
     private readonly Dictionary<Tool,Button> choices=[];
     private readonly Dictionary<Pen.Core.Layer,Border> rows=[];
     private readonly Border tab=new(),tabs=new(),footer=new();
-    private readonly StackPanel dock=new() {Margin=new(10,0),VerticalAlignment=VerticalAlignment.Top};
+    private readonly StackPanel dock=new() {Margin=new(Compact.Gutter,0),VerticalAlignment=VerticalAlignment.Top};
     private readonly StackPanel layerActions=Row();
     private bool Dark=>ActualThemeVariant==ThemeVariant.Dark;
-    private static readonly IBrush Accent=Brush.Parse("#2563EB");
+    private static readonly IBrush Accent=Compact.Accent;
     private static readonly FontFamily Symbols=new("Segoe Fluent Icons, Segoe MDL2 Assets");
     private static Button Symbol(Button b,string glyph)
     {
@@ -51,14 +52,14 @@ internal sealed partial class PainterWindow
         {
             bool active=layer==Doc.Current;
             row.BorderBrush=active?Accent:Brushes.Transparent;
-            row.Background=Brush.Parse(active?(Dark?"#203E69":"#DBEAFE"):(Dark?"#2D3440":"#E8EDF4"));
+            row.Background=active ? Compact.Palette(Dark).Selected : Compact.Palette(Dark).Item;
         }
     }
 
     private Border Section(string name,Control body,Control? action=null)
     {
-        var group=new StackPanel {Spacing=5};
-        var header=new DockPanel {Height=28};
+        var group=new StackPanel {Spacing=Compact.Gap};
+        var header=new DockPanel {Height=Compact.Header};
         if(action!=null)
         {
             DockPanel.SetDock(action,Dock.Right);
@@ -70,7 +71,7 @@ internal sealed partial class PainterWindow
         body.PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty) button.Content=Caption();};
         sectionToggles.Add(Toggle);
         button.FontWeight=FontWeight.SemiBold;
-        button.FontSize=11.5;button.Opacity=.78;
+        button.FontSize=Compact.Heading;button.Opacity=.78;
         button.Background=button.BorderBrush=Brushes.Transparent;
         button.HorizontalAlignment=HorizontalAlignment.Stretch;
         button.HorizontalContentAlignment=HorizontalAlignment.Left;
@@ -97,9 +98,9 @@ internal sealed partial class PainterWindow
         layerActions.Children.Add(Symbol(ButtonFor("+","New layer",()=>Edit(()=>Doc.Add())),"\uE710"));
         layerActions.Children.Add(Symbol(ButtonFor("Delete","Delete layer",()=>Edit(Doc.Delete)),"\uE74D"));
         var right=Section("Layers",layers,layerActions);
-        right.Margin=new(10,0);right.VerticalAlignment=VerticalAlignment.Top;
+        right.Margin=new(Compact.Gutter,0);right.VerticalAlignment=VerticalAlignment.Top;
         Put(new ScrollViewer {Content=right},2,2);
-        var bottom=new Grid {ColumnDefinitions=new("*,Auto"),Margin=new(10,0)};
+        var bottom=new Grid {ColumnDefinitions=new("*,Auto"),Margin=new(Compact.Gutter,0)};
         bar.VerticalAlignment=VerticalAlignment.Center;
         bottom.Children.Add(status);Grid.SetColumn(bar,1);bottom.Children.Add(bar);
         footer.Child=bottom;footer.BorderThickness=new(0,1,0,0);Put(footer,0,3,3);
@@ -108,11 +109,12 @@ internal sealed partial class PainterWindow
 
     private void StyleLayout()
     {
-        Resources["ButtonBackground"]=Brush.Parse(Dark?"#313A48":"#E8EDF4");
-        Resources["ButtonBorderBrush"]=Brush.Parse(Dark?"#465368":"#C4CEDC");
-        root.Background=tab.Background=Brush.Parse(Dark?"#20252D":"#F5F7FA");
-        tabs.Background=Brush.Parse(Dark?"#171B22":"#E1E7EF");
-        var line=Brush.Parse(Dark?"#414A57":"#C6D0DE");
+        var paletteColors = Compact.Palette(Dark);
+        Resources["ButtonBackground"]=paletteColors.Button;
+        Resources["ButtonBorderBrush"]=paletteColors.Outline;
+        root.Background=tab.Background=paletteColors.Surface;
+        tabs.Background=paletteColors.Strip;
+        var line=paletteColors.Divider;
         footer.BorderBrush=tabs.BorderBrush=tab.BorderBrush=line;
         foreach(var s in sections) s.BorderBrush=line;
 

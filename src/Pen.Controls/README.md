@@ -1,4 +1,39 @@
-# NumericSetting
+# Shared controls and layout
+
+Build each reusable control in Pen.Controls. Define its input, output, cancellation and keyboard behavior before wiring it to a painter. Keep document changes, history and application shortcuts in the host or an adapter. Update existing controls in place so focus and pointer capture survive model refreshes.
+
+## Gallery and test workflow
+
+```powershell
+dotnet run --project src/Pen.ControlGallery -c Release
+dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~NumericSettingTests"
+```
+
+1. Add standalone headless tests in a small host. Cover endpoints, invalid input, focus changes, cancellation, disabled state, accessible names and silent external updates as applicable.
+2. Add a gallery example using the production control. Show ordinary, boundary and disabled states. Try widths of 210, 260, 320 and 380 DIPs in both themes. Check for clipped text and overlapping hit areas, including the widest signed and fractional values.
+3. Test with a pen. Drag slowly, release outside the track and edit by keyboard. Confirm the final value and event sequence. Check Windows display scales of 100%, 125%, 150%, 200% and 225% when available. Record which were actually tested.
+4. Integrate with the applicable stages. Run the solution tests and the affected window self-tests. Check synchronization, shortcuts and document history in the assembled UI.
+
+The gallery lists the latest 100 edit events, newest first. Reset assigns default values silently. Clear removes the log. The disabled example stays disabled when the other controls are re-enabled.
+
+## Compact layout
+
+Use [Compact.cs](Compact.cs) for common measurements and theme brushes. Select the palette on startup and when ActualThemeVariant changes. Keep the app in Fluent compact density.
+
+| Element | Default in DIPs |
+| --- | ---: |
+| Body text | 12 |
+| Section title, semibold | 11.5 |
+| Section header | 28 |
+| Numeric row | 29 |
+| Numeric text field height | 24 |
+| Minimum numeric field width | 48 |
+| Gap between rows | 5 |
+| Painter sidebar inset | 10 |
+
+Reserve enough width for the formatted range endpoints and padding. Give remaining width to the track. Keep pointer targets within their own row. Let toolbar actions wrap when text grows. Preserve the larger diagnostic panel inset in Stage 1.
+
+## NumericSetting
 
 Both painters use this Avalonia row for brush settings and layer opacity. The host chooses the label column width. The numeric editor reserves room for either endpoint, while the track fills the remaining space.
 

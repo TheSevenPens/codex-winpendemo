@@ -51,8 +51,8 @@ public sealed class NumericSetting : Grid
             throw new ArgumentOutOfRangeException(nameof(step));
         this.step = step;
         this.precision = precision;
-        Height = 29;
-        ColumnDefinitions = new($"{labelWidth},*,48");
+        Height = Compact.Row;
+        ColumnDefinitions = new($"{labelWidth},*,{Compact.MinNumberWidth}");
         var name = $"{accessibleName ?? label} {unit}".Trim();
         var caption = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
         slider = new Slider
@@ -62,7 +62,7 @@ public sealed class NumericSetting : Grid
         };
         editor = new TextBox
         {
-            MinWidth = 0, MinHeight = 0, Height = 24, Padding = new(5, 1),
+            MinWidth = 0, MinHeight = 0, Height = Compact.NumericEditor, Padding = new(5, 1),
             VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center
         };
         AutomationProperties.SetName(slider, name);
@@ -76,7 +76,7 @@ public sealed class NumericSetting : Grid
         // The editor itself must not widen the row while the user is typing.
         AttachedToVisualTree += (_, _) =>
         {
-            double width = 48;
+            double width = Compact.MinNumberWidth;
             foreach (var endpoint in new[] { minimum, maximum })
             {
                 var measure = new TextBlock { Text = endpoint.ToString($"F{precision}"),
