@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
+using Avalonia.Media;
 using Pen.Core;
 using Pen.Interaction;
 
@@ -20,13 +23,27 @@ internal sealed partial class PainterWindow
     {
         edit.Items.Add(Item("Undo",()=>Edit(Doc.Undo),"Ctrl+Z"));
         edit.Items.Add(Item("Redo",()=>Edit(Doc.Redo),"Ctrl+Shift+Z"));
-        tools.Children.Add(ButtonFor("✎","Round brush (B)",()=>Choose(Tool.Round)));
-        tools.Children.Add(ButtonFor("⌫","Eraser (E)",()=>Choose(Tool.Eraser)));
-        var color=new TextBox { Text="#102030",PlaceholderText="#RRGGBB" };
+        tools.Spacing=4;
+        foreach(var tool in new[]{Tool.Round,Tool.Eraser})
+        {
+            var button=ButtonFor(tool.ToString(),tool==Tool.Round?"Round brush (B)":"Eraser (E)",()=>Choose(tool));
+            button.Width=108;button.Height=29;
+            choices.Add(tool,button);
+            tools.Children.Add(button);
+        }
+        var swatch=new Border {Width=28,Height=26,CornerRadius=new(4),BorderBrush=Brushes.SlateGray,
+            BorderThickness=new(1),Background=new SolidColorBrush(Color.FromRgb(16,32,48))};
+        var color=new TextBox { Text="#102030",PlaceholderText="#RRGGBB",MinHeight=0,Height=26,
+            Padding=new(6,1),VerticalContentAlignment=VerticalAlignment.Center,Width=112 };
         color.TextChanged+=(_,_)=>{
-            if(Avalonia.Media.Color.TryParse(color.Text,out var c)) painter.Color=(uint)(c.R|c.G<<8|c.B<<16);
+            if(Color.TryParse(color.Text,out var c))
+            {
+                painter.Color=(uint)(c.R|c.G<<8|c.B<<16);
+                swatch.Background=new SolidColorBrush(Color.FromRgb(c.R,c.G,c.B));
+            }
         };
-        colors.Children.Add(color);
+        var pair=Row();pair.Spacing=6;
+        pair.Children.Add(swatch);pair.Children.Add(color);colors.Children.Add(pair);
         Choose(Tool.Round);
         RebuildLayers();
     }
@@ -41,28 +58,42 @@ internal sealed partial class PainterWindow
     private void RebuildLayers()
     {
         layers.Children.Clear();
-        var commands=Row();
-        commands.Children.Add(ButtonFor("+","New layer",()=>Edit(()=>Doc.Add())));
-        commands.Children.Add(ButtonFor("🗑","Delete layer",()=>Edit(Doc.Delete)));
-        layers.Children.Add(commands);
-        foreach(var layer in Doc.Layers.Reverse())
-        {
-            var row=Row();
-            var eye=new CheckBox { IsChecked=layer.Visible,Content="◉" };
-            ToolTip.SetTip(eye,"Visible");
-            eye.Click+=(_,_)=>Edit(()=>Doc.Visibility(layer));
-            row.Children.Add(eye);
-            var select=ButtonFor($"{layer.Name}   {layer.Opacity:P0}","Select layer",()=>Edit(()=>Doc.Select(layer)));
-            select.FontWeight=layer==Doc.Current ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal;
-            row.Children.Add(select); layers.Children.Add(row);
-        }
+        rows.Clear();
         var selected=Doc.Current;
         var slider=new Slider { Minimum=0,Maximum=100,Value=selected.Opacity*100 };
-        layers.Children.Add(new TextBlock { Text="Layer opacity" });
-        layers.Children.Add(slider);
-        void Commit()=>Edit(()=>Doc.SetOpacity(selected,slider.Value/100));
+        var number=new NumericUpDown {Minimum=0,Maximum=100,Value=(decimal)slider.Value};
+        layers.Children.Add(SettingRow("Opacity %",slider,number));
+        void Commit()
+        {
+            if(number.Value is decimal value && selected==Doc.Current && Math.Abs((double)value-selected.Opacity*100)>.001)
+                Edit(()=>Doc.SetOpacity(selected,(double)value/100));
+        }
+        slider.ValueChanged+=(_,_)=>number.Value=(decimal)Math.Round(slider.Value);
         slider.AddHandler(PointerReleasedEvent,(_,_)=>Commit(),handledEventsToo:true);
         slider.KeyUp+=(_,_)=>Commit();
+        number.KeyDown+=(_,e)=>{if(e.Key==Key.Enter) Commit();};
+        number.LostFocus+=(_,_)=>{if(number.IsAttachedToVisualTree()) Commit();};
+        foreach(var layer in Doc.Layers.Reverse())
+        {
+            var line=Row();
+            var eye=Symbol(ButtonFor("","Toggle visibility",()=>Edit(()=>Doc.Visibility(layer))),
+                layer.Visible?"\uE7B3":"\uED1A");
+            eye.Opacity=layer.Visible?1:.55;
+            eye.Background=eye.BorderBrush=Brushes.Transparent;
+            line.Children.Add(eye);
+            var select=ButtonFor(layer.Name,"Select "+layer.Name,()=>Edit(()=>Doc.Select(layer)));
+            select.Width=124;
+            select.HorizontalContentAlignment=HorizontalAlignment.Left;
+            select.Background=select.BorderBrush=Brushes.Transparent;
+            if(layer==selected) select.FontWeight=FontWeight.SemiBold;
+            line.Children.Add(select);
+            line.Children.Add(new TextBlock {Text=layer.Opacity.ToString("P0"),Width=45,TextAlignment=TextAlignment.Right,
+                VerticalAlignment=VerticalAlignment.Center,Opacity=.8});
+            var row=rows[layer]=new Border {Child=line,Padding=new(3,4),Margin=new(0,2),
+                BorderThickness=new(1),CornerRadius=new(4)};
+            layers.Children.Add(row);
+        }
+        StyleRows();
         UpdateStatus();
     }
 
@@ -89,11 +120,9 @@ internal sealed partial class PainterWindow
 
     private void Field(string name,double min,double max,double initial,Action<double> set)
     {
-        var row=Row();
         var input=new NumericUpDown { Minimum=(decimal)min,Maximum=(decimal)max,Value=(decimal)initial,Width=82,Increment=1 };
         var slider=new Slider { Minimum=min,Maximum=max,Value=initial };
-        row.Children.Add(new TextBlock { Text=name,Width=100,VerticalAlignment=Avalonia.Layout.VerticalAlignment.Center });
-        row.Children.Add(input);
+        var row=SettingRow(name,slider,input);
         input.ValueChanged+=(_,_)=>{
             if(input.Value is not decimal d) return;
             var n=Math.Clamp((double)d,min,max);
@@ -101,7 +130,7 @@ internal sealed partial class PainterWindow
             set(n);
         };
         slider.ValueChanged+=(_,_)=>input.Value=(decimal)Math.Round(slider.Value);
-        options.Children.Add(row);options.Children.Add(slider);
+        options.Children.Add(row);
     }
 
     private long? eraserStart;

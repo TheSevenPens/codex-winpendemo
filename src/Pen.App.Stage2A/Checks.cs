@@ -27,17 +27,25 @@ internal sealed partial class PainterWindow
             test.Emit();
             return test.AllPassed?0:1;
         }
+        Topmost=true;
         var bounds=board.Bounds;
         foreach(string theme in new[]{"Light","Dark","System"})
         {
             ApplyTheme(theme,false);
-            foreach(var expander in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<Expander>())
+            foreach(var toggle in sectionToggles)
             {
-                expander.IsExpanded=false;UpdateLayout();
+                toggle();UpdateLayout();
                 if(board.Bounds!=bounds) test.Check("Shell",false,"fold moved canvas");
-                expander.IsExpanded=true;
+                toggle();
             }
             UpdateLayout();
+            var end=colors.TranslatePoint(new Point(colors.Bounds.Width,colors.Bounds.Height),root);
+            var actions=layerActions.TranslatePoint(default,root);
+            test.Check("Dock."+theme,end is { } corner && corner.Y<=bounds.Bottom && corner.X<=bounds.Left
+                && actions is { } top && Math.Abs(top.Y-bounds.Top)<15 && top.X>=bounds.Right
+                && rows.Count==3 && rows.Values.All(r=>r.Bounds.Height is >32 and <46)
+                && options.Children.OfType<Grid>().Count(g=>g.Bounds.Height<32)==9,
+                $"color ends {end}, layer actions {actions}, canvas {bounds}");
             test.Check("Shell."+theme,board.Bounds==bounds && bounds.Width>0,bounds.ToString());
         }
         var origin=board.PointToScreen(default);
@@ -94,6 +102,7 @@ internal sealed partial class PainterWindow
             var centre=view.Map(doc.X,doc.Y);
             test.Check("View."+key,hit && double.Hypot(centre.X-targetX,centre.Y-targetY)<1e-6,$"{view.Zoom:P0}, {view.Angle}°");
         }
+        Topmost=false;
         ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.E });
         ReleaseKey(Avalonia.Input.Key.E);
         bool tapped=painter.Tool==Pen.Interaction.Tool.Eraser;

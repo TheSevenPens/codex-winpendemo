@@ -20,8 +20,8 @@ internal sealed partial class PainterWindow : Window
     private readonly StackPanel options=new(),layers=new(),colors=new();
     private readonly StackPanel tools=Row();
     private readonly Menu menu=new();
-    private readonly Grid root=new() { ColumnDefinitions=new("240,*,240"),RowDefinitions=new("Auto,34,*,43") };
-    private readonly TextBox angle=new() { Width=60,MinWidth=48 };
+    private readonly Grid root=new() { ColumnDefinitions=new("240,*,240"),RowDefinitions=new("Auto,28,*,34") };
+    private readonly TextBox angle=new() { Width=54,MinWidth=0,MinHeight=0,Height=25,Padding=new(5,2),VerticalContentAlignment=VerticalAlignment.Center };
     private readonly Dictionary<string,MenuItem> themes=[];
     private readonly IPenSession session;
     private readonly PenStream stream=new();
@@ -33,7 +33,7 @@ internal sealed partial class PainterWindow : Window
     private static StackPanel Row() => new() { Orientation=Orientation.Horizontal,Spacing=3,VerticalAlignment=VerticalAlignment.Center };
     private static Button ButtonFor(string text,string name,Action execute)
     {
-        var b=new Button { Content=text,Padding=new(7,4),MinWidth=30,HorizontalContentAlignment=HorizontalAlignment.Center };
+        var b=new Button { Content=text,Padding=new(6,1),MinWidth=26,MinHeight=0,Height=26,CornerRadius=new(4),VerticalContentAlignment=VerticalAlignment.Center,HorizontalContentAlignment=HorizontalAlignment.Center };
         ToolTip.SetTip(b,name);
         AutomationProperties.SetName(b,name);
         b.Click+=(_,_)=>execute();
@@ -47,12 +47,6 @@ internal sealed partial class PainterWindow : Window
         return item;
     }
 
-    private static Expander Section(string name,Control body) => new()
-    {
-        Header=name,Content=body,IsExpanded=true,HorizontalAlignment=HorizontalAlignment.Stretch,
-        HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(5)
-    };
-
     private void Put(Control c,int col,int row,int span=1)
     {
         Grid.SetRow(c,row); Grid.SetColumn(c,col); Grid.SetColumnSpan(c,span);
@@ -62,9 +56,12 @@ internal sealed partial class PainterWindow : Window
     public PainterWindow(bool testing=false)
     {
         this.testing=testing;
-        Title="Pen painter · Untitled";
+        Title="Pen painter · Stage 2A · Untitled";
         Width=1240;Height=800;MinWidth=900;MinHeight=540;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Resources["SliderHorizontalThumbHeight"]=16d;
+        Resources["SliderHorizontalThumbWidth"]=16d;
+        FontSize=12;
         Content=root;
         session=new AvaloniaPointerSession(this);
         var view=new MenuItem { Header="_View" };
@@ -97,17 +94,8 @@ internal sealed partial class PainterWindow : Window
         view.Items.Add(theme);
         ActualThemeVariantChanged+=(_,_)=>Palette();
         ApplyTheme(!testing && File.Exists(Preference) ? File.ReadAllText(Preference) : "System",false);
-        Put(menu,0,0,3);
-        Put(new TextBlock { Text="Untitled",Margin=new(14,6),FontWeight=FontWeight.SemiBold },0,1,3);
-        var dock=new StackPanel { Spacing=4, Margin=new(5) };
-        dock.Children.Add(Section("Tools",tools));
-        dock.Children.Add(Section("Tool options",options));
-        dock.Children.Add(Section("Color",colors));
-        Put(new ScrollViewer { Content=dock },0,2);
-        Put(board,1,2);Put(notice,1,2);
-        Put(new ScrollViewer { Content=Section("Layers",layers),Margin=new(5) },2,2);
-        var bottom=new Grid { ColumnDefinitions=new("*,Auto"),Margin=new(10,0) };
-        bottom.Children.Add(status);Grid.SetColumn(bar,1);bottom.Children.Add(bar);Put(bottom,0,3,3);
+        BuildTools(edit);
+        BuildLayout(bar);
         board.Changed+=UpdateStatus;
         board.Focusable=true;
         board.PointerWheelChanged+=(_,e)=>
@@ -133,12 +121,12 @@ internal sealed partial class PainterWindow : Window
         Activated+=(_,_)=>session.OnActivated();
         Deactivated+=(_,_)=>{space=false;pan=null;Cancel();};
         ScalingChanged+=(_,_)=>{session.RefreshMapping();board.LayoutChanged();};
-        BuildTools(edit);
     }
 
     private void Palette()
     {
-        Resources["WorkspaceBrush"]=new SolidColorBrush(Color.Parse(ActualThemeVariant==ThemeVariant.Dark ? "#191C20" : "#BAC2CA"));
+        StyleLayout();
+        Resources["WorkspaceBrush"]=new SolidColorBrush(Color.Parse(ActualThemeVariant==ThemeVariant.Dark ? "#191C20" : "#D5DCE6"));
         board.Workspace=(IBrush)Resources["WorkspaceBrush"]!;
         board.InvalidateVisual();
     }
@@ -180,6 +168,7 @@ internal sealed partial class PainterWindow : Window
     private void UpdateStatus()
     {
         var v=board.View;
+        UpdateSelection();
         if(!angle.IsFocused) angle.Text=v.Angle.ToString("0.##");
         status.Text=$"{v.Zoom:P0} · {v.Angle:0.#}° {(v.Horizontal?"H":"")}{(v.Vertical?"V":"")} · {Info()} · 4000 × 3000";
     }
