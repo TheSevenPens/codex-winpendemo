@@ -15,7 +15,35 @@ public sealed class GalleryApp : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new GalleryWindow();
+        {
+            var window = new GalleryWindow();
+            desktop.MainWindow = window;
+            if (desktop.Args?.Contains("--selftest") == true)
+                window.Opened += async (_, _) =>
+                {
+                    try
+                    {
+                        await Task.Delay(100);
+                        int failures = 0, count = 0;
+                        foreach (var result in window.CheckLayouts())
+                        {
+                            count++;
+                            if (result.Error != null)
+                            {
+                                failures++;
+                                Console.WriteLine($"FAIL {result.Page} {result.Width} {result.Theme}: {result.Error}");
+                            }
+                        }
+                        Console.WriteLine($"RESULT {count - failures}/{count} gallery layouts passed at {window.RenderScaling:P0}");
+                        desktop.Shutdown(failures == 0 && count > 0 ? 0 : 1);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine(ex);
+                        desktop.Shutdown(1);
+                    }
+                };
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }

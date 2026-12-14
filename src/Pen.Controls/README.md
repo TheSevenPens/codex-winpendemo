@@ -16,6 +16,7 @@ Use the same shared implementations in the gallery and the application. Before i
 
 ```powershell
 dotnet run --project src/Pen.ControlGallery -c Release
+dotnet run --project src/Pen.ControlGallery -c Release -- --selftest
 dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryTests|FullyQualifiedName~SettingsPanelTests|FullyQualifiedName~BrushPreviewTests|FullyQualifiedName~PromotionToggleTests|FullyQualifiedName~PressureChartTests|FullyQualifiedName~ReadoutGridTests|FullyQualifiedName~PressureCurveEditorTests|FullyQualifiedName~ColorSwatchGridTests|FullyQualifiedName~ColorWheelTests|FullyQualifiedName~ViewControlsTests|FullyQualifiedName~StatusBarTests|FullyQualifiedName~CompactSelectorTests|FullyQualifiedName~LayerListTests|FullyQualifiedName~ColorValueEditorTests|FullyQualifiedName~ToolGroupTests|FullyQualifiedName~CollapsibleSectionTests|FullyQualifiedName~NumericSettingTests"
 ```
 
@@ -23,6 +24,10 @@ dotnet test tests/Pen.App.Tests -c Release --filter "FullyQualifiedName~GalleryT
 2. Add a gallery example using the production control. Show ordinary, boundary and disabled states. Try widths of 210, 260, 320 and 380 DIPs in both themes. Check for clipped text and overlapping hit areas, including the widest signed and fractional values.
 3. Test with a pen. Drag slowly, release outside the track and edit by keyboard. Confirm the final value and event sequence. Check Windows display scales of 100%, 125%, 150%, 200% and 225% when available. Record which were actually tested.
 4. Integrate with the applicable stages. Run the solution tests and the affected window self-tests. Check synchronization, shortcuts and document history in the assembled UI.
+
+The gallery self-test selects every page at 210, 260, 320 and 380 DIPs in light and dark themes. It checks page width, theme propagation and horizontal bounds of visible inputs, actions and key preview controls at the current desktop scale. Allow one physical pixel for rounding. Slider and scrollbar track segments can legitimately shrink to zero at an endpoint. Test the enclosing control instead.
+
+Run the same checks headlessly and in the Windows gallery. Font metrics can expose different failures. Reserve space for disclosure buttons when a header includes a readout, and let groups of actions wrap. The negative test deliberately widens Reset to ensure the check detects overflow. Keep manual checks for text legibility, clipping inside controls, overlap and physical pen behavior.
 
 The gallery lists the latest 100 edit events, newest first. Reset assigns default values silently. Clear removes the log. The disabled example stays disabled when the other controls are re-enabled.
 

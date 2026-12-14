@@ -94,7 +94,7 @@ internal sealed class ReadoutExamples : StackPanel
         Children.Add(pad);
         if (showChart) Children.Add(new CollapsibleSection("Pressure history", chart, dense: true));
         Children.Add(new CollapsibleSection("Last sample", grid, dense: true));
-        Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Compact.Gap,
+        Children.Add(new WrapPanel { ItemSpacing = Compact.Gap, LineSpacing = Compact.Gap,
             Children = { stress, reset } });
     }
 }

@@ -21,6 +21,43 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public void AllPagesFitAtEachWidthAndThemeAndRestoreSelections()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Readouts");
+            var grid = window.GetVisualDescendants().OfType<ReadoutGrid>().Single();
+            var theme = window.ActualThemeVariant;
+            var width = grid.Bounds.Width;
+            var layouts = window.CheckLayouts().ToArray();
+            Assert.Equal(13, layouts.Select(l => l.Page).Distinct().Count());
+            Assert.Equal(104, layouts.Distinct().Count());
+            Assert.All(layouts, l => Assert.True(l.Error == null, $"{l.Page} {l.Width} {l.Theme} {l.Error}"));
+            Assert.Equal(theme, window.ActualThemeVariant);
+            Assert.Same(grid, window.GetVisualDescendants().OfType<ReadoutGrid>().Single());
+            Assert.Equal(width, grid.Bounds.Width);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void LayoutCheckCatchesAnOversizedActionAndRestoresOnEarlyExit()
+    {
+        var window = new GalleryWindow();
+        try
+        {
+            ShowPage(window, "Readouts");
+            var reset = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Reset"));
+            reset.Width = 420;
+            var failure = window.CheckLayouts().First(l => l.Page == "Readouts" && l.Error != null);
+            Assert.Contains("Button", failure.Error);
+            Assert.True(reset.IsAttachedToVisualTree());
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void ChartRampAndResetWorkWithoutHardware()
     {
         var window = new GalleryWindow();

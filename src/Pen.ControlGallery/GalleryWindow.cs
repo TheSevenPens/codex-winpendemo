@@ -10,7 +10,7 @@ using Pen.Core;
 
 namespace Pen.ControlGallery;
 
-public sealed class GalleryWindow : Window
+public sealed partial class GalleryWindow : Window
 {
     private readonly StackPanel samples = new() { Spacing = Compact.Gap, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock events = new() { FontFamily = new FontFamily("Consolas"), LineHeight = 21 };
@@ -233,11 +233,13 @@ public sealed class GalleryWindow : Window
         AutomationProperties.SetName(swap, "Swap colors");
         var pair = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Compact.Gap, Children = { back, swap } };
         var color = new ColorValueEditor(0xcc6633, pair);
-        var channels = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Opacity = .8 };
+        var channels = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Opacity = .8,
+            MaxWidth = 135, TextTrimming = TextTrimming.CharacterEllipsis };
         void Refresh()
         {
             uint n = color.Value;
             channels.Text = $"R {(byte)n}   G {(byte)(n >> 8)}   B {(byte)(n >> 16)}";
+            ToolTip.SetTip(channels, channels.Text);
             back.Background = new SolidColorBrush(Color.FromRgb((byte)background, (byte)(background >> 8), (byte)(background >> 16)));
             ToolTip.SetTip(back, ColorHex.Format(background));
         }

@@ -16,6 +16,7 @@ try {
     }
     Invoke-CheckedProcess dotnet @('build','Pen.slnx','-c','Release')
     Invoke-CheckedProcess dotnet @('test','Pen.slnx','-c','Release','--no-build')
+    Invoke-CheckedProcess dotnet @('run','--project','src/Pen.ControlGallery','-c','Release','--no-build','--','--selftest')
     if ($Faults) { Invoke-CheckedProcess pwsh @('-NoProfile','-File','tools/faults.ps1') }
     $project = 'src/Pen.App.Stage1'
     $exe = (Resolve-Path "$project/bin/Release/net10.0-windows/Pen.App.Stage1.exe").Path
