@@ -2,6 +2,7 @@ namespace Pen.Core;
 
 public sealed class Layer(string name, int length)
 {
+    public int Version { get; internal set; }
     public string Name { get; internal set; } = name;
     public uint[] Pixels { get; } = new uint[length];
     public double Opacity { get; internal set; } = 1;
@@ -122,6 +123,51 @@ public sealed class Document
         var next=layer??new Layer($"Layer {++serial}",Width*Height);
         Change(()=>{ layers.Remove(next);Current=old; },
             ()=>{layers.Insert(index,next);Current=next;},next.Pixels.LongLength*4);
+    }
+
+    public void Duplicate()
+    {
+        var copy=new Layer(Current.Name+" copy",Width*Height) { Visible=Current.Visible,
+            Opacity=Current.Opacity,Locked=Current.Locked,AlphaLock=Current.AlphaLock };
+        Current.Pixels.CopyTo(copy.Pixels,0);
+        Add(copy);
+    }
+
+    public void Move(Layer layer,int index)
+    {
+        int old=layers.IndexOf(layer);
+        if(old<0 || index<0 || index>=layers.Count || index==old) return;
+        var selected=Current;
+        void Place(int n,Layer selection)
+        {
+            layers.Remove(layer);
+            layers.Insert(n,layer);
+            Current=selection;
+        }
+        Change(()=>Place(old,selected),()=>Place(index,layer));
+    }
+
+    public void Rename(Layer layer,string name)
+    {
+        if(string.IsNullOrWhiteSpace(name) || layer.Name==name) return;
+        var old=layer.Name;
+        Change(()=>layer.Name=old,()=>layer.Name=name);
+    }
+
+    public void Lock(Layer layer,bool alpha=false)
+    {
+        bool old=alpha?layer.AlphaLock:layer.Locked;
+        void Set(bool value) { if(alpha) layer.AlphaLock=value; else layer.Locked=value; }
+        Change(()=>Set(old),()=>Set(!old));
+    }
+
+    public bool Clear()
+    {
+        var layer=Current;
+        if(!layer.Visible || layer.Locked || layer.AlphaLock) return false;
+        var old=layer.Pixels.ToArray();
+        Change(()=>{old.CopyTo(layer.Pixels,0);layer.Version++;},()=>{Array.Clear(layer.Pixels);layer.Version++;},old.LongLength*4);
+        return true;
     }
 
     public void Delete()
@@ -352,6 +398,7 @@ public sealed class Document
                         (old[saved+i],layer.Pixels[pos+i])=(layer.Pixels[pos+i],old[saved+i]);
                 }
             }
+            layer.Version++;
             Current=layer;
         }
         for(int t=0;t<ids.Length;t++)
@@ -371,6 +418,7 @@ public sealed class Document
 #if FAULTS
         if(Faults.Has("redisplay")) { Invalidate(); }
 #endif
+        layer.Version++;
         Record(new(Swap,Swap,old.LongLength*4+ids.Length*4+128));
         Release();
     }

@@ -20,6 +20,8 @@ internal sealed partial class PainterWindow
     {
         LoadPromotions();
         RegisterTools(edit);
+        RegisterFiles();
+        RegisterLayers(edit);
         BuildColors();
         Choose(Tool.Round);
         RebuildLayers();
@@ -30,34 +32,6 @@ internal sealed partial class PainterWindow
         action();
         RebuildLayers();
         Flush();
-    }
-
-    private void RebuildLayers()
-    {
-        layers.Children.Clear();
-        var commands=Row();
-        commands.Children.Add(ButtonFor("+","New layer",()=>Edit(()=>Doc.Add())));
-        commands.Children.Add(ButtonFor("🗑","Delete layer",()=>Edit(Doc.Delete)));
-        layers.Children.Add(commands);
-        foreach(var layer in Doc.Layers.Reverse())
-        {
-            var row=Row();
-            var eye=new CheckBox { IsChecked=layer.Visible,Content="◉" };
-            ToolTip.SetTip(eye,"Visible");
-            eye.Click+=(_,_)=>Edit(()=>Doc.Visibility(layer));
-            row.Children.Add(eye);
-            var select=ButtonFor($"{layer.Name}   {layer.Opacity:P0}","Select layer",()=>Edit(()=>Doc.Select(layer)));
-            select.FontWeight=layer==Doc.Current ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal;
-            row.Children.Add(select); layers.Children.Add(row);
-        }
-        var selected=Doc.Current;
-        var slider=new Slider { Minimum=0,Maximum=100,Value=selected.Opacity*100 };
-        layers.Children.Add(new TextBlock { Text="Layer opacity" });
-        layers.Children.Add(slider);
-        void Commit()=>Edit(()=>Doc.SetOpacity(selected,slider.Value/100));
-        slider.AddHandler(PointerReleasedEvent,(_,_)=>Commit(),handledEventsToo:true);
-        slider.KeyUp+=(_,_)=>Commit();
-        UpdateStatus();
     }
 
     private void Choose(Tool tool)
@@ -154,6 +128,7 @@ internal sealed partial class PainterWindow
         Doc.Dirty.Clear();
         board.InvalidateVisual();
         UpdateStatus();
+        if(!Doc.Active) UpdateThumbs();
     }
 
     private void MousePaint(Point point,bool down,bool start)

@@ -115,22 +115,4 @@ internal sealed partial class PainterWindow
         SaveImage(Path.Combine(AppContext.BaseDirectory,"replay.png"),true);
     }
 
-    private void SaveImage(string file,bool paper)
-    {
-        using var image=new System.Drawing.Bitmap(Doc.Width,Doc.Height);
-        var data=image.LockBits(new(0,0,Doc.Width,Doc.Height),System.Drawing.Imaging.ImageLockMode.WriteOnly,
-            System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-        var row=new int[Doc.Width];
-        for(int y=0;y<Doc.Height;y++)
-        {
-            for(int x=0;x<Doc.Width;x++)
-            {
-                uint p=Doc.Composite(x,y,paper);
-                row[x]=(int)((p&0xff00ff00)|((p&255)<<16)|((p>>16)&255));
-            }
-            Marshal.Copy(row,0,data.Scan0+y*data.Stride,row.Length);
-        }
-        image.UnlockBits(data);
-        image.Save(file,System.Drawing.Imaging.ImageFormat.Png);
-    }
 }

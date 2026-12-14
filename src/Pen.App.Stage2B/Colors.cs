@@ -15,7 +15,7 @@ internal sealed partial class PainterWindow
     private readonly Border back=new() {Width=28,Height=28};
     private Wheel? wheel;
     private bool syncing;
-    private static readonly string FavoritePath=Path.ChangeExtension(Preference,"colors.json");
+    private static string FavoritePath=>Path.ChangeExtension(Preference,"colors.json");
     private static IBrush Swatch(uint n)=>new SolidColorBrush(Color.FromRgb((byte)n,(byte)(n>>8),(byte)(n>>16)));
 
     private void BuildColors()

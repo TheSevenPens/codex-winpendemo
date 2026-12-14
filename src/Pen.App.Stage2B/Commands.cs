@@ -11,7 +11,7 @@ internal sealed partial class PainterWindow
     private bool picker,alt,picking;
     private Tool prior=Tool.Round;
     private void Register(string id,string label,string keys,Action action)=>registry.Add(new(id,label,keys,action));
-    private Button Icon(string glyph,string id)
+    private new Button Icon(string glyph,string id)
     {
         var cmd=registry[id];
         return ButtonFor(glyph,(cmd.Label+" "+cmd.Gesture).Trim(),cmd.Run);

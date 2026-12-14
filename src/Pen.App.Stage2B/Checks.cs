@@ -104,6 +104,20 @@ internal sealed partial class PainterWindow
         Feed(new Pen.Core.Sample { Phase=Pen.Core.Phase.Up },true);
         ReleaseKey(Avalonia.Input.Key.E);
         test.Check("Keys.E",tapped && held && painter.Tool==Pen.Interaction.Tool.Round,"tap, B, temporary erasing stroke");
+        var timer=System.Diagnostics.Stopwatch.StartNew();
+        byte[]? first=null;
+        uint picked=Doc.Composite(2000,1500);
+        foreach(var theme in new[]{"Light","Dark","System"})
+        {
+            ApplyTheme(theme,false);
+            using var png=new MemoryStream();
+            Pen.Core.Png.Write(Doc,png,false);
+            first??=png.ToArray();
+            painter.Pick(2000,1500);
+            test.Check("Export."+theme,first.SequenceEqual(png.ToArray()) && painter.Color==(picked&0xffffff),$"{png.Length} bytes, {timer.ElapsedMilliseconds} ms");
+            timer.Restart();
+        }
+        painter.Color=palette.RGB;
         if(args.Contains("--inject") && !await Inject(test,handle))
         {
             test.Skip("inject","foreground or injection target unavailable");

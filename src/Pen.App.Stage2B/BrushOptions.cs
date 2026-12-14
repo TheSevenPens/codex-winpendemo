@@ -6,7 +6,7 @@ namespace Pen.App.Stage2B;
 
 internal sealed partial class PainterWindow
 {
-    private static readonly string Promotions=Path.ChangeExtension(Preference,"promoted.json");
+    private static string Promotions=>Path.ChangeExtension(Preference,"promoted.json");
     private void LoadPromotions()
     {
         if(testing || !File.Exists(Promotions)) return;
