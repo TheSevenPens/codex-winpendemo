@@ -151,3 +151,11 @@ Checked the review headings, test file locations, measurement and platform wordi
 Run `dotnet run --project src/Pen.App.Stage4A -c Release`.
 
 Use Ctrl+N for a custom canvas, Ctrl+O to open a reference, Ctrl+Shift+O to import a layer, Ctrl+Tab or Ctrl+Shift+Tab to switch and Ctrl+W to close. Copy a selection across tabs and apply or cancel its transform. Check the dirty mark through undo, redo and branching. Test dropping an image on the canvas and on Layers. Shared memory counts pixels, masks and history, excluding display caches. This stage exports flat images only.
+
+## Stage 4B · Layered files and recovery
+
+Run `dotnet run --project src/Pen.App.Stage4B -c Release`.
+
+Use Ctrl+S or Ctrl+Shift+S for OpenRaster. Ctrl+O also reads image references. Layer pixels, groups, isolation, opacity, blend modes, masks, locks, clipping, adjustment settings, paper and active layer are stored. Selections and history are session-only. Autosave uses %LOCALAPPDATA%/SevenPensDemo/Recovery after a short pause or a minute of activity. Close and cancel a dirty tab, save while editing, then undo back to the saved mark. The automated crash check terminates only its own temporary probe process.
+
+Other editors see a raster fallback. Noninterlaced 8-bit grayscale, grayscale-alpha, RGB and RGBA layers are supported. Palette, interlaced and 16-bit PNG layers are refused. External file conflicts are checked by size and modification time. No cross-application byte identity claim.

@@ -3,7 +3,7 @@ using System.IO.Compression;
 
 namespace Pen.Core;
 
-public static class Png
+public static partial class Png
 {
     private static readonly uint[] Table=Enumerable.Range(0,256).Select(index=>
     {
@@ -25,21 +25,24 @@ public static class Png
     }
 
     public static void Write(Document d,Stream output,bool paper)
+        =>WritePixels(d.Width,d.Height,output,(x,y)=>d.Composite(x,y,paper));
+
+    public static void WritePixels(int width,int height,Stream output,Func<int,int,uint> pixel)
     {
         output.Write([137,80,78,71,13,10,26,10]);
         var header=new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(header,d.Width);
-        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4),d.Height);
+        BinaryPrimitives.WriteInt32BigEndian(header,width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4),height);
         header[8]=8;header[9]=6;
         Chunk(output,"IHDR"u8,header);
-        var row=new byte[1+d.Width*4];
+        var row=new byte[1+width*4];
         using var memory=new MemoryStream();
         using(var z=new ZLibStream(memory,CompressionLevel.Fastest,true))
-        for(int y=0;y<d.Height;y++)
+        for(int y=0;y<height;y++)
         {
-            for(int x=0;x<d.Width;x++)
+            for(int x=0;x<width;x++)
             {
-                uint p=d.Composite(x,y,paper),a=p>>24;
+                uint p=pixel(x,y),a=p>>24;
 #if FAULTS
                 if(Faults.Has("stale-png")) p=a=0;
 #endif

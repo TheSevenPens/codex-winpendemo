@@ -38,7 +38,7 @@ internal sealed partial class PainterWindow
     private void PageCommands(MenuItem file)
     {
         Register("newPage","New…","Ctrl+N",NewPage);
-        Register("openPage","Open image…","Ctrl+O",async ()=>await OpenPage(false));
+        Register("openPage","Open…","Ctrl+O",async ()=>await OpenPage(false));
         Register("closePage","Close","Ctrl+W",async ()=>{if(front!=null)await ClosePage(front);});
         file.Items.Add(CommandItem("newPage"));
         file.Items.Add(CommandItem("openPage"));

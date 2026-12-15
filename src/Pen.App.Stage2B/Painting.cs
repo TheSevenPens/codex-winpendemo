@@ -180,7 +180,9 @@ internal sealed partial class PainterWindow
 
     private void Notes() => new Window { Title="Notes",Width=450,Height=220,
         Content=new TextBlock {
-#if STAGE3C
+#if STAGE4B
+        Text="Ctrl+S saves layers as OpenRaster. History and selections are session-only. PNG exports are flat. Recovery copies are local. 8-bit sRGB. Stroke Corpus by TheSevenPens (CC BY 4.0).",
+#elif STAGE3C
         Text="Selections affect paint, masks, clear and fill. Drag the transform handles, then Apply or Cancel. Applying clips pixels outside the canvas. Only one layer transforms at a time. 8-bit sRGB. The mask eraser hides. PNG exports are flat. Closing loses edits. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
 #elif STAGE3B
         Text="8-bit sRGB. Smudge samples before depositing. Black and eraser hide on masks. Drag the symmetry handle. String length is in screen pixels and catches up by default. PNG exports are flat. Closing loses edits. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",

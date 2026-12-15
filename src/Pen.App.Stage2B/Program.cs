@@ -7,7 +7,12 @@ namespace Pen.App.Stage2B;
 public sealed class PainterApp : Application
 {
     [STAThread]
-    public static int Main(string[] args) => AppBuilder.Configure<PainterApp>()
+    public static int Main(string[] args)
+    {
+#if STAGE4B
+        if(args is ["--recovery-probe",var token])return PainterWindow.Probe(token);
+#endif
+        return AppBuilder.Configure<PainterApp>()
         .UseWin32().With(new Win32PlatformOptions
         {
             RenderingMode = args.Contains("--renderer=angle")
@@ -19,6 +24,7 @@ public sealed class PainterApp : Application
         // resident together. The default cache is smaller than one full canvas.
         .With(new SkiaOptions { MaxGpuResourceSizeBytes = 128L * 1024 * 1024 })
         .UseSkia().UseHarfBuzz().StartWithClassicDesktopLifetime(args);
+    }
 
     public override void Initialize() => Styles.Add(new FluentTheme { DensityStyle=DensityStyle.Compact });
 

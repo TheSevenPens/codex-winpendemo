@@ -243,6 +243,9 @@ internal sealed partial class PainterWindow
         await CheckRegions(test,args.Contains("--speed"));
 #if STAGE4A
         await CheckPages(test);
+#if STAGE4B
+        await CheckStorage(test);
+#endif
 #endif
 #endif
 #endif
