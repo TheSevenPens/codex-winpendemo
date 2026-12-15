@@ -105,6 +105,13 @@ public sealed class LayerRow : Border
         }
     }
 
+    public void SetDescription(string text)
+    {
+        percent.Text=text;
+        ToolTip.SetTip(details,Layer.Name+" · "+text);
+        if(alpha!=null)alpha.IsVisible=Layer.Kind==Pen.Core.LayerKind.Paint;
+    }
+
     public void Refresh(bool selected)
     {
         IsSelected = selected;

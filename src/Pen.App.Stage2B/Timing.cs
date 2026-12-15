@@ -97,9 +97,23 @@ internal sealed partial class PainterWindow
         clock=Stopwatch.GetTimestamp();
         Navigate("fit");
         test.Check("PF7",dirty==1 && Doc.Dirty.Count==0,$"one tile {change:F3} ms, view invalidation {Stopwatch.GetElapsedTime(clock).TotalMilliseconds:F3} ms");
-        foreach(string mode in Environment.GetCommandLineArgs().Contains("--stress-only")?new[]{"Stress"}:new[]{"Stress","Thumb","Off","Import"})
+        string[] modes=Environment.GetCommandLineArgs().Contains("--stress-only")?["Stress"]:["Stress","Thumb","Off","Import"];
+#if STAGE3A
+        if(Environment.GetCommandLineArgs().Contains("--depth-only")) modes=["Depth"];
+        else if(modes.Length>1) modes=[..modes,"Depth"];
+#endif
+        foreach(string mode in modes)
         {
         showThumbs=mode!="Off";
+#if STAGE3A
+        if(mode=="Depth")
+        {
+            PrepareDepth();
+            RebuildLayers();
+            Flush();
+            await NextFrame();
+        }
+#endif
         if(mode=="Import")
         {
             var file=Path.Combine(AppContext.BaseDirectory,"large.png");
@@ -171,6 +185,10 @@ internal sealed partial class PainterWindow
                 RequestAnimationFrame(Frame);
                 await finished.Task;
                 await NextFrame();
+#if STAGE3A
+                if(mode=="Depth")test.Check($"Depth.Cache.{percent}.{tool}",Doc.CachedLayerCount>=8 && Doc.CachedTileCount>0,
+                    $"{Doc.CachedLayerCount} preceding nodes cached on {Doc.CachedTileCount} tiles");
+#endif
                 clock=Stopwatch.GetTimestamp();
                 Feed(new Sample { Phase=Phase.Up },true);
                 Flush();

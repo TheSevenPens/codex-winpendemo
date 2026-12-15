@@ -9,6 +9,7 @@
 | [Stage 1 · Pen tester](src/Pen.App.Stage1) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage1/SelfChecks.cs) · [Checklist](src/Pen.App.Stage1/CHECKS.md) | `stage-1-done` |
 | [Stage 2A · Painter engine](src/Pen.App.Stage2A) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2a-painter-engine.md) | Automated suite passed | Pending | [Self-test](src/Pen.App.Stage2A/Checks.cs) · [Checklist](src/Pen.App.Stage2A/CHECKS.md) | `stage-2a-done` |
 | [Stage 2B · Painting app](src/Pen.App.Stage2B) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2b-painting-app.md) | See [report](STEP-12.md) | Pending | [Self-test](src/Pen.App.Stage2B/Checks.cs) · [Checklist](src/Pen.App.Stage2B/CHECKS.md) | `stage-2b-done` |
+| [Stage 3A · Compositing](src/Pen.App.Stage3A) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3a-compositing.md) | [Performance report](SPEED.md#stage-3a-compositing) | Pending | [Self-test](src/Pen.App.Stage3A/DepthChecks.cs) · [Checklist](src/Pen.App.Stage3A/CHECKS.md) | Pending |
 
 Run `dotnet run --project src/Pen.App.Stage1` or `dotnet run --project src/Pen.App.Stage2A`. Append `-- --selftest` for the live window checks.
 
@@ -17,6 +18,8 @@ Only Avalonia Pointer on Windows x64 is available. The tester displays samples a
 2A uses plain controls, Round and Eraser, 8-bit normal layers, no locks, reordering, renaming, import, export or layered save. No touch, groups, masks, filters, selection, fill or smudge. Closing loses the work.
 
 Run `dotnet run --project src/Pen.App.Stage2B -c Release` for the painting app. Press ? for shortcuts. File imports PNG and JPEG. Both PNG exports flatten the layers. There is no layered save or autosave. 8-bit normal layers only, no groups, masks, blend modes, smudge, selections, transforms, fill or touch. Very fine marks can disappear in sampled thumbnails. Check responsiveness on large tilted strokes. See the [performance log](SPEED.md), [recording credits](tests/recordings/README.md) and [guide review](STEP-13.md).
+
+Run `dotnet run --project src/Pen.App.Stage3A -c Release` to try the [shading workflow](src/Pen.App.Stage3A/CHECKS.md). The separate executable shares the current 2B painter, including its compact controls and rendering fixes. PNG exports flatten groups, masks and adjustments. Closing loses the editable document.
 
 ## Reading log
 

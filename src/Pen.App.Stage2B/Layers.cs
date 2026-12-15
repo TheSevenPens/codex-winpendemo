@@ -18,6 +18,13 @@ internal sealed partial class PainterWindow
     private bool showThumbs=true;
     private NumericSetting layerOpacity=null!;
 
+    partial void ExtendMenu(MenuItem menu);
+    partial void ExtendPopup(ContextMenu popup);
+    partial void BuildCompositionControls();
+    partial void RefreshComposition();
+    partial void ExtendThumbnail(Layer layer,Grid thumbnail);
+    partial void RefreshMasks();
+
     private void RegisterLayers(MenuItem edit)
     {
         Register("clear","Clear layer","Back|Delete",()=>{
@@ -34,6 +41,7 @@ internal sealed partial class PainterWindow
         edit.Items.Add(CommandItem("clear"));
         var layer=new MenuItem { Header="_Layer" };
         foreach(string id in new[]{"add","copy","rename","visible","lock","alpha","clear","delete"}) layer.Items.Add(CommandItem(id));
+        ExtendMenu(layer);
         menu.Items.Insert(2,layer);
     }
 
@@ -43,6 +51,7 @@ internal sealed partial class PainterWindow
         Doc.Select(l);
         layerOpacity.Value=l.Opacity*100;
         layerList.Refresh(Doc);
+        RefreshComposition();
         UpdateStatus();
     }
 
@@ -85,7 +94,8 @@ internal sealed partial class PainterWindow
             }
         };
         layerList.MoveRequested+=(layer,index)=>Edit(()=>Doc.Move(layer,index));
-        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>layerList.Refresh(Doc));
+        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>{layerList.Refresh(Doc);RefreshComposition();});
+        BuildCompositionControls();
         layers.Children.Add(layerOpacity);
         layers.Children.Add(layerList);
         RebuildLayers();
@@ -96,13 +106,16 @@ internal sealed partial class PainterWindow
         var bitmap=new WriteableBitmap(new(84,64),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
         var thumb=new Image { Width=36,Height=28,Source=bitmap };
         thumbnails.Add(layer,(thumb,bitmap,-1));
-        return new Grid { Width=36,Height=28,Children={new Transparency(),thumb} };
+        var box=new Grid { Width=36,Height=28,Children={new Transparency(),thumb} };
+        ExtendThumbnail(layer,box);
+        return box;
     }
 
     private void AttachMenu(LayerRow row)
     {
         var popup=new ContextMenu();
         foreach(var id in new[]{"rename","copy","visible","lock","alpha","clear","delete"}) popup.Items.Add(CommandItem(id));
+        ExtendPopup(popup);
         row.ContextMenu=popup;
         popup.Opened+=(_,_)=>SelectLayer(row.Layer);
         Point? pressed=null;
@@ -130,6 +143,7 @@ internal sealed partial class PainterWindow
             thumbnails[key].Bitmap.Dispose();
             thumbnails.Remove(key);
         }
+        RefreshComposition();
         UpdateThumbs();
         UpdateStatus();
     }
@@ -137,9 +151,10 @@ internal sealed partial class PainterWindow
     private void UpdateThumbs()
     {
         if(!showThumbs) return;
+        RefreshMasks();
         foreach(var layer in Doc.Layers)
         {
-            if(!thumbnails.TryGetValue(layer,out var entry) || entry.Version==layer.Version) continue;
+            if(!thumbnails.TryGetValue(layer,out var entry) || layer.Kind==LayerKind.Paint && entry.Version==layer.Version) continue;
             using var fb=entry.Bitmap.Lock();
             var row=new int[84];
             for(int y=0;y<64;y++)
@@ -147,7 +162,7 @@ internal sealed partial class PainterWindow
                 for(int x=0;x<84;x++)
                 {
                     int sx=x*Doc.Width/84,sy=y*Doc.Height/64;
-                    uint p=layer.Pixels[sy*Doc.Width+sx];
+                    uint p=Doc.LayerPixel(layer,sy*Doc.Width+sx);
                     row[x]=(int)((p&0xff00ff00)|((p&255)<<16)|((p>>16)&255));
                 }
                 Marshal.Copy(row,0,fb.Address+y*fb.RowBytes,84);

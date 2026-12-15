@@ -15,4 +15,5 @@
   <Project Path="tests/Pen.App.Tests/Pen.App.Tests.csproj" />
   <Project Path="src/Pen.App.Stage2A/Pen.App.Stage2A.csproj" />
   <Project Path="src/Pen.App.Stage2B/Pen.App.Stage2B.csproj" />
+  <Project Path="src/Pen.App.Stage3A/Pen.App.Stage3A.csproj" />
 </Solution>

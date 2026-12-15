@@ -161,6 +161,11 @@ internal sealed partial class PainterWindow
     }
 
     private void Notes() => new Window { Title="Notes",Width=450,Height=220,
-        Content=new TextBlock { Text="8-bit normal layers. PNG exports are flat. No layered save, blend modes, groups, masks, selections, transforms, fill, smudge or touch. Closing discards the document. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
+        Content=new TextBlock {
+#if STAGE3A
+        Text="8-bit sRGB compositing. Masks use color lightness. The eraser hides on a mask. Invert, Hue/Saturation and Levels only. PNG exports are flat. Closing loses edits. No selections, fill, smudge or touch. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
+#else
+        Text="8-bit normal layers. PNG exports are flat. No layered save, blend modes, groups, masks, selections, transforms, fill, smudge or touch. Closing discards the document. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
+#endif
         Margin=new(20),TextWrapping=Avalonia.Media.TextWrapping.Wrap } }.ShowDialog(this);
 }

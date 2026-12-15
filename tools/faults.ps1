@@ -1,5 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $cases = @(
+    'no-mask|Core|GM3'
+    'no-clip|Core|GM2'
+    'no-prefix|Core|GM5'
+    'ignore-adjustment|Core|AJ2'
+    'blank-merge|Core|MergeDownAndUndoEveryMode'
+    'bad-multiply|Core|BM1'
     'bad-inverse|Interaction|V1'
     'lost-anchor|Interaction|V1'
     'fractional|Interaction|V1'

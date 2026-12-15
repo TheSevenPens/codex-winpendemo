@@ -12,6 +12,7 @@ public sealed class LayerList(bool advanced = false, Func<Layer, Control>? thumb
     public event Action<Layer, LayerAction>? Requested;
     public event Action<Layer, int>? MoveRequested;
     public event Action<LayerRow>? RowCreated;
+    public event Action<Layer,Layer,bool>? TreeDrop;
 
     public void Refresh(Document document)
     {
@@ -58,8 +59,11 @@ public sealed class LayerList(bool advanced = false, Func<Layer, Control>? thumb
             for (int i = 0; i < Children.Count; i++)
             {
                 var target = (LayerRow)Children[i];
-                if (!new Rect(target.Bounds.Size).Contains(e.GetPosition(target))) continue;
-                if (target.Layer != layer) MoveRequested?.Invoke(layer, Children.Count - 1 - i);
+                if (!target.IsVisible || !new Rect(target.Bounds.Size).Contains(e.GetPosition(target))) continue;
+                if (target.Layer == layer) return;
+                if (TreeDrop != null)
+                    TreeDrop(layer,target.Layer,e.GetPosition(target).X >= target.Bounds.Width/3);
+                else MoveRequested?.Invoke(layer, Children.Count - 1 - i);
                 return;
             }
         };

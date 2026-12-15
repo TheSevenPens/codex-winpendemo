@@ -253,3 +253,22 @@ Fit / 200% p95 in ms with tool defaults. Each run uses 100 callbacks with three 
 | Import200.Pencil | 100 | 1.67 | 1.17/0.70 | 2.37 | 1.09 | 1 |
 
 The 2A rerun gave PF8 Round 3.69 / 6.10 / 8.06 / 7.03 ms and lift 42.69 ms. Eraser 4.29 / 4.92 / 2.92 / 4.75 ms and lift 33.87 ms. Stage 1 PF2 0.829 ms, zero extra dirty tiles.
+
+## Stage 3A compositing
+
+Windows x64, RTX 3060, 225%, 59 Hz reported, Release, December 14, 2026. Run `pwsh -NoProfile -File tools/run-checks.ps1 -Performance -Faults` on an idle desktop. See the [walkthrough](src/Pen.App.Stage3A/CHECKS.md). The depth workload uses a 4000 × 3000 document with twelve paint layers, two groups, a mask and an Invert adjustment above the active Multiply layer. It draws 100 callbacks per brush and zoom. The active path reuses 11 preceding root nodes across 2,961 tiles. The first stroke counts.
+
+The combined run failed. Stage 1 PF5.Opacity dropped one frame in trial two. Stage 2A and 2B passed five trials each. Stage 3A initially missed the 5 ms p95 work limit in four trials on Round at Fit, peaking at 6.95 ms. Faster Multiply and Invert math alone still left two failed trials. The final version also skips untouched pixels inside dirty tiles, reusing committed display colors until a stroke changes the tile. Runtime defaults and thresholds are unchanged.
+
+Stage 3A alone repeated five complete speed trials with 113/113 checks in each. The table gives the highest p95 application work in milliseconds across those five runs.
+
+| Brush | Fit | 200% |
+| --- | ---: | ---: |
+| Round | 1.36 | 0.87 |
+| Eraser | 1.30 | 1.73 |
+| Airbrush | 1.73 | 1.70 |
+| Pencil | 1.29 | 1.34 |
+
+The final five speed runs logged six long intervals overall. One occurred in the 40 depth workloads, Round at Fit in trial three, 38.36 ms after 1.50 ms work and a render ending at 1.62 ms. The others were in PF8, thumbnail and import tests. Those checks gate work and record callback gaps separately. A callback interval does not establish the cause or the exact physical display time.
+
+The separate 60-second hover/draw test passed 69/69 with no long intervals and maxima of 19.19/19.34 ms. Replay passed 9/9. Both dotnet run and a temporary working directory passed 64/64. Final Release tests passed 206/206. The full run caught 65 intentional faults and passed 104 gallery layouts. All six new faults were rechecked after optimization. The four-stage gate remains open. Physical pen and guarded injection were not exercised in this run.

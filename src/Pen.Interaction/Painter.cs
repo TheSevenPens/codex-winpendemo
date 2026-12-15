@@ -77,10 +77,19 @@ public sealed class Painter(Document document)
         }
     }
 
+    public bool PickCurrentLayer { get; set; }
     public void Pick(int x,int y)
     {
         if(x>=0 && y>=0 && x<document.Width && y<document.Height)
-            Color=document.Composite(x,y)&0xffffff;
+        {
+            if(!PickCurrentLayer) Color=document.Composite(x,y)&0xffffff;
+            else
+            {
+                uint p=document.LayerPixel(document.Current,y*document.Width+x),a=p>>24;
+                uint Straight(int n)=>a==0?0:Math.Min(255,(((p>>n)&255)*255+a/2)/a);
+                Color=Straight(0)|(Straight(8)<<8)|(Straight(16)<<16);
+            }
+        }
 #if FAULTS
         if(Faults.Has("no-pick")) Color=0;
 #endif
@@ -123,7 +132,8 @@ public sealed class Painter(Document document)
             active=Options[tool];
             if(!document.Begin(Color,active.Opacity,tool==Tool.Eraser || active.Erase))
             {
-                Message=document.Current.Visible ? "Layer locked" : "Layer hidden";
+                Message=!document.Current.IsVisible?"Layer hidden":document.Current.Kind!=LayerKind.Paint && !document.PaintingMask
+                    ?"Select a paint layer or a mask.":"Layer locked";
                 return;
             }
             Message="";

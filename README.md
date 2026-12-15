@@ -1,6 +1,6 @@
 # Windows pen tester and painters
 
-Stage 1 draws pressure, tilt and twist with five diagnostic brushes. Stage 2A adds a transformed canvas and layers. Stage 2B adds the painting tools, image import and flat PNG exports. Closing loses the layers and history. See the [launcher](LAUNCHER.md) for scope and progress.
+Stage 1 draws pressure, tilt and twist with five diagnostic brushes. Stage 2A adds a transformed canvas and layers. Stage 2B adds the painting tools, image import and flat PNG exports. [Stage 3A](src/Pen.App.Stage3A/CHECKS.md) adds blend modes, clipping, layer groups, masks, adjustments and Merge Down. Closing loses the layers and history. See the [launcher](LAUNCHER.md) for scope and progress.
 
 Build on Windows x64 with the .NET 10 SDK or a compatible newer SDK and .NET 10 runtime. The app is framework-dependent. Keep the executable with its build output. WinPenKit is pinned at `e5a7f61b78d64d6a77249b27bd76975af4d6cb4c`.
 
@@ -11,11 +11,12 @@ dotnet run --project src/Pen.ControlGallery -c Release
 dotnet run --project src/Pen.App.Stage1 -c Release
 dotnet run --project src/Pen.App.Stage2A -c Release
 dotnet run --project src/Pen.App.Stage2B -c Release
+dotnet run --project src/Pen.App.Stage3A -c Release
 ```
 
-Stage 1, 2A and 2B prefer Windows native OpenGL and fall back to ANGLE and software. Add `--renderer=angle` to the app arguments to compare with ANGLE on the same system. Keep the monitor, zoom, driver, scale and refresh rate fixed when comparing.
+Stages 1, 2A, 2B and 3A prefer Windows native OpenGL and fall back to ANGLE and software. Add `--renderer=angle` to the app arguments to compare with ANGLE on the same system. Keep the monitor, zoom, driver, scale and refresh rate fixed when comparing.
 
-Use `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` for the [extended release gate](SPEED.md#reproducing-the-release-gate). Allow about 15 minutes on an idle desktop. Each stage runs five consecutive speed trials plus a separate 60-second hover and drawing test. See `artifacts/performance-<timestamp>` for the display configuration, per-trial logs and any failures.
+Use `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` for the [extended release gate](SPEED.md#reproducing-the-release-gate). Allow about 30 minutes on an idle desktop. Each stage runs five consecutive speed trials plus a separate 60-second hover and drawing test. See `artifacts/performance-<timestamp>` for the display configuration, per-trial logs and any failures.
 
 For UI development, follow the [shared control guide](src/Pen.Controls/README.md) and try the examples in Pen.ControlGallery before integrating a control into a stage.
 

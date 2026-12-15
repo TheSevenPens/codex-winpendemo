@@ -5,6 +5,36 @@ public class WorkflowTests
 {
     [Theory]
     [InlineData(1d)] [InlineData(1.25)] [InlineData(1.5)] [InlineData(2d)] [InlineData(2.25)] [InlineData(3d)]
+    public void CompositeStrokeAtScale(double scale)
+    {
+        var view=new Viewport(64,64,scale);
+        var (x,y)=view.Local(110+42*scale,30+49*scale,110,30,10,17);
+        int center=(int)y*view.PixelWidth+(int)x;
+        foreach(bool pass in new[]{false,true})
+        {
+            var d=new Document(view.PixelWidth,view.PixelHeight);
+            var baseLayer=d.Current;
+            baseLayer.Pixels[center]=0xff708090;
+            d.Wrap();d.SetPassThrough(pass);d.AddMask();
+            d.AddAdjustment(LayerKind.Invert);
+            d.Select(baseLayer);d.Add();d.ToggleClip();d.SetBlend(BlendMode.Multiply);
+            var painter=new Painter(d){Color=0x0080ff};
+            painter.Current.Size=16;
+            var down=new Sample {X=x,Y=y,Pressure=1,Phase=Phase.Down};
+            uint before=d.Composite((int)x,(int)y);
+            painter.Feed(down);
+            uint live=d.Composite((int)x,(int)y);
+            Assert.NotEqual(before,live);
+            Assert.Equal(0xff000000u,d.Composite((int)x+1,(int)y));
+            painter.Feed(down with {Phase=Phase.Up});
+            Assert.Equal(live,d.Composite((int)x,(int)y));
+            d.Undo();
+            Assert.Equal(before,d.Composite((int)x,(int)y));
+        }
+    }
+
+    [Theory]
+    [InlineData(1d)] [InlineData(1.25)] [InlineData(1.5)] [InlineData(2d)] [InlineData(2.25)] [InlineData(3d)]
     public void T5_T6_Workflow(double scale)
     {
         var d=new Document(128,128);

@@ -1,17 +1,17 @@
 namespace Pen.Core;
 
-public sealed class Layer(string name, int length)
+public sealed partial class Layer(string name, int length)
 {
     public int Version { get; internal set; }
     public string Name { get; internal set; } = name;
-    public uint[] Pixels { get; } = new uint[length];
+    public uint[] Pixels { get; internal set; } = new uint[length];
     public double Opacity { get; internal set; } = 1;
     public bool Visible { get; internal set; } = true;
     public bool Locked { get; internal set; }
     public bool AlphaLock { get; internal set; }
 }
 
-public sealed class Document
+public sealed partial class Document
 {
     public const int Tile=64;
     public int Width { get; }
@@ -52,8 +52,13 @@ public sealed class Document
         return (x,y,Math.Min(Tile,Width-x),Math.Min(Tile,Height-y));
     }
 
-    private void Invalidate()
+    private void Invalidate(bool structural=true)
     {
+        if(structural)
+        {
+            plan=null;
+            backdrop=null;
+        }
         for(int i=0;i<Columns*((Height+Tile-1)/Tile);i++) Dirty.Add(i);
     }
 
@@ -82,6 +87,7 @@ public sealed class Document
 #if FAULTS
         if(Faults.Has("lost-undo")) { return; }
 #endif
+        backdrop=null;
         last.Value.Undo();
         future.Push(last.Value);
         past.RemoveLast();
@@ -92,6 +98,7 @@ public sealed class Document
     {
         Cancel();
         if(!future.TryPeek(out var edit)) return;
+        backdrop=null;
         edit.Redo();
         past.AddLast(future.Pop());
         Revision++;
@@ -99,7 +106,7 @@ public sealed class Document
 
     public void Select(Layer layer)
     {
-        if(layers.Contains(layer)) { Cancel();Current=layer; }
+        if(layers.Contains(layer)) { Cancel();if(Current!=layer)backdrop=null;Current=layer;maskTarget=null; }
     }
 
     private void Change(Action undo,Action redo,long bytes=128)
@@ -121,12 +128,14 @@ public sealed class Document
         var old=Current;
         int index=layers.IndexOf(old)+1;
         var next=layer??new Layer($"Layer {++serial}",Width*Height);
+        next.Parent=old.Parent;
         Change(()=>{ layers.Remove(next);Current=old; },
             ()=>{layers.Insert(index,next);Current=next;},next.Pixels.LongLength*4);
     }
 
     public void Duplicate()
     {
+        if(advanced) { DuplicateTree();return; }
         var copy=new Layer(Current.Name+" copy",Width*Height) { Visible=Current.Visible,
             Opacity=Current.Opacity,Locked=Current.Locked,AlphaLock=Current.AlphaLock };
         Current.Pixels.CopyTo(copy.Pixels,0);
@@ -135,6 +144,7 @@ public sealed class Document
 
     public void Move(Layer layer,int index)
     {
+        if(advanced && index>=0 && index<layers.Count) { MoveTree(layer,layers[index]);return; }
         int old=layers.IndexOf(layer);
         if(old<0 || index<0 || index>=layers.Count || index==old) return;
         var selected=Current;
@@ -164,7 +174,9 @@ public sealed class Document
     public bool Clear()
     {
         var layer=Current;
-        if(!layer.Visible || layer.Locked || layer.AlphaLock) return false;
+        if(!Editable(layer)) return false;
+        if(PaintingMask) { ClearMask(layer);return true; }
+        if(layer.Kind!=LayerKind.Paint || layer.AlphaLock) return false;
         var old=layer.Pixels.ToArray();
         Change(()=>{old.CopyTo(layer.Pixels,0);layer.Version++;},()=>{Array.Clear(layer.Pixels);layer.Version++;},old.LongLength*4);
         return true;
@@ -172,6 +184,7 @@ public sealed class Document
 
     public void Delete()
     {
+        if(advanced) { DeleteTree();return; }
         if(layers.Count==1) return;
         var old=Current;
         int index=layers.IndexOf(old);
@@ -195,7 +208,7 @@ public sealed class Document
             throw new ArgumentOutOfRangeException(nameof(value));
         if (value == previewOpacity) return;
         previewOpacity = value;
-        Invalidate();
+        Invalidate(false);
     }
 
     public void SetOpacity(Layer layer,double value)
@@ -207,7 +220,14 @@ public sealed class Document
     public bool Begin(uint rgb,double strength,bool removing)
     {
         Cancel();
-        if(!Current.Visible || Current.Locked || (removing && Current.AlphaLock)) return false;
+        if(!Editable(Current) || (!PaintingMask && (Current.Kind!=LayerKind.Paint || removing && Current.AlphaLock))) return false;
+        strokeMask=PaintingMask;
+        if(strokeMask)
+        {
+            int r=(byte)rgb,g=(byte)(rgb>>8),b=(byte)(rgb>>16);
+            shade=removing?0:(Math.Max(r,Math.Max(g,b))+Math.Min(r,Math.Min(g,b)))*.5f;
+        }
+        if(advanced) StartComposite();
         RedrawnTiles=0;
         target=Current;
         color=rgb;
@@ -361,6 +381,7 @@ public sealed class Document
     // Resolve the live mask once per tile and composite directly into the upload buffer.
     public bool RenderTile(int id,int[] bgra)
     {
+        if(advanced) return RenderTree(id,bgra);
         var (x,y,w,h)=Bounds(id);
         masks.TryGetValue(id,out var coverage);
         Array.Fill(bgra,-1,0,w*h);
@@ -393,6 +414,7 @@ public sealed class Document
 
     public uint Composite(int x,int y,bool paper=true)
     {
+        if(advanced) return CompositeTree(x,y,paper);
         float r=paper?255:0,g=r,b=r,a=r;
         int offset=y*Width+x;
         for(int i=0;i<layers.Count;i++)
@@ -416,11 +438,15 @@ public sealed class Document
     {
         foreach(var tile in masks.Values) { Array.Clear(tile);spare.Push(tile); }
         masks.Clear();touched.Clear();target=null;
+        strokeMask=false;
+        cache=null;
     }
 
     public void Cancel()
     {
         PreviewOpacity(null);
+        PreviewBlend(null);
+        PreviewAdjustment(null);
         if(!Active) return;
         Dirty.UnionWith(touched);
         Release();
@@ -435,6 +461,9 @@ public sealed class Document
         if(Faults.Has("double-alpha")) { opacity*=opacity; }
 #endif
         var ids=touched.ToArray();
+        if(backdrop!=null)
+            foreach(int id in ids)backdrop.Screen[id]=null;
+        if(strokeMask) { CommitMask(layer,ids);return; }
         var old=new uint[ids.Length*Tile*Tile];
         void Swap()
         {
@@ -451,7 +480,7 @@ public sealed class Document
                 }
             }
             layer.Version++;
-            Current=layer;
+            Current=layer;maskTarget=null;
         }
         void CommitTile(int t)
         {
