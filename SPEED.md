@@ -113,6 +113,17 @@ The installed Avalonia Skia backend defaults to a 29,491,200-byte resource cache
 
 In separate uninstrumented minutes Stage 2B recorded eight gaps with the default and zero with 128 MiB. Reversing the order for Stage 2A gave zero with 128 MiB and two with the default. This result supports cache pressure as a contributor on this machine. Repeat on target hardware before choosing a budget, especially with integrated graphics or several windows.
 
+### Stage 2A first stroke after tool selection · 2026-12-14
+
+The earlier suite recorded a long first interval in FastFit.Round in five consecutive runs. The shortcut checks immediately before that workload switch from Round to Eraser and back. Each selection used to recreate nine slider and value rows plus the taper checkbox, leaving layout work for the next frame. Stage 2A now retains these controls. It cancels outgoing previews before changing the selected tool, then refreshes values and constraints. Bracket resizing uses the same controls.
+
+| Stage 2A Round at Fit | Long intervals / 495 | Maximum interval per run (ms) |
+| --- | ---: | --- |
+| Previous release gate | 5 | 31.81, 40.52, 33.38, 33.39, 35.89 |
+| Reused controls | 0 | 17.74, 18.85, 20.05, 18.90, 20.33 |
+
+The first callback interval remains measured. No delay, warmup or threshold change was added. One preliminary run saw a separate 27.00 ms Eraser gap at interval 39. In the final Stage 2A verification all five speed runs passed 40/40 with zero long intervals across the measured workloads. The sustained minute passed 36/36 with zero gaps across 3,601 intervals (hover maximum 21.86 ms, drawing maximum 19.39 ms). Replay passed 9/9 and all 181 solution tests passed. Stage 1 and 2B were unchanged and their performance runs were not repeated for this change.
+
 ### Reproducing the release gate
 
 Run `pwsh -NoProfile -File tools/run-checks.ps1 -Performance` on an interactive Windows desktop. Keep the test windows visible and leave the machine idle. The extended run includes solution tests, gallery layouts, stage window checks and replays. It launches each stage in a fresh process for each of five consecutive `--selftest --speed` runs and one `--selftest --sustain` run. All five must pass. The runner retains failures and continues the remaining performance trials. The shorter default command still runs one speed trial per stage. Hardware injection and deliberate fault builds remain separate opt-ins.

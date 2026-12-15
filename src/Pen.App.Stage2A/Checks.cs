@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Pen.Controls;
+using Pen.Interaction;
 using WinPenKit;
 using WinPenKit.Diagnostics;
 using System.Text.Json;
@@ -149,6 +150,8 @@ internal sealed partial class PainterWindow
         Feed(new Pen.Core.Sample { Phase=Pen.Core.Phase.Up },true);
         ReleaseKey(Avalonia.Input.Key.E);
         test.Check("Keys.E",tapped && held && tools.SelectedId=="Round" && painter.Tool==Pen.Interaction.Tool.Round,"tap, B, temporary erasing stroke");
+        test.Check("Tools.Reuse",controls.SequenceEqual(options.Children.OfType<NumericSetting>()),
+            "switching tools retains the numeric controls");
         if(args.Contains("--inject") && !await Inject(test,handle))
         {
             test.Skip("inject","foreground or injection target unavailable");
@@ -159,9 +162,35 @@ internal sealed partial class PainterWindow
             Pen.Replay.SustainedInput.EnvironmentInfo(test,RenderScaling);
         if(args.Contains("--speed")) await Measure(test);
         if(args.Contains("--sustain")) await Sustain(test);
+        CheckBrushFields(test,controls);
         int code=test.AllPassed?0:1;
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"selftest.json"),JsonSerializer.Serialize(new { code,results=test.Format() }));
         test.Emit();
         return code;
+    }
+
+    private void CheckBrushFields(SelfTest test,NumericSetting[] controls)
+    {
+        // Run after timing so these extra edits cannot warm up the first measured stroke.
+        var round=painter.Options[Tool.Round]=new Settings { Size=16, High=.8 };
+        var eraser=painter.Options[Tool.Eraser]=new Settings { Size=40, High=.4, EndTaper=true };
+        Choose(Tool.Round);
+        var editor=controls[0].GetVisualDescendants().OfType<TextBox>().Single();
+        editor.Text="27";
+        bool preview=round.Size==27 && controls[0].IsEditing;
+        Choose(Tool.Eraser);
+        test.Check("Tools.CancelPreview", preview && round.Size==16 && eraser.Size==40 &&
+            !controls[0].IsEditing && controls[0].Value==40 && endTaper.IsChecked==true,
+            "switch cancels the old preview and displays eraser settings");
+
+        var low=controls[2].GetVisualDescendants().OfType<Slider>().Single();
+        low.Value=90;
+        ToolKey(new Avalonia.Input.KeyEventArgs { Key=Avalonia.Input.Key.OemCloseBrackets });
+        bool resized=eraser.Size>40 && controls[0].Value==eraser.Size && board.Radius==eraser.Size/2;
+        Choose(Tool.Round);
+        test.Check("Tools.Independent", resized && eraser.Low==.39 && round.Low==0 &&
+            controls[0].Value==16 && low.Value==0 && endTaper.IsChecked==false &&
+            controls.SequenceEqual(options.Children.OfType<NumericSetting>()),
+            "bracket resize and constrained edits affect only the selected tool");
     }
 }
