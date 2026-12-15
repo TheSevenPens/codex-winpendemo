@@ -77,6 +77,28 @@ internal sealed partial class PainterWindow
         if(board.Paths || vector)board.InvalidateVisual();
     }
 
+    private static void MeasureVectorErase(SelfTest test)
+    {
+        // Report the release work separately. Sampling the cursor is not erasure.
+        var d=new Document(2048,1536);d.AddVector();
+        var scene=Enumerable.Range(0,2000).Select(i=>{
+            int x=i%50*40+10,y=i/50*36+10;
+            return new InkStroke(0,1,Enumerable.Range(0,21).Select(j=>new InkPoint(x+j,y,3)).ToArray());
+        }).ToArray();
+        void Trial(string name,InkStroke[] strokes,InkPoint[] swipe,EraseMode mode)
+        {
+            d.ReplaceLines(strokes);
+            int count=d.Count;
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            bool cut=d.EraseLines(swipe,mode,EraseScope.Current);
+            var ms=timer.Elapsed.TotalMilliseconds;
+            test.Check("Vec."+name,cut && d.Count==count+1 && ms<150,$"{strokes.Length} strokes, {swipe.Length} samples, release work {ms:F2} ms");
+        }
+        Trial("Dense",scene,[new(17,0,4),new(17,1535,4)],EraseMode.WholeLine);
+        var thick=new InkStroke(0,1,Enumerable.Range(0,190).Select(i=>new InkPoint(i*10+60,768,180)).ToArray());
+        Trial("Thick",[thick],Enumerable.Range(0,120).Select(j=>new InkPoint(940,709+j,20)).ToArray(),EraseMode.Touched);
+    }
+
     private async Task CheckVectors(SelfTest test)
     {
         var page=new Page("Vector test",new Document(210,110),new());InsertPage(page);

@@ -267,6 +267,9 @@ internal sealed partial class PainterWindow
         await CheckDepth(test);
 #if STAGE4A
         if(args.Contains("--speed"))CheckSwitchTime(test);
+#if STAGE5A
+        if(args.Contains("--speed"))MeasureVectorErase(test);
+#endif
 #endif
 #endif
         int code=test.AllPassed?0:1;

@@ -207,6 +207,9 @@ internal sealed partial class PainterWindow : Window
     private void Mouse(object? sender,PointerEventArgs e)
     {
         if(e.Pointer.Type!=PointerType.Mouse) return;
+#if STAGE5B
+        modifiers=e.KeyModifiers;
+#endif
         var point=e.GetPosition(board);
         bool down=e.GetCurrentPoint(board).Properties.IsLeftButtonPressed;
         if(e is PointerPressedEventArgs && down) { board.Focus();e.Pointer.Capture(board); }

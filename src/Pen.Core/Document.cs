@@ -67,7 +67,7 @@ public sealed partial class Document
     public long StateId {get;private set;}
     private static long sequence;
     private sealed record Edit(Action Undo,Action Redo,long Cost,long Before=0,long After=0);
-    public long Memory=>Bytes+layers.Sum(l=>4L*l.Pixels.Length+(l.Mask?.Length??0));
+    public long Memory=>Bytes+layers.Sum(l=>4L*l.Pixels.Length+(l.Mask?.Length??0)+(l.Strokes?.Sum(s=>s.Cost)??0));
     public void RefreshAll()=>Invalidate();
     public void ReleaseDisplay(){cache=null;backdrop=null;spare.Clear();}
     public long Oldest=>past.First?.Value.After??long.MaxValue;
@@ -186,6 +186,7 @@ public sealed partial class Document
 
     public void Lock(Layer layer,bool alpha=false)
     {
+        if(layer.Unknown!=null)return;
         bool old=alpha?layer.AlphaLock:layer.Locked;
         void Set(bool value) { if(alpha) layer.AlphaLock=value; else layer.Locked=value; }
         Change(()=>Set(old),()=>Set(!old));

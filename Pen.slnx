@@ -2,6 +2,7 @@
   <Project Path="src/Pen.App.Stage4A/Pen.App.Stage4A.csproj" />
   <Project Path="src/Pen.App.Stage4B/Pen.App.Stage4B.csproj" />
   <Project Path="src/Pen.App.Stage5A/Pen.App.Stage5A.csproj" />
+  <Project Path="src/Pen.App.Stage5B/Pen.App.Stage5B.csproj" />
   <Project Path="src/Pen.ControlGallery/Pen.ControlGallery.csproj" />
   <Project Path="src/Pen.Controls/Pen.Controls.csproj" />
   <Project Path="src/Pen.Core/Pen.Core.csproj" />

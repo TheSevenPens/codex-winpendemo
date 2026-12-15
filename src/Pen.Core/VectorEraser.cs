@@ -115,10 +115,10 @@ public sealed partial class Document
             InkPoint[] Slice(double a,double b)=>[At(a),..pts.Skip((int)a+1).Take((int)Math.Ceiling(b)-(int)a-1),At(b)];
             if(closed && keep.Count>=2 && keep[0].A==0 && keep[^1].B==n)
             {
-                result.Add(s with{Points=[..Slice(keep[^1].A,n),..Slice(0,keep[0].B).Skip(1)],TrimStart=true,TrimEnd=true});
+                result.Add(s with{Anchors=null,Points=[..Slice(keep[^1].A,n),..Slice(0,keep[0].B).Skip(1)],TrimStart=true,TrimEnd=true});
                 keep.RemoveAt(keep.Count-1);keep.RemoveAt(0);
             }
-            foreach(var (a,b) in keep)result.Add(s with{Points=Slice(a,b),TrimStart=a>0 || s.TrimStart,TrimEnd=b<n || s.TrimEnd});
+            foreach(var (a,b) in keep)result.Add(s with{Anchors=null,Points=Slice(a,b),TrimStart=a>0 || s.TrimStart,TrimEnd=b<n || s.TrimEnd});
         }
         if(changed)ReplaceLines(result.ToArray());
         return changed;

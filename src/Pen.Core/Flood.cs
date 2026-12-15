@@ -30,7 +30,7 @@ public sealed partial class Document
         return data;
     }
 
-    public byte[] Flood(int x,int y,int tolerance=0,bool contiguous=true,bool visible=false,int gaps=0,int expand=0,bool smooth=false)
+    public byte[] Flood(int x,int y,int tolerance=0,bool contiguous=true,bool visible=false,int gaps=0,int expand=0,bool smooth=false,bool[]? walls=null)
     {
         var match=new byte[Width*Height];
         if((uint)x>=Width || (uint)y>=Height)return match;
@@ -50,7 +50,7 @@ public sealed partial class Document
                     for(int n=0;n<32;n+=8)
                         if(Math.Abs((int)(byte)(sample>>n)-(byte)(pixel>>n))>tolerance){same=false;break;}
                 }
-                if(same)match[i]=255;else blocked=true;
+                if(same && walls?[i]!=true)match[i]=255;else blocked=true;
             }
             if(blocked)Interlocked.Exchange(ref barrier,1);
         });

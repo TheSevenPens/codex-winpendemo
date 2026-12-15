@@ -12,6 +12,8 @@ public sealed class ToolGroup : Border
 
     public event Action<string>? Invoked;
 
+    public void ShowSelection(bool visible)=>selected.Select(visible);
+
     public string SelectedId
     {
         get => selected.Id;

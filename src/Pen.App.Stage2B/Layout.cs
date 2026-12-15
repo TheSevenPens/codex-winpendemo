@@ -40,7 +40,14 @@ internal sealed partial class PainterWindow
     {
         tools.SelectedId=picker || alt ? "pick" : "brush";
 #if STAGE3C
-        if(regionTool!=null)tools.SelectedId=regionTool;
+        if(regionTool is "select" or "bucket" or "transform")tools.SelectedId=regionTool;
+#if STAGE5B
+        if(objectTools!=null)
+        {
+            if(ObjectTool)objectTools.SelectedId=regionTool!;
+            tools.ShowSelection(!ObjectTool);objectTools.ShowSelection(ObjectTool);
+        }
+#endif
 #endif
         modes.SelectedId=painter.Current.Erase ? "erase" : "paint";
         brushTypes.SelectedId=painter.Tool switch

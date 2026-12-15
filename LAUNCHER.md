@@ -12,6 +12,10 @@
 | [Stage 3A · Compositing](src/Pen.App.Stage3A) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3a-compositing.md) | [Performance report](SPEED.md#stage-3a-compositing) | Pending | [Self-test](src/Pen.App.Stage3A/DepthChecks.cs) · [Checklist](src/Pen.App.Stage3A/CHECKS.md) | Pending |
 | [Stage 3B · Moving paint](src/Pen.App.Stage3B) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3b-brushes-that-move-paint.md) | [Performance report](SPEED.md#stage-3b-brushes) | Pending | [Brush tests](tests/Pen.Interaction.Tests/BrushDepthTests.cs) · [Checklist](src/Pen.App.Stage3B/CHECKS.md) | Pending |
 | [Stage 3C · Selections and transforms](src/Pen.App.Stage3C) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3c-selections-and-transforms.md) | [Performance report](SPEED.md#stage-3c-selections-and-transforms) | Pending | [Window checks](src/Pen.App.Stage3C/RegionChecks.cs) · [Checklist](src/Pen.App.Stage3C/CHECKS.md) | Pending |
+| [Stage 4A · Documents and tabs](src/Pen.App.Stage4A) | [Test notes](STAGE-4-5.md) | Pending | [Regression tests](tests/Pen.Core.Tests/PagesTests.cs) | Pending |
+| [Stage 4B · Saving and recovery](src/Pen.App.Stage4B) | [Test notes](STAGE-4-5.md) | Pending | [Regression tests](tests/Pen.Core.Tests/StorageTests.cs) | Pending |
+| [Stage 5A · Vector layers](src/Pen.App.Stage5A) | [Test notes](STAGE-4-5.md) | Pending | [Regression tests](tests/Pen.Core.Tests/VectorTests.cs) | Pending |
+| [Stage 5B · Vector editing](src/Pen.App.Stage5B) | [Test notes](STAGE-4-5.md) | Pending | [Regression tests](tests/Pen.Core.Tests/ObjectTests.cs) | Pending |
 
 Run `dotnet run --project src/Pen.App.Stage1` or `dotnet run --project src/Pen.App.Stage2A`. Append `-- --selftest` for the live window checks.
 
@@ -167,3 +171,11 @@ Run `dotnet run --project src/Pen.App.Stage5A -c Release`.
 Use Layer → New vector layer or ◇+. The View menu controls the path overlay. Mark reference layers from Layer and use Whole line, Up to intersection or Touched part only. Drag across centerlines, then undo. A brush in erase mode and the eraser end also use vector erasure. The orange guide tracks the current swipe. Its cut commits on release. Transform whole strokes or rasterize for partial pixel edits. Save as .ora to keep the editable paths. Stage 4B treats vector payloads as locked fallbacks.
 
 This implementation stores sampled centerlines and per-dab appearance, with linear intersection tests. It does not certify cubic root precision or live eraser frame budgets. Smudge and Blender require pixels.
+
+## Stage 5B · Shapes and editable objects
+
+Run `dotnet run --project src/Pen.App.Stage5B -c Release`.
+
+Use Vector or the second tool row. Draw a line, rectangle or ellipse with Shift to constrain or Alt to center. Tap successive points for a polyline, then Finish line. Switch to Object and tap a path or drag a selection. Drag its centerline to move it, the lower-right handle to scale, or the upper handle to rotate. Use Ctrl+A, Ctrl+C, Ctrl+V or Delete in Object mode. Change width, brush, opacity or foreground color in the dock.
+
+Use Control points to pick a path. Tap again to insert a point. Use Switch corner to expose tangent handles, then Move or insert to drag them. Select end points and choose Connect selected ends, or use Connect to drag between ends. Fill on a pixel layer with a reference vector layer, comparing Include path on and off. See [the review and test notes](STAGE-4-5.md).

@@ -86,6 +86,9 @@ internal sealed partial class PainterWindow
     private void LeaveRegion()
     {
         if(regionTool==null)return;
+        #if STAGE5B
+        ResetObjects();
+#endif
         regionDown=false;regionTool=null;centerKey=false;
         overlay.Path.Clear();overlay.Hover=null;overlay.SetFloat(null);board.Guides=painter;
         if(floating!=null){floating.Cancel();floating=null;Flush();}
@@ -128,9 +131,20 @@ internal sealed partial class PainterWindow
     private void RegionOptions()
     {
         regionPanel.Children.Clear();
+        #if STAGE5B
+        if(ObjectTool){ObjectOptions();return;}
+#endif
         regionPanel.Children.Add(new TextBlock{FontWeight=FontWeight.SemiBold,
             Text=regionTool switch {"select"=>"SELECTION","bucket"=>"FILL",_=>"TRANSFORM"}});
         if(regionTool=="transform"){TransformOptions();return;}
+#if STAGE5B
+        if(regionTool=="bucket")
+        {
+            Switch("Reference layers",refOnly,v=>refOnly=v);
+            Switch("Fill up to vector path",pathFill,v=>pathFill=v);
+            Switch("Include path",includePath,v=>includePath=v);
+        }
+#endif
         if(regionTool=="select")
         {
             var shapes=new CompactSelector<SelectionShape>("Shape",Enum.GetValues<SelectionShape>(),shape,labelWidth:58);
@@ -174,6 +188,9 @@ internal sealed partial class PainterWindow
     private bool RegionKey(Key key)
     {
         if(regionTool==null)return false;
+#if STAGE5B
+        if(ObjectTool && ObjectKey(key))return true;
+#endif
         if(key==Key.C && modifiers==KeyModifiers.None){centerKey=true;return true;}
         if(key==Key.Escape)
         {
@@ -197,6 +214,9 @@ internal sealed partial class PainterWindow
     {
         if(regionTool==null)return false;
         var p=board.View.Inverse(screen.X*board.Scale,screen.Y*board.Scale);
+        #if STAGE5B
+        if(ObjectTool){ObjectInput(new(p.X,p.Y,painter.Current.Size),phase);return true;}
+#endif
         if(floating!=null){TransformInput(p,phase);return true;}
         var path=overlay.Path;
         if(shape==SelectionShape.Polygon && path.Count>0 && phase is Phase.Hover or Phase.Up or Phase.Move)
@@ -215,7 +235,11 @@ internal sealed partial class PainterWindow
             if(regionTool=="bucket" || shape==SelectionShape.Wand)
             {
                 if((uint)x>=Doc.Width || (uint)y>=Doc.Height)return true;
+                #if STAGE5B
+                if(regionTool=="bucket")Edit(()=>notice.Text=Doc.ReferenceFill(x,y,painter.Color,tolerance,visibleReference,refOnly,pathFill,includePath,gaps,expand,smooth)?"":"Check the target and reference layers.");
+#else
                 if(regionTool=="bucket")Edit(()=>notice.Text=Doc.Fill(x,y,painter.Color,tolerance,visibleReference,gaps,expand,smooth)?"":"Layer is locked or hidden.");
+                #endif
                 else {Doc.ReplaceSelection(Doc.Flood(x,y,tolerance,contiguous,visibleReference,smooth:smooth),gestureMode,feather);UpdateOutline();}
                 return true;
             }

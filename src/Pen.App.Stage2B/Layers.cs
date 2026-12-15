@@ -31,8 +31,13 @@ internal sealed partial class PainterWindow
             if(!Doc.Clear()) notice.Text=$"{Doc.Current.Name} is hidden or locked.";
             else Flush();
         });
+        #if STAGE4A
+        Register("add","New layer","",()=>AddPaint(false));
+        Register("copy","Duplicate","",()=>AddPaint(true));
+#else
         Register("add","New layer","",()=>Edit(()=>Doc.Add()));
         Register("copy","Duplicate","",()=>Edit(Doc.Duplicate));
+        #endif
         Register("delete","Delete layer","",()=>Edit(Doc.Delete));
         Register("rename","Rename…","",()=>Rename(Doc.Current));
         Register("visible","Hide or show","",()=>Edit(()=>Doc.Visibility(Doc.Current)));
@@ -49,6 +54,9 @@ internal sealed partial class PainterWindow
     {
         layerOpacity.Cancel();
         Doc.Select(l);
+#if STAGE5B
+        if(ObjectTool){ResetObjects();RefreshObjects();}
+#endif
         layerOpacity.Value=l.Opacity*100;
         layerList.Refresh(Doc);
         RefreshComposition();

@@ -20,10 +20,11 @@ public readonly record struct InkPoint(double X,double Y,double Size,double Amou
     }
 }
 
-public sealed record InkStroke(uint Color,double Opacity,InkPoint[] Points,string Brush="Round",bool TrimStart=false,bool TrimEnd=false)
+public sealed record InkStroke(uint Color,double Opacity,InkPoint[] Points,string Brush="Round",bool TrimStart=false,bool TrimEnd=false,Knot[]? Anchors=null)
 {
-    public InkStroke Map(Mapping m,bool scale)=>this with{Points=Points.Select(p=>p.Map(m,scale)).ToArray()};
-    public long Cost=>128L+Points.Length*128L;
+    public InkStroke Map(Mapping m,bool scale)=>this with{Anchors=Anchors?.Select(k=>k.Map(m,scale)).ToArray(),Points=Points.Select(p=>p.Map(m,scale)).ToArray()};
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long Cost=>128L+Points.Length*128L+(Anchors?.Length??0)*168L;
 }
 
 public sealed partial class Layer
@@ -68,12 +69,26 @@ public sealed partial class Document
     public void StampPoint(InkPoint p)=>Dab(p.X+p.Dx,p.Y+p.Dy,p.Size,p.Amount,p.Flow,p.Hardness,p.Aspect,p.Angle,p.Grain,p.Tip,p.Flip,p.Scale);
 
     private static bool OutsideEnd(InkPoint p,InkPoint next,double x,double y)=>(x-p.X)*(next.X-p.X)+(y-p.Y)*(next.Y-p.Y)<0;
-    private uint[] PaintLines(IEnumerable<InkStroke> strokes)
+    private HashSet<int> LineTiles(IEnumerable<InkStroke> strokes)
+    {
+        var ids=new HashSet<int>();
+        foreach(var s in strokes)foreach(var p in s.Points)
+        {
+            double r=(p.Size/2+1)*Math.Max(1,p.Aspect);
+            int x0=Math.Max(0,(int)(p.X+p.Dx-r))/Tile,y0=Math.Max(0,(int)(p.Y+p.Dy-r))/Tile;
+            int x1=Math.Min(Width-1,(int)(p.X+p.Dx+r))/Tile,y1=Math.Min(Height-1,(int)(p.Y+p.Dy+r))/Tile;
+            for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)ids.Add(y*Columns+x);
+        }
+        return ids;
+    }
+
+    private uint[] PaintLines(IEnumerable<InkStroke> strokes,HashSet<int>? tiles=null)
     {
         var scratch=new Document(Width,Height,initialLayers:1);
         foreach(var s in strokes)
         {
             scratch.Begin(s.Color,s.Opacity,false);
+            scratch.redraw=tiles;
             foreach(var point in s.Points)scratch.StampPoint(point);
             foreach(int id in scratch.touched)
             {
@@ -97,12 +112,41 @@ public sealed partial class Document
     public void ReplaceLines(InkStroke[] lines,byte[]? moved=null)
     {
         var l=Current;if(l.Strokes is not {} old || !Editable(l) || PaintingMask)return;
-        var pixels=l.Pixels;var next=PaintLines(lines);var prior=Selection;
-        void Set(InkStroke[] strokes,uint[] image,byte[]? selection)
+        var changed=new HashSet<InkStroke>(old,ReferenceEqualityComparer.Instance);
+        changed.SymmetricExceptWith(lines);
+        if(changed.Count==0)return;
+        var tiles=LineTiles(changed);
+        var next=PaintLines(lines,tiles);
+        var prior=Selection;
+        var delta=new uint[tiles.Count*Tile*Tile];
+        int offset=0;
+        foreach(int id in tiles)
         {
-            Current=l;l.Strokes=strokes;l.Pixels=image;l.Version++;Selection=selection;
+            var (x,y,w,h)=Bounds(id);
+            for(int j=0;j<h;j++)Array.Copy(next,(y+j)*Width+x,delta,offset+j*Tile,w);
+            offset+=Tile*Tile;
         }
-        Change(()=>Set(old,pixels,prior),()=>Set(lines,next,moved??prior),pixels.Length*4L+old.Sum(s=>s.Cost));
+        void Swap(InkStroke[] strokes,byte[]? selection)
+        {
+            Current=l;l.Strokes=strokes;l.Version++;Selection=selection;
+            backdrop=null;
+            int off=0;
+            foreach(int id in tiles)
+            {
+                Dirty.Add(id);
+                var (x,y,w,h)=Bounds(id);
+                for(int j=0;j<h;j++)for(int i=0;i<w;i++)
+                {
+                    int a=(y+j)*Width+x+i,b=off+j*Tile+i;
+                    (l.Pixels[a],delta[b])=(delta[b],l.Pixels[a]);
+                }
+                off+=Tile*Tile;
+            }
+        }
+        void UndoLines()=>Swap(old,prior);
+        void RedoLines()=>Swap(lines,moved??prior);
+        Cancel();RedoLines();
+        Record(new(UndoLines,RedoLines,delta.Length*4L+changed.Sum(s=>s.Cost)));
     }
 
     private int Relation(InkStroke line)

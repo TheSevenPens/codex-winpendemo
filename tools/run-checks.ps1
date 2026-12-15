@@ -38,9 +38,13 @@ try {
             $result = $LASTEXITCODE
             $required = if ($mode -eq '--sustain') { 'Sustain.Ink' } elseif ($app -eq 'Pen.App.Stage1') { 'PF5.Rotation' } else { 'PF8.Round' }
             if (!(Test-Path $file) -or !(Select-String -Path $file -SimpleMatch $required -Quiet) -or
-                ($app -in 'Pen.App.Stage3C','Pen.App.Stage4A','Pen.App.Stage4B','Pen.App.Stage5A' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'Fill.Full' -Quiet)) -or
-                ($app -in 'Pen.App.Stage3B','Pen.App.Stage3C','Pen.App.Stage4A','Pen.App.Stage4B','Pen.App.Stage5A' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'PF9.Radial64.Round' -Quiet)) -or
-                ($app -in 'Pen.App.Stage3A','Pen.App.Stage3B','Pen.App.Stage3C','Pen.App.Stage4A','Pen.App.Stage4B','Pen.App.Stage5A' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'Depth200.Pencil' -Quiet))) {
+                ($app -match 'Stage[45]' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'DC.Switch' -Quiet)) -or
+                ($app -match 'Stage(4B|5)' -and !(Select-String -Path $file -SimpleMatch 'ORA.Crash' -Quiet)) -or
+                ($app -match 'Stage5' -and !(Select-String -Path $file -SimpleMatch 'Vec.Erase' -Quiet)) -or
+                ($app -match 'Stage5B' -and !(Select-String -Path $file -SimpleMatch 'Vec.Objects' -Quiet)) -or
+                ($app -in 'Pen.App.Stage3C','Pen.App.Stage4A','Pen.App.Stage4B','Pen.App.Stage5A','Pen.App.Stage5B' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'Fill.Full' -Quiet)) -or
+                ($app -in 'Pen.App.Stage3B','Pen.App.Stage3C','Pen.App.Stage4A','Pen.App.Stage4B','Pen.App.Stage5A','Pen.App.Stage5B' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'PF9.Radial64.Round' -Quiet)) -or
+                ($app -in 'Pen.App.Stage3A','Pen.App.Stage3B','Pen.App.Stage3C','Pen.App.Stage4A','Pen.App.Stage4B','Pen.App.Stage5A','Pen.App.Stage5B' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'Depth200.Pencil' -Quiet))) {
                 $failures.Add("$id (exit $result, missing $required)")
             } elseif ($result -ne 0) {
                 $failedChecks = Select-String -Path $file -Pattern '^\[FAIL\]\s+(\S+)' |
@@ -65,7 +69,7 @@ try {
         Write-Host "Starting guarded synthetic pen input. Leave the tester in front."
         Invoke-CheckedProcess $exe @('--selftest','--inject')
     }
-    foreach ($stage in 'Stage2A','Stage2B','Stage3A','Stage3B','Stage3C','Stage4A','Stage4B','Stage5A') {
+    foreach ($stage in 'Stage2A','Stage2B','Stage3A','Stage3B','Stage3C','Stage4A','Stage4B','Stage5A','Stage5B') {
         $next = (Resolve-Path "src/Pen.App.$stage/bin/Release/net10.0-windows/Pen.App.$stage.exe").Path
         Invoke-StagePerformance $next
         Invoke-CheckedProcess $next @('--replay')

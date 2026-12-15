@@ -35,6 +35,13 @@ internal sealed partial class PainterWindow
     private long Used=>pages.Sum(p=>p.Data.Memory);
     private bool Fits(int w,int h,int count)=>w is >0 and <=16384 && h is >0 and <=16384 && 4L*w*h*count<=Limit-Used;
     private bool Busy=>painter.Swipe.Count!=0 || Doc.Active || mouseDown || mouseQueue.Count!=0 || floating!=null || regionDown;
+    private void AddPaint(bool duplicate)
+    {
+        long size=duplicate?Doc.Layers.Where(l=>l==Doc.Current || l.Inside(Doc.Current)).Sum(l=>4L*l.Pixels.Length+(l.Mask?.Length??0)):4L*Doc.Width*Doc.Height;
+        if(Used+size>Limit){notice.Text="Not enough space for another layer.";return;}
+        if(duplicate)Edit(Doc.Duplicate);else Edit(()=>Doc.Add());
+    }
+
     private void PageCommands(MenuItem file)
     {
         Register("newPage","New…","Ctrl+N",NewPage);
@@ -113,6 +120,9 @@ internal sealed partial class PainterWindow
     {
         if(page==front || !pages.Contains(page))return;
         if(Busy){notice.Text="Finish the stroke or apply or cancel the transform first.";return;}
+        #if STAGE5B
+        ResetObjects();
+#endif
         layerOpacity.Cancel();settingsPanel.Dismiss();Cancel();
         if(front!=null)
         {
@@ -126,6 +136,9 @@ internal sealed partial class PainterWindow
         if(page.W>0)page.View.Pan((board.W-page.W)/2,(board.H-page.H)/2);
         board.ShowPage(Doc,page.View,page.W==0);
         notice.Text="";RefreshTabs(true);RebuildLayers();UpdateOutline();Flush();board.Focus();
+#if STAGE5B
+        if(ObjectTool)RefreshObjects();
+#endif
     }
 
     private void InsertPage(Page page)
@@ -139,7 +152,11 @@ internal sealed partial class PainterWindow
         if(Busy || !pages.Contains(p))return false;
         if(canvasOnly)ToggleCanvas();
 #if STAGE4B
-        if(p.Saving)return false;
+        if(p.Saving)
+        {
+            await p.Writer.WaitAsync();p.Writer.Release();
+            if(!pages.Contains(p) || Busy)return false;
+        }
 #endif
         if(p.Dirty)
         {

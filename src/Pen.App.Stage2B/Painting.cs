@@ -40,6 +40,9 @@ internal sealed partial class PainterWindow
 #endif
         action();
         RebuildLayers();
+#if STAGE5B
+        if(ObjectTool && operation=="")RefreshObjects();
+#endif
 #if STAGE3C
         UpdateOutline();
 #endif

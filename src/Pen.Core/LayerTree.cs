@@ -25,7 +25,7 @@ public sealed partial class Document
     private bool advanced;
     private Layer? maskTarget;
     public bool PaintingMask => maskTarget==Current && Current.Mask!=null;
-    private static bool Editable(Layer l)=>l.IsVisible && !l.IsLocked;
+    private static bool Editable(Layer l)=>l.IsVisible && !l.IsLocked && l.Unknown==null;
     private Layer[] Branch(Layer root)=>layers.Where(l=>l==root || l.Inside(root)).ToArray();
 
     public void PaintOnMask(bool mask)
