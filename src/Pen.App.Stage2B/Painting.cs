@@ -29,8 +29,14 @@ internal sealed partial class PainterWindow
 
     private void Edit(Action action)
     {
+#if STAGE3C
+        if(floating!=null)LeaveRegion();
+#endif
         action();
         RebuildLayers();
+#if STAGE3C
+        UpdateOutline();
+#endif
         Flush();
     }
 
@@ -38,6 +44,9 @@ internal sealed partial class PainterWindow
 
     private void Choose(Tool tool)
     {
+#if STAGE3C
+        LeaveRegion();
+#endif
         picker=false;
         if(tool!=Tool.Eraser) prior=tool;
         painter.Tool=tool;
@@ -162,7 +171,9 @@ internal sealed partial class PainterWindow
 
     private void Notes() => new Window { Title="Notes",Width=450,Height=220,
         Content=new TextBlock {
-#if STAGE3B
+#if STAGE3C
+        Text="Selections affect paint, masks, clear and fill. Drag the transform handles, then Apply or Cancel. Applying clips pixels outside the canvas. Only one layer transforms at a time. 8-bit sRGB. The mask eraser hides. PNG exports are flat. Closing loses edits. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
+#elif STAGE3B
         Text="8-bit sRGB. Smudge samples before depositing. Black and eraser hide on masks. Drag the symmetry handle. String length is in screen pixels and catches up by default. PNG exports are flat. Closing loses edits. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
 #elif STAGE3A
         Text="8-bit sRGB compositing. Masks use color lightness. The eraser hides on a mask. Invert, Hue/Saturation and Levels only. PNG exports are flat. Closing loses edits. No selections, fill, smudge or touch. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",

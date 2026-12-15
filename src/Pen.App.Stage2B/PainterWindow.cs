@@ -100,6 +100,9 @@ internal sealed partial class PainterWindow : Window
         Title="Pen painter · Stage 3B · Untitled";
         board.Guides=painter;
 #endif
+#if STAGE3C
+        SetupOverlay();
+#endif
         board.Changed+=UpdateStatus;
         board.Focusable=true;
         board.PointerWheelChanged+=(_,e)=>
@@ -172,6 +175,10 @@ internal sealed partial class PainterWindow : Window
             child.FindAncestorOfType<Pen.Controls.SettingsPanel>()!=null &&
             e.Key is Key.Space or Key.Tab) return;
         if(e.Source is TextBox or NumericUpDown) return;
+#if STAGE3C
+        modifiers=e.KeyModifiers;
+        if(RegionKey(e.Key)){e.Handled=true;return;}
+#endif
         if(e.Key==Key.Space) { space=true;e.Handled=true; }
         else if(e.KeyModifiers==KeyModifiers.Control && e.Key is Key.Add or Key.Subtract)
             e.Handled=registry.Execute(e.Key==Key.Add?"Ctrl+OemPlus":"Ctrl+OemMinus");
@@ -192,6 +199,9 @@ internal sealed partial class PainterWindow : Window
     {
         board.CursorPoint=p;
 #if STAGE3B
+#if STAGE3C
+        if(!space && RegionInput(p,start?Phase.Down:down?Phase.Move:Phase.Up))return;
+#endif
         if(DragGuide(p,start?Phase.Down:down?Phase.Move:Phase.Up))return;
 #endif
         if(start && space) pan=p;
@@ -234,6 +244,9 @@ internal sealed partial class PainterWindow : Window
         bool inside=new Rect(board.Bounds.Size).Contains(pos);
         if(GuardPanel(local.Phase,pos,inside)) return;
 #if STAGE3B
+#if STAGE3C
+        if(!space && (inside || regionDown) && RegionInput(pos,local.Phase))return;
+#endif
         if(DragGuide(pos,local.Phase))return;
 #endif
         if(space || pan!=null) { Pointer(pos,local.Pressure>0,inside && local.Phase==Phase.Down);return; }

@@ -1,5 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $cases = @(
+    'even-odd|Core|SE1'
+    'selection-bypass|Core|SE4'
+    'leaky-fill|Core|FL1'
+    'ignore-turn|Core|TR2'
+    'ignore-flip|Core|TR1'
+    'static-selection|Core|TR2'
     'endless-carry|Interaction|SM1'
     'no-tint|Interaction|SM3'
     'local-pickup|Interaction|SM4'

@@ -292,3 +292,31 @@ The first three workloads use a four-second figure eight at Fit with smoothing a
 An early Smudge trial reported 0.00 ms lift and almost no work after its first second. We discarded that result. The painter timing checks now require continuous active input, a completed lift, touched tiles and exactly one new document revision. Touched counts reset at stroke start. The next repeat exposed an inherited deep-document Airbrush miss at 5.02 and 5.60 ms p95. Reusing a rendered tile after lift when no later dab changed it brought the highest p95 across the final five runs to 1.25 ms at Fit and 0.96 ms at 200%. The limit stays at 5 ms.
 
 The earlier five-stage run caught 72 deliberate faults, passed 104 gallery layouts and exercised all five apps. After strengthening stroke verification and revising tile handling, the final Release suite passed 227 tests. Stage 3B passed 123/123 five times, 72/72 sustained and 9/9 replay. Physical pen checks and guarded injection remain separate.
+
+## Stage 3C selections and transforms
+
+December 14, 2026 · Release · Windows x64 · RTX 3060 · driver 32.0.16.1088 · OpenGL indicated · 225% · 59 Hz reported. [Pen walkthrough](src/Pen.App.Stage3C/CHECKS.md) · [Stage 3 review](STAGE-3.md)
+
+The six-stage run used an isolated build folder to leave the Stage 3A window available. Reproduce on an idle foreground desktop with `pwsh -NoProfile -File tools/run-checks.ps1 -Performance -Faults -Inject`. The Release suite passed 243 tests, the gallery passed 104 layouts and the fault suite detected 78 deliberate changes.
+
+| App | Passing speed trials | Sustained | Replay | Guarded injection |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 4/5 | 36/36 | 14/14 | 33/33 |
+| 2A | 5/5 | 36/36 | 9/9 | 32/32 |
+| 2B | 5/5 | 66/66 | 9/9 | 62/62 |
+| 3A | 5/5 | 69/69 | 9/9 | 65/65 |
+| 3B | 5/5 | 72/72 | 9/9 | 68/68 |
+| 3C before timer change | 5/5 | 77/78 | 9/9 | 75/75 |
+
+**Combined gate failed.** In Stage 1 trial three, PF5.Width had one 30.04 ms gap after 2.13 ms of work. Stage 3C sustained hover recorded a 25.43 ms interval after 0.01 ms of work. The limit was 25.42 ms. Both failures remain in the results. The hover interval alone does not establish its cause.
+
+The Stage 3C outline timer now runs only for a visible selection outside a transform. A regression check covers hide, clear, reselect and transform. A separate repeat on this revised Stage 3C build passed all five trials at 135/135 each. Sustained input passed 79/79, with zero long intervals and maximum hover/draw intervals of 24.43/19.59 ms. The five speed runs still logged 18 long intervals across 215 inherited timed brush strokes. The earlier six-stage result remains open. No thresholds changed.
+
+| Stage 3C workload | Range across five revised trials |
+| --- | ---: |
+| Wand on 4000 × 3000 | 87.1–91.0 ms |
+| Bucket including gap closing on 4000 × 3000 | 295.4–299.2 ms |
+| Drag an 800 × 600 selection at Fit | 16.02–16.13 ms mean callback interval |
+| Ink with animated outline | 0.18–0.25 ms p95 work, two dirty tiles at peak |
+
+Wand and bucket timings measure the document operation, excluding the subsequent screen refresh. The drag check measures 60 animation callbacks including waits. It excludes creating the floating image and final exact resampling. The revised build passed 9/9 replay, 76/76 guarded input and 74/74 from each of dotnet run and a temporary working directory. The injected lasso selected 5,031 pixels at 250% zoom with a 30° turn and horizontal mirror. Six-scale simulations and synthetic Windows input do not establish physical pen feel.

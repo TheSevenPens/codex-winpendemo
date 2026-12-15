@@ -175,6 +175,7 @@ public sealed partial class Document
     {
         var layer=Current;
         if(!Editable(layer)) return false;
+        if(Selection!=null && (PaintingMask || !layer.AlphaLock))return ApplyColor(null,0,true);
         if(PaintingMask) { ClearMask(layer);return true; }
         if(layer.Kind!=LayerKind.Paint || layer.AlphaLock) return false;
         var old=layer.Pixels.ToArray();
@@ -283,7 +284,7 @@ public sealed partial class Document
         double ey=outer*Math.Sqrt(aspect*aspect*sin*sin+cos*cos);
         double inverse=1/(aspect*aspect);
         // Solve the inner ellipse per scanline. Full coverage uses fixed paper grain.
-        bool fast=tip==Tip.Round && scale==1 && grain>0 && hardness==1 && !flow && amount==1 && r>8;
+        bool fast=Selection==null && tip==Tip.Round && scale==1 && grain>0 && hardness==1 && !flow && amount==1 && r>8;
         if(fast && grain!=cachedGrain)
         {
             cachedGrain=grain;
@@ -357,7 +358,11 @@ public sealed partial class Document
                         weight*=Shape(tip,(cos*dx+sin*dy)/(r*aspect),(cos*dy-sin*dx)/r,mirror);
                     if(grain>0) weight*=1-grain*grainMap[(((int)(j/scale)&255)<<8)|((int)(i/scale)&255)];
                     float f=(float)(amount*weight);
-                    coverage[k]=flow ? f+coverage[k]*(1-f) : Math.Max(coverage[k],f);
+                    float selected=Selection==null?1:Selection[j*Width+i]/255f;
+#if FAULTS
+                    if(Selection!=null && Faults.Has("selection-bypass"))selected=1;
+#endif
+                    coverage[k]=flow ? f*selected+coverage[k]*(1-f) : Math.Max(coverage[k],f*selected);
                 }
             }
         }

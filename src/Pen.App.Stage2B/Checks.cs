@@ -239,6 +239,9 @@ internal sealed partial class PainterWindow
         await Workflow(test);
 #if STAGE3B
         CheckBrushControls(test);
+#if STAGE3C
+        await CheckRegions(test,args.Contains("--speed"));
+#endif
 #endif
         if(args.Contains("--inject") && !await Inject(test,handle))
         {
@@ -248,7 +251,7 @@ internal sealed partial class PainterWindow
         }
         if(args.Contains("--speed") || args.Contains("--sustain"))
             Pen.Replay.SustainedInput.EnvironmentInfo(test,RenderScaling);
-        if(args.Contains("--speed")) await Measure(test);
+        if(args.Contains("--speed") && !args.Contains("--regions-only")) await Measure(test);
         if(args.Contains("--sustain")) await Sustain(test);
         await CheckSprayFrames(test);
 #if STAGE3A

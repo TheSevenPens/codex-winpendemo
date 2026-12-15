@@ -29,7 +29,11 @@ internal sealed partial class PainterWindow
         Register("redo","Redo","Ctrl+Shift+Z|Ctrl+Y",()=>Edit(Doc.Redo));
         Register("brush","Brush","B",()=>Choose(prior));
         Register("eraser","Eraser","E",()=>Choose(Tool.Eraser));
-        Register("pick","Eyedropper","I",()=>{picker=true;UpdateStatus();});
+        Register("pick","Eyedropper","I",()=>{
+#if STAGE3C
+            LeaveRegion();
+#endif
+            picker=true;UpdateStatus();});
         Register("swap","Swap colors","X",Swap);
         Register("round","Round","",()=>Choose(Tool.Round));
         Register("air","Airbrush","",()=>Choose(Tool.Airbrush));
@@ -39,7 +43,13 @@ internal sealed partial class PainterWindow
         Register("smaller","Smaller brush","OemOpenBrackets",()=>ResizeBrush(false));
         Register("larger","Larger brush","OemCloseBrackets",()=>ResizeBrush(true));
         edit.Items.Add(CommandItem("undo"));edit.Items.Add(CommandItem("redo"));
+#if STAGE3C
+        RegisterSelections(edit);
+        tools=new ToolGroup(Choice("brush","\uE790",41),Choice("pick","\uEF3C",41),
+            Choice("select","⬚",41),Choice("bucket","\uE771",41),Choice("transform","\uE7C2",41));
+#else
         tools=new ToolGroup(Choice("brush","\uE790",52),Choice("pick","\uEF3C",52));
+#endif
 #if STAGE3B
         Register("smudge","Smudge","",()=>Choose(Tool.Smudge));
         Register("blender","Blender","",()=>Choose(Tool.Blender));

@@ -181,6 +181,7 @@ public sealed partial class Document
             pickup.Colors[k]=next;
             pickup.Valid[k]=true;
             if(!loaded)continue;
+            if(Selection!=null)weight*=Selection[p]/255d;
             var result=Vector4.Lerp(old,paint,(float)(strength*weight*opacity));
             if(!strokeMask && l.AlphaLock)
             {

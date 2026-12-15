@@ -39,6 +39,9 @@ internal sealed partial class PainterWindow
     private void UpdateSelection()
     {
         tools.SelectedId=picker || alt ? "pick" : "brush";
+#if STAGE3C
+        if(regionTool!=null)tools.SelectedId=regionTool;
+#endif
         modes.SelectedId=painter.Current.Erase ? "erase" : "paint";
         brushTypes.SelectedId=painter.Tool switch
         {
@@ -67,6 +70,9 @@ internal sealed partial class PainterWindow
         var settings=Icon("Settings…","settings");
         settings.Background=settings.BorderBrush=Brushes.Transparent;
         dock.Children.Add(Section("Brush options",options,settings));
+#if STAGE3C
+        brushPanel=dock.Children[^1];dock.Children.Add(regionPanel);
+#endif
         dock.Children.Add(Section("Color",colors,lightness));
         Put(new ScrollViewer {Content=dock},0,2);
         Put(board,1,2);Put(notice,1,2);

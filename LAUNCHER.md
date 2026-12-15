@@ -11,6 +11,7 @@
 | [Stage 2B · Painting app](src/Pen.App.Stage2B) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-2b-painting-app.md) | See [report](STEP-12.md) | Pending | [Self-test](src/Pen.App.Stage2B/Checks.cs) · [Checklist](src/Pen.App.Stage2B/CHECKS.md) | `stage-2b-done` |
 | [Stage 3A · Compositing](src/Pen.App.Stage3A) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3a-compositing.md) | [Performance report](SPEED.md#stage-3a-compositing) | Pending | [Self-test](src/Pen.App.Stage3A/DepthChecks.cs) · [Checklist](src/Pen.App.Stage3A/CHECKS.md) | Pending |
 | [Stage 3B · Moving paint](src/Pen.App.Stage3B) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3b-brushes-that-move-paint.md) | [Performance report](SPEED.md#stage-3b-brushes) | Pending | [Brush tests](tests/Pen.Interaction.Tests/BrushDepthTests.cs) · [Checklist](src/Pen.App.Stage3B/CHECKS.md) | Pending |
+| [Stage 3C · Selections and transforms](src/Pen.App.Stage3C) · [Spec](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/stage-3c-selections-and-transforms.md) | [Performance report](SPEED.md#stage-3c-selections-and-transforms) | Pending | [Window checks](src/Pen.App.Stage3C/RegionChecks.cs) · [Checklist](src/Pen.App.Stage3C/CHECKS.md) | Pending |
 
 Run `dotnet run --project src/Pen.App.Stage1` or `dotnet run --project src/Pen.App.Stage2A`. Append `-- --selftest` for the live window checks.
 
@@ -23,6 +24,8 @@ Run `dotnet run --project src/Pen.App.Stage2B -c Release` for the painting app. 
 Run `dotnet run --project src/Pen.App.Stage3A -c Release` to try the [shading workflow](src/Pen.App.Stage3A/CHECKS.md). The separate executable shares the current 2B painter, including its compact controls and rendering fixes. PNG exports flatten groups, masks and adjustments. Closing loses the editable document.
 
 Run `dotnet run --project src/Pen.App.Stage3B -c Release` to try [moving paint](src/Pen.App.Stage3B/CHECKS.md). Brush settings last for the session. PNG export still flattens the drawing. The Stage 3A window remains a separate application.
+
+Run `dotnet run --project src/Pen.App.Stage3C -c Release` for [selections, transforms and fill](src/Pen.App.Stage3C/CHECKS.md). The clipboard is internal. Apply clips off-canvas pixels. Cancel or undo to recover them. The [Stage 3 review](STAGE-3.md) covers the three painter extensions.
 
 ## Reading log
 

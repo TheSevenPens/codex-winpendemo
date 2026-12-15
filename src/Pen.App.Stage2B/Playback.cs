@@ -74,6 +74,9 @@ internal sealed partial class PainterWindow
             }).DefaultIfEmpty(999).Max();
             test.Check("V7.inject",actual.Length==110 && error<.1 && !Doc.Active,
                 $"{actual.Length} samples through 250%, 30 degrees, horizontal mirror, screen error {error:F4} px");
+#if STAGE3C
+            if(!await InjectLasso(test,hwnd,device))return false;
+#endif
             return true;
         }
         finally { packets=null;DestroySyntheticPointerDevice(device); }
