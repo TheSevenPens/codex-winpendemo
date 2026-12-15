@@ -146,7 +146,10 @@ internal sealed partial class PainterWindow
         var path=gesture.ToArray();gesture.Clear();regionDown=false;
         if(painter.Tool is Tool.Eraser or Tool.Blender or Tool.Smudge || painter.Current.Erase)Choose(Tool.Round);
         for(int i=0;i<path.Length;i++)
+        {
             painter.Feed(new(){X=path[i].X,Y=path[i].Y,Pressure=1,Microseconds=i*10000L,Phase=i==0?Phase.Down:Phase.Move});
+            if(figure!=ShapeKind.Ellipse || i==path.Length-1)painter.FinishVertex();
+        }
         painter.Feed(new(){X=path[^1].X,Y=path[^1].Y,Phase=Phase.Up,Microseconds=path.Length*10000L});
         notice.Text=painter.Message;Flush();board.InvalidateVisual();
     }
@@ -159,15 +162,33 @@ internal sealed partial class PainterWindow
         Edit(()=>Doc.ReplaceLines(result));ends.Clear();RefreshObjects();
     }
 
+    private static void MeasureRestyle(SelfTest test)
+    {
+        var d=new Document(2048,1500);d.AddVector();
+        var lines=Enumerable.Range(0,500).Select(i=>{
+            int x=i%25*80+8,y=i/25*72+8;
+            return new InkStroke(0,1,Enumerable.Range(0,56).Select(j=>new InkPoint(x+j,y+j*.5,5)).ToArray());
+        }).ToArray();
+        d.ReplaceLines(lines);
+        var timer=System.Diagnostics.Stopwatch.StartNew();
+        d.ReplaceLines(lines.Select(s=>s with{Color=0xff,Opacity=.75}).ToArray());
+        var ms=timer.Elapsed.TotalMilliseconds;
+        test.Check("Vec.Restyle",ms<1000 && d.Current.Strokes!.All(s=>s.Color==0xff) && (d.Current.Pixels[8*2048+8]&255)>0,
+            $"500 strokes, {ms:F1} ms including raster cache update");
+    }
+
     private void CheckObjects(SelfTest test)
     {
         Region("shapeTool");figure=ShapeKind.Rectangle;
         ObjectInput(new(25,15,4),Phase.Down);ObjectInput(new(98,69,4),Phase.Up);
-        test.Check("Vec.Shape",Lines.Length==2,"rectangle is a brush stroke");
+        test.Check("Vec.Shape",Lines.Length==2 && Lines[^1].Points[0].Distance(Lines[^1].Points[^1])<1e-6,"rectangle is a brush stroke");
         Region("object");ObjectCommand(Key.A);ObjectCommand(Key.C);ObjectCommand(Key.V);
         test.Check("Vec.Objects",Lines.Length==4 && Selected.Length==2,"two selected pasted objects");
         ObjectCommand(Key.Delete);Doc.Undo();
         test.Check("Vec.Delete",Lines.Length==4,"undo selection deletion");
+        Region("points");pointAction=0;
+        ObjectInput(new(25,15,3),Phase.Down);ObjectInput(new(25,10,3),Phase.Up);
+        test.Check("Vec.Anchor",Lines.Any(s=>s.Anchors?.Length>0),"dragging creates persistent editable knots");
         LeaveRegion();
     }
 }

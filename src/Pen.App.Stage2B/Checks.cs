@@ -269,6 +269,9 @@ internal sealed partial class PainterWindow
         if(args.Contains("--speed"))CheckSwitchTime(test);
 #if STAGE5A
         if(args.Contains("--speed"))MeasureVectorErase(test);
+#if STAGE5B
+        if(args.Contains("--speed"))MeasureRestyle(test);
+#endif
 #endif
 #endif
 #endif

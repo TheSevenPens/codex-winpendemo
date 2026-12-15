@@ -135,7 +135,7 @@ internal sealed partial class PainterWindow
         }
         if(pointAction==1 && handles.Length>2)
         {
-            var next=handles.Where((_,i)=>i!=knot).ToArray();knot=Math.Min(knot,next.Length-1);CommitPoint(next);return;
+            var next=handles.Where((_,i)=>i!=knot).ToArray();CommitPoint(next);knot=Math.Min(knot,next.Length-1);return;
         }
         if(pointAction==2)
         {
@@ -161,7 +161,7 @@ internal sealed partial class PainterWindow
     {
         if(activeLine==null)return;
         int index=knot;
-        var replacement=exact?activeLine with{Anchors=next}:PathEdit.Curve(activeLine,next);
+        var replacement=exact?activeLine with{Anchors=next}:PathEdit.EditKnot(activeLine,handles,next,knot);
         Edit(()=>Doc.ReplaceLines(Lines.Select(s=>s==activeLine?replacement:s).ToArray()));
         activeLine=replacement;handles=next;knot=index;
     }
@@ -191,7 +191,7 @@ internal sealed partial class PainterWindow
         if(activeLine!=null)
         {
             var knots=gesture.Count>1 && operation is "anchor" or "width" or "in" or "out"?DragPoint(gesture[^1]):handles;
-            PathOf(knots==handles?activeLine.Points:PathEdit.Curve(activeLine,knots).Points);
+            PathOf(knots==handles?activeLine.Points:PathEdit.EditKnot(activeLine,handles,knots,knot).Points);
             foreach(var k in knots)
             {
                 var v=Pt(k.P);

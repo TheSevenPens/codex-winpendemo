@@ -310,7 +310,7 @@ public sealed partial class Document
         double ey=outer*Math.Sqrt(aspect*aspect*sin*sin+cos*cos);
         double inverse=1/(aspect*aspect);
         // Solve the inner ellipse per scanline. Full coverage uses fixed paper grain.
-        bool fast=Selection==null && tip==Tip.Round && scale==1 && grain>0 && hardness==1 && !flow && amount==1 && r>8;
+        bool fast=Selection==null && tip==Tip.Round && scale==1 && (grain>0 || vectorReplay) && hardness==1 && !flow && amount==1 && r>8;
         if(fast && grain!=cachedGrain)
         {
             cachedGrain=grain;

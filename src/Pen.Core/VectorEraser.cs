@@ -58,6 +58,7 @@ public sealed partial class Document
     {
         if(Current.Strokes is not {} lines || path.Count==0 || !Editable(Current) || PaintingMask)return false;
         var result=new List<InkStroke>();
+        var damage=new List<InkStroke>();
         var refs=layers.Where(l=>l.Vector && l.IsVisible && (l==Current || scope==EraseScope.All || scope==EraseScope.References && l.Reference))
             .SelectMany(l=>l.Strokes!).ToArray();
         bool changed=false;
@@ -85,7 +86,7 @@ public sealed partial class Document
             #if FAULTS
             if(Faults.Has("whole-vector"))continue;
 #endif
-            if(mode==EraseMode.WholeLine || n==0)continue;
+            if(mode==EraseMode.WholeLine || n==0){damage.Add(s);continue;}
             var closed=pts[0].Distance(pts[n])<1e-7;
             if(mode==EraseMode.Intersection)
             {
@@ -113,6 +114,15 @@ public sealed partial class Document
             if(cursor<n-1e-8)keep.Add((cursor,n));
             InkPoint At(double t)=>t>=n?pts[n]:pts[(int)t].Lerp(pts[(int)t+1],t-(int)t);
             InkPoint[] Slice(double a,double b)=>[At(a),..pts.Skip((int)a+1).Take((int)Math.Ceiling(b)-(int)a-1),At(b)];
+            // Cover the removed dabs and both new caps. A retained section can
+            // extend across a large canvas and must not be repainted in full.
+            double from=0;
+            foreach(var (a,b) in keep)
+            {
+                if(a>from)damage.Add(s with{Points=Slice(from,a)});
+                from=b;
+            }
+            if(from<n)damage.Add(s with{Points=Slice(from,n)});
             if(closed && keep.Count>=2 && keep[0].A==0 && keep[^1].B==n)
             {
                 result.Add(s with{Anchors=null,Points=[..Slice(keep[^1].A,n),..Slice(0,keep[0].B).Skip(1)],TrimStart=true,TrimEnd=true});
@@ -120,7 +130,7 @@ public sealed partial class Document
             }
             foreach(var (a,b) in keep)result.Add(s with{Anchors=null,Points=Slice(a,b),TrimStart=a>0 || s.TrimStart,TrimEnd=b<n || s.TrimEnd});
         }
-        if(changed)ReplaceLines(result.ToArray());
+        if(changed)ReplaceLines(result.ToArray(),null,LineTiles(damage));
         return changed;
     }
 }

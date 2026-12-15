@@ -101,7 +101,13 @@ public sealed partial class Painter(Document initial)
         if(Faults.Has("no-pick")) Color=0;
 #endif
     }
-    private double gap,length;
+    private double gap,length,lastStamp;
+    public void FinishVertex()
+    {
+        if(!document.Active)return;
+        if(previous.X!=last.X || previous.Y!=last.Y)Move(last);
+        if(length>lastStamp+1e-8)Stamp(previous,length);
+    }
     private readonly List<(Sample Point,double Distance,double Direction,double Speed,double Random)> path=[];
     public bool FullRedraw { get; set; }
     private readonly HashSet<string> erasers=[];
@@ -201,6 +207,7 @@ public sealed partial class Painter(Document initial)
 
     private void Stamp(Sample p,double distance)
     {
+        lastStamp=distance;
         sequence=unchecked(sequence*1664525+1013904223);
         random=sequence/4294967296d;
         double size=Diameter(p,distance,false);

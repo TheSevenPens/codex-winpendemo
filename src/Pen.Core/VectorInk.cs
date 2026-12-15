@@ -11,7 +11,7 @@ public readonly record struct InkPoint(double X,double Y,double Size,double Amou
     double Dx=0,double Dy=0,double Pressure=1)
 {
     public double Distance(InkPoint b)=>double.Hypot(b.X-X,b.Y-Y);
-    public InkPoint Lerp(InkPoint b,double t)=>this with {X=X+(b.X-X)*t,Y=Y+(b.Y-Y)*t,Size=Size+(b.Size-Size)*t,Pressure=Pressure+(b.Pressure-Pressure)*t};
+    public InkPoint Lerp(InkPoint b,double t)=>t==1?b:this with {X=X+(b.X-X)*t,Y=Y+(b.Y-Y)*t,Size=Size+(b.Size-Size)*t,Pressure=Pressure+(b.Pressure-Pressure)*t};
     public InkPoint Map(Mapping m,bool scale)
     {
         var q=m.Map(X,Y);
@@ -38,7 +38,7 @@ public sealed partial class Document
 {
     private readonly List<List<InkPoint>> pending=[];
     private string brushName="Round";
-    private bool recording;
+    private bool recording,vectorReplay;
     public void AddVector()
     {
         advanced=true;
@@ -68,6 +68,11 @@ public sealed partial class Document
     }
     public void StampPoint(InkPoint p)=>Dab(p.X+p.Dx,p.Y+p.Dy,p.Size,p.Amount,p.Flow,p.Hardness,p.Aspect,p.Angle,p.Grain,p.Tip,p.Flip,p.Scale);
 
+    private static bool InCap(InkPoint p,double x,double y)
+    {
+        double dx=x-p.X,dy=y-p.Y,r=p.Size*.5+1;
+        return dx*dx+dy*dy<=r*r;
+    }
     private static bool OutsideEnd(InkPoint p,InkPoint next,double x,double y)=>(x-p.X)*(next.X-p.X)+(y-p.Y)*(next.Y-p.Y)<0;
     private HashSet<int> LineTiles(IEnumerable<InkStroke> strokes)
     {
@@ -84,7 +89,7 @@ public sealed partial class Document
 
     private uint[] PaintLines(IEnumerable<InkStroke> strokes,HashSet<int>? tiles=null)
     {
-        var scratch=new Document(Width,Height,initialLayers:1);
+        var scratch=new Document(Width,Height,initialLayers:1){vectorReplay=true};
         foreach(var s in strokes)
         {
             scratch.Begin(s.Color,s.Opacity,false);
@@ -98,8 +103,8 @@ public sealed partial class Document
                 {
                     int pos=(y+j)*Width+x+i;
                     double px=x+i+.5,py=y+j+.5;
-                    if(pts.Length>1 && (s.TrimStart && double.Hypot(px-pts[0].X,py-pts[0].Y)<=pts[0].Size*.5+1 && OutsideEnd(pts[0],pts[1],px,py)
-                        || s.TrimEnd && double.Hypot(px-pts[^1].X,py-pts[^1].Y)<=pts[^1].Size*.5+1 && OutsideEnd(pts[^1],pts[^2],px,py)))continue;
+                    if(pts.Length>1 && (s.TrimStart && InCap(pts[0],px,py) && OutsideEnd(pts[0],pts[1],px,py)
+                        || s.TrimEnd && InCap(pts[^1],px,py) && OutsideEnd(pts[^1],pts[^2],px,py)))continue;
                     ref var pixel=ref scratch.Current.Pixels[pos];
                     pixel=scratch.Paint(pixel,tile[j*Tile+i]);
                 }
@@ -109,13 +114,14 @@ public sealed partial class Document
         return scratch.Current.Pixels;
     }
 
-    public void ReplaceLines(InkStroke[] lines,byte[]? moved=null)
+    public void ReplaceLines(InkStroke[] lines,byte[]? moved=null)=>ReplaceLines(lines,moved,null);
+    private void ReplaceLines(InkStroke[] lines,byte[]? moved,HashSet<int>? damaged)
     {
         var l=Current;if(l.Strokes is not {} old || !Editable(l) || PaintingMask)return;
         var changed=new HashSet<InkStroke>(old,ReferenceEqualityComparer.Instance);
         changed.SymmetricExceptWith(lines);
         if(changed.Count==0)return;
-        var tiles=LineTiles(changed);
+        var tiles=damaged??LineTiles(changed);
         var next=PaintLines(lines,tiles);
         var prior=Selection;
         var delta=new uint[tiles.Count*Tile*Tile];

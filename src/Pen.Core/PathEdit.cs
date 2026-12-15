@@ -25,7 +25,7 @@ public static class PathEdit
         if(kind==ShapeKind.Rectangle)return [a,a with{X=b.X},b,b with{X=a.X},a];
         if(kind!=ShapeKind.Ellipse)return [a,b];
         double rx=(b.X-a.X)/2,ry=(b.Y-a.Y)/2;
-        int n=Math.Clamp((int)Math.Ceiling(Math.PI*Math.Sqrt(2*Math.Max(Math.Abs(rx),Math.Abs(ry)))),16,2048);
+        int n=Math.Clamp((int)Math.Ceiling(Math.PI*Math.Sqrt(2*Math.Max(Math.Abs(rx),Math.Abs(ry)))),144,2048);
         return Enumerable.Range(0,n+1).Select(i=>a with{X=a.X+rx*(1+Math.Cos(2*Math.PI*(i%n)/n)),Y=a.Y+ry*(1+Math.Sin(2*Math.PI*(i%n)/n))}).ToArray();
     }
 
@@ -86,6 +86,41 @@ public static class PathEdit
             }
         }
         return stroke with{Points=points.ToArray(),Anchors=knots};
+    }
+
+    // Preserve the actual deposited points outside the two edited spans.
+    // Reconstructing an entire path from fitted knots changes spacing and scatter.
+    public static InkStroke EditKnot(InkStroke original,Knot[] before,Knot[] after,int index)
+    {
+        if(before.Length<2 || after.Length==0 || before.Length<after.Length || before.Length-after.Length>1)
+            return Curve(original,after);
+        bool deleting=before.Length!=after.Length;
+        if(!deleting && before[index]==after[index])return original;
+        int left=Math.Max(0,index-1),right=Math.Min(before.Length-1,index+1);
+        int last=right-(deleting?1:0);
+        var pts=original.Points;
+        int Find(int which)
+        {
+            if(which==0)return 0;
+            if(which==before.Length-1)return pts.Length-1;
+            // At a self-crossing match in stroke order rather than nearest globally.
+            int start=0;
+            for(int j=1;j<=which;j++)
+            {
+                int best=start;double min=double.MaxValue;
+                for(int i=start;i<pts.Length;i++)
+                {
+                    double d=pts[i].Distance(before[j].P);
+                    if(d<min){min=d;best=i;}
+                    if(min<1e-9)break;
+                }
+                start=best;
+            }
+            return start;
+        }
+        int l=Find(left),r=Find(right);
+        var patch=Curve(original,after[left..(last+1)]);
+        return original with{Anchors=after,Points=[..pts.Take(l),..patch.Points,..pts.Skip(r+1)]};
     }
 
     public static InkStroke Connect(InkStroke a,bool startA,InkStroke b,bool startB)

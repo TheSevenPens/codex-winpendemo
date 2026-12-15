@@ -320,3 +320,37 @@ The Stage 3C outline timer now runs only for a visible selection outside a trans
 | Ink with animated outline | 0.18–0.25 ms p95 work, two dirty tiles at peak |
 
 Wand and bucket timings measure the document operation, excluding the subsequent screen refresh. The drag check measures 60 animation callbacks including waits. It excludes creating the floating image and final exact resampling. The revised build passed 9/9 replay, 76/76 guarded input and 74/74 from each of dotnet run and a temporary working directory. The injected lasso selected 5,031 pixels at 250% zoom with a 30° turn and horizontal mirror. Six-scale simulations and synthetic Windows input do not establish physical pen feel.
+
+<a id="ten-stage-run"></a>
+
+## Ten-stage Windows run · December 14–15, 2026
+
+The combined runner exited 1. All 50 Release speed trials, all ten replays and all ten guarded injection runs passed. The sustained test failed on two stages. No timing limits changed. [Per-check timings and long intervals](FRAME-TIMINGS.csv) include all rows that report drops. A speed trial can pass while logging individual long intervals because its acceptance criteria depend on the workload.
+
+Windows x64, 225% scaling, NVIDIA GeForce RTX 3060, driver 32.0.16.1088, reported 59 Hz, observed OpenGL modules. The long-interval threshold was 25.42 ms. The run used a separate bin/verify output to preserve an existing Stage 3A window. Stage 5B was rebuilt before its first measured trial to include local anchor editing and the restyling check. The eraser tile optimization below followed the combined run.
+
+| Stage | Speed checks per trial (5 trials) | 60 s sustained | Replay | Guarded pen | Long intervals, speed + sustained |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 44/44 | 35/36 | 14/14 | 33/33 | 1 |
+| 2A | 40/40 | 36/36 | 9/9 | 32/32 | 0 |
+| 2B | 94/94 | 66/66 | 9/9 | 62/62 | 2 |
+| 3A | 113/113 | 67/69 | 9/9 | 65/65 | 9 |
+| 3B | 123/123 | 72/72 | 9/9 | 68/68 | 22 |
+| 3C | 135/135 | 79/79 | 9/9 | 76/76 | 38 |
+| 4A | 141/141 | 84/84 | 9/9 | 81/81 | 13 |
+| 4B | 145/145 | 88/88 | 9/9 | 85/85 | 11 |
+| 5A | 150/150 | 91/91 | 9/9 | 88/88 | 24 |
+| 5B | 155/155 | 95/95 | 9/9 | 92/92 | 14 |
+
+Stage 1 sustained drawing recorded a 26.31 ms callback interval after 0.93 ms of work. Stage 3A recorded 33.40 ms after 16.80 ms of work. Its third stroke lost activation and was canceled, leaving two history entries instead of three. A separate Stage 3A repeat passed 69/69. Three strokes committed and the longest hover and draw intervals were 17.99 and 18.79 ms. This does not replace the failed run. Callback timing alone cannot attribute a stall to the driver or compositor.
+
+### Vector follow-up
+
+The thick-line test uses a 180 px brush and 120 swipe samples. Restricting replay to the tiles covered by the removed dabs and cut ends, plus fast coverage for solid round dabs, reduced the release cost. The regression compares the result with a complete repaint at full and partial opacity and verifies undo and redo. These are CPU timings through the raster cache update. They exclude presentation. The preview displays the swipe and the cut is committed on release.
+
+Five consecutive targeted window runs used `--selftest --speed --regions-only` per vector stage. An earlier overlapping launch was excluded because window focus was unreliable. These targeted runs did not repeat the full brush battery.
+
+| Stage | Checks per run | Dense 2,000 strokes (ms) | Thick stroke (ms) | Restyle 500 (ms) |
+| --- | --- | --- | --- | --- |
+| 5A | 95/95 | 13.22–16.22 | 10.40–10.57 | — |
+| 5B | 100/100 | 13.57–14.65 | 6.91–7.17 | 37.1–38.3 |

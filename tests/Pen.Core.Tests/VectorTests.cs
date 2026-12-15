@@ -31,6 +31,25 @@ public class VectorTests
         Assert.Equal(60.5,d.Current.Strokes[1].Points[0].X);
     }
 
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(0.6)]
+    public void VE11LocalCutMatchesCompleteRepaint(double opacity)
+    {
+        var d=new Document(2048,320);d.AddVector();
+        var stroke=new InkStroke(0x123456,opacity,Enumerable.Range(0,190).Select(i=>new InkPoint(i*10+60,150,180)).ToArray());
+        d.ReplaceLines([stroke]);var before=d.Current.Pixels.ToArray();
+        d.Dirty.Clear();
+        var timer=System.Diagnostics.Stopwatch.StartNew();
+        Assert.True(d.EraseLines(Enumerable.Range(0,120).Select(i=>new InkPoint(940,91+i,20)).ToArray(),EraseMode.Touched,EraseScope.Current));
+        double elapsed=timer.Elapsed.TotalMilliseconds;
+        Assert.InRange(d.Dirty.Count,1,25);
+        var expected=new Document(d.Width,d.Height);expected.AddVector();expected.ReplaceLines(d.Current.Strokes!);
+        Assert.True(expected.Current.Pixels.AsSpan().SequenceEqual(d.Current.Pixels),$"Local cut disagrees with complete repaint at {elapsed} ms");
+        d.Undo();Assert.True(before.AsSpan().SequenceEqual(d.Current.Pixels));
+        d.Redo();Assert.True(expected.Current.Pixels.AsSpan().SequenceEqual(d.Current.Pixels));
+    }
+
     [Fact]
     public void VS1SerializationTransformAndMerge()
     {
