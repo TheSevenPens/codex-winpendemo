@@ -158,6 +158,9 @@ internal sealed partial class Board : Control, IDisposable
         }
 #if STAGE3B
         DrawGuides(dc);
+#if STAGE5A
+        DrawVectors(dc);
+#endif
 #endif
         if(CursorPoint is { } p)
         {

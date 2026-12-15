@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $cases = @(
     'even-odd|Core|SE1'
     'ignore-conflict|Core|WF1'
+    'whole-vector|Core|VE2'
     'wrong-branch|Core|DC1'
     'selection-bypass|Core|SE4'
     'leaky-fill|Core|FL1'

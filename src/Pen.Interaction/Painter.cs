@@ -113,7 +113,8 @@ public sealed partial class Painter(Document initial)
 
     public void Feed(Sample p)
     {
-        if(p.Phase==Phase.Cancel) { document.Cancel();return; }
+        if(p.Phase==Phase.Cancel) { CancelSwipe();document.Cancel();return; }
+        if(document.Current.Vector && !document.PaintingMask && VectorInput(p))return;
         if(p.Phase==Phase.Up)
         {
             if(!document.Active) return;
@@ -150,6 +151,7 @@ public sealed partial class Painter(Document initial)
                 return;
             }
             Message="";
+            if(document.Current.Vector && !document.PaintingMask)document.RecordBrush(tool.ToString());
             Speed=direction=length=0;measured=false;sequence=12345;
             path.Clear();
             Stamp(p,0);
@@ -213,6 +215,7 @@ public sealed partial class Painter(Document initial)
 
     private void Redraw()
     {
+        if(document.Current.Vector && !document.PaintingMask)document.RecordBrush(strokeTool.ToString());
 #if FAULTS
         if(!Faults.Has("short-lift"))
 #endif

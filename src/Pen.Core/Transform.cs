@@ -45,7 +45,7 @@ public sealed partial class Document
     public Floating? Lift()
     {
         Cancel();
-        if(!CanEditPixels || !PaintingMask && Current.AlphaLock)return null;
+        if(!PaintingMask && !CanMoveLines || !CanEditPixels || !PaintingMask && Current.AlphaLock)return null;
         int left=Width,top=Height,right=0,bottom=0;
         for(int y=0;y<Height;y++)
         for(int x=0;x<Width;x++)
@@ -207,6 +207,7 @@ public sealed partial class Document
         {
             if(!Valid)return false;
             var (pixels,moved)=Render(transform);
+            if(!mask && layer.Vector){doc.MoveLines(transform.Matrix(Bounds),moved);return true;}
             // Capture only the edit. Retaining the floating object would pin
             // two more full-size buffers for the lifetime of this undo entry.
             var owner=doc;var edited=layer;var oldRegion=selection;bool onMask=mask;

@@ -194,7 +194,12 @@ public sealed partial class Document
     public bool Clear()
     {
         var layer=Current;
-        if(!Editable(layer)) return false;
+        if(!Editable(layer) || layer.Unknown!=null) return false;
+        if(layer.Vector && !PaintingMask)
+        {
+            if(!CanMoveLines)return false;
+            ReplaceLines(layer.Strokes!.Where(l=>Relation(l)==0).ToArray());return true;
+        }
         if(Selection!=null && (PaintingMask || !layer.AlphaLock))return ApplyColor(null,0,true);
         if(PaintingMask) { ClearMask(layer);return true; }
         if(layer.Kind!=LayerKind.Paint || layer.AlphaLock) return false;
@@ -464,6 +469,7 @@ public sealed partial class Document
     private void Release()
     {
         foreach(var tile in masks.Values) { Array.Clear(tile);spare.Push(tile); }
+        recording=false;pending.Clear();
         original=null;carried.Clear();checkpoints.Clear();
         masks.Clear();touched.Clear();target=null;
         strokeMask=false;
@@ -499,9 +505,17 @@ public sealed partial class Document
                 backdrop.Screen[id]=Dirty.Contains(id)?null:cache?.Presented[id];
         if(original!=null) { CommitMoving(layer,original);return; }
         if(strokeMask) { CommitMask(layer,ids);return; }
+        var lines=layer.Strokes;
+        long added=0;
+        if(recording && lines!=null)
+        {
+            var strokes=pending.Where(p=>p.Count>0).Select(p=>new InkStroke(color,opacity,p.ToArray(),brushName)).ToArray();
+            layer.Strokes=[..lines,..strokes];added=strokes.Sum(s=>s.Cost);
+        }
         var old=new uint[ids.Length*Tile*Tile];
         void Swap()
         {
+            (lines,layer.Strokes)=(layer.Strokes,lines);
             for(int t=0;t<ids.Length;t++)
             {
                 int id=ids[t];
@@ -537,7 +551,7 @@ public sealed partial class Document
         if(Faults.Has("redisplay")) { Invalidate(); }
 #endif
         layer.Version++;
-        Record(new(Swap,Swap,old.LongLength*4+ids.Length*4+128));
+        Record(new(Swap,Swap,added+old.LongLength*4+ids.Length*4+128));
         Release();
     }
 }

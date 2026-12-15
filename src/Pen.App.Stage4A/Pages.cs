@@ -34,7 +34,7 @@ internal sealed partial class PainterWindow
     private int untitled=1;
     private long Used=>pages.Sum(p=>p.Data.Memory);
     private bool Fits(int w,int h,int count)=>w is >0 and <=16384 && h is >0 and <=16384 && 4L*w*h*count<=Limit-Used;
-    private bool Busy=>Doc.Active || mouseDown || mouseQueue.Count!=0 || floating!=null || regionDown;
+    private bool Busy=>painter.Swipe.Count!=0 || Doc.Active || mouseDown || mouseQueue.Count!=0 || floating!=null || regionDown;
     private void PageCommands(MenuItem file)
     {
         Register("newPage","New…","Ctrl+N",NewPage);

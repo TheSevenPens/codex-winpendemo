@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);STAGE3A;STAGE3B;STAGE3C;STAGE4A;STAGE4B;STAGE5A</DefineConstants>
+    <OutputType>WinExe</OutputType>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include='../Pen.App.Stage4B/*.cs' Link='Stage4B/%(Filename)%(Extension)' />
+    <Compile Include='../Pen.App.Stage4A/*.cs' Link='Stage4A/%(Filename)%(Extension)' />
+    <Compile Include='../Pen.App.Stage3C/*.cs' Link='Stage3C/%(Filename)%(Extension)' />
+    <Content Include="../../tests/recordings/history/multi-stroke-intuosprolarge-2025-20261008-171943.json" Link="preview.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../Pen.App.Stage3B/*.cs" Link="Brushes/%(Filename)%(Extension)" />
+    <Compile Include="../Pen.App.Stage3A/*.cs" Link="Composition/%(Filename)%(Extension)" />
+    <Compile Include="../Pen.App.Stage2B/*.cs" Link="Painter/%(Filename)%(Extension)" />
+    <Content Include="../../tests/recordings/*" Link="recordings/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+    <ProjectReference Include="../Pen.Controls/Pen.Controls.csproj" />
+    <ProjectReference Include="../../src/Pen.Core/Pen.Core.csproj" />
+    <ProjectReference Include="../../src/Pen.Interaction/Pen.Interaction.csproj" />
+    <ProjectReference Include="../../src/Pen.Replay/Pen.Replay.csproj" />
+    <ProjectReference Include="../../external/WinPenKit/WinPenKit.Avalonia/WinPenKit.Avalonia.csproj" />
+    <PackageReference Include="Avalonia.Win32" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+</Project>

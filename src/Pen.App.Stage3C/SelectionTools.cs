@@ -97,6 +97,10 @@ internal sealed partial class PainterWindow
     private void Region(string tool)
     {
         LeaveRegion();Cancel();settingsPanel.Dismiss();picker=false;
+        #if STAGE5A
+        if(Doc.Current.Vector && !Doc.PaintingMask && (tool=="bucket" || tool=="transform" && !Doc.CanMoveLines))
+        {notice.Text="Rasterize first, or select complete vector strokes.";return;}
+#endif
         if(tool=="transform")
         {
             floating=Doc.Lift();

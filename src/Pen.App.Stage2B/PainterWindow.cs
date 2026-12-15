@@ -104,6 +104,9 @@ internal sealed partial class PainterWindow : Window
         SetupOverlay();
 #if STAGE4A
         SetupPages(view,help);
+#if STAGE5A
+        SetupVectors(view);
+#endif
 #endif
 #endif
         board.Changed+=UpdateStatus;
@@ -172,6 +175,9 @@ internal sealed partial class PainterWindow : Window
         status.Text=$"{v.Zoom:P0} · {v.Angle:0.#}° {(v.Horizontal?"H":"")}{(v.Vertical?"V":"")} · {Info()} · {Doc.Width} × {Doc.Height}";
 #if STAGE4A
         RefreshTabs();
+#if STAGE5A
+        UpdateVectors();
+#endif
 #endif
     }
 

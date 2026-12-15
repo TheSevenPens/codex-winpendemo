@@ -101,7 +101,7 @@ internal sealed partial class PainterWindow
         painter.HoldEraser("E",false);eraserStart=null;
         settingsPanel.CancelContact();
         alt=picking=false;
-        mouseQueue.Clear();mouseDown=false;
+        mouseQueue.Clear();mouseDown=false;painter.CancelSwipe();
         Doc.Cancel();
         Wake();
     }
@@ -147,7 +147,7 @@ internal sealed partial class PainterWindow
 
     private void MousePaint(Point point,bool down,bool start)
     {
-        if(Doc.Active && !mouseDown || !mouseDown && !start) return;
+        if((Doc.Active || painter.Swipe.Count!=0) && !mouseDown || !mouseDown && !start) return;
         var phase=down ? (mouseDown?Phase.Move:Phase.Down) : Phase.Up;
         if(down) used=true;
         mouseDown=down;

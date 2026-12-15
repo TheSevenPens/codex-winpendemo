@@ -86,6 +86,7 @@ public sealed partial class Document
                 node.SetAttributeValue("composite-op","svg:"+(l.Mode==BlendMode.Exclusion?"difference":Modes[(int)l.Mode]));
                 if(l.Unknown!=null)continue;
                 if(l.Mode is BlendMode.Add or BlendMode.Exclusion)node.SetAttributeValue(Pw+"blend",l.Mode.ToString().ToLowerInvariant());
+                if(l.Reference)node.SetAttributeValue(Pw+"reference",true);
                 if(l.Locked)node.SetAttributeValue(Pw+"locked",true);
                 if(l.AlphaLock)node.SetAttributeValue(Pw+"alpha-lock",true);
                 if(l.Clipped)node.SetAttributeValue(Pw+"clip",true);

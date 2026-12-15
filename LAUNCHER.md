@@ -159,3 +159,11 @@ Run `dotnet run --project src/Pen.App.Stage4B -c Release`.
 Use Ctrl+S or Ctrl+Shift+S for OpenRaster. Ctrl+O also reads image references. Layer pixels, groups, isolation, opacity, blend modes, masks, locks, clipping, adjustment settings, paper and active layer are stored. Selections and history are session-only. Autosave uses %LOCALAPPDATA%/SevenPensDemo/Recovery after a short pause or a minute of activity. Close and cancel a dirty tab, save while editing, then undo back to the saved mark. The automated crash check terminates only its own temporary probe process.
 
 Other editors see a raster fallback. Noninterlaced 8-bit grayscale, grayscale-alpha, RGB and RGBA layers are supported. Palette, interlaced and 16-bit PNG layers are refused. External file conflicts are checked by size and modification time. No cross-application byte identity claim.
+
+## Stage 5A · Vector layers and erasers
+
+Run `dotnet run --project src/Pen.App.Stage5A -c Release`.
+
+Use Layer → New vector layer or ◇+. The View menu controls the path overlay. Mark reference layers from Layer and use Whole line, Up to intersection or Touched part only. Drag across centerlines, then undo. A brush in erase mode and the eraser end also use vector erasure. The orange guide tracks the current swipe. Its cut commits on release. Transform whole strokes or rasterize for partial pixel edits. Save as .ora to keep the editable paths. Stage 4B treats vector payloads as locked fallbacks.
+
+This implementation stores sampled centerlines and per-dab appearance, with linear intersection tests. It does not certify cubic root precision or live eraser frame budgets. Smudge and Blender require pixels.

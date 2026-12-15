@@ -97,7 +97,11 @@ internal sealed partial class PainterWindow
         notice.Text="Opening "+Path.GetFileName(path);
         var data=await Task.Run(()=>{
             using var file=File.OpenRead(path);
+            #if STAGE5A
             return Document.ReadOra(file,free,warnings);
+#else
+            return Document.ReadOra(file,free,warnings,vectors:false);
+#endif
         });
         if(pages.Any(p=>Same(p.Path,path)) || writing.Contains(path))return;
         var page=new Page(recovery?"Recovered "+Path.GetFileNameWithoutExtension(path).Substring(33):Path.GetFileName(path),data,new());

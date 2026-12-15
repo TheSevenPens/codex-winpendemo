@@ -22,6 +22,9 @@ internal sealed partial class PainterWindow
     {
         Title="Pen painter · Stage 3A · Untitled";
         root.ColumnDefinitions[2].Width=new GridLength(310);
+        #if STAGE5A
+        RegisterVectorMenu(menu);
+#endif
         Register("group","Wrap in new group","",()=>Edit(Doc.Wrap));
         Register("outside","Move out of group","",()=>Edit(Doc.UngroupLayer));
         Register("isolate","Toggle isolated group","",()=>Edit(()=>Doc.SetPassThrough(!Doc.Current.PassThrough)));
@@ -33,7 +36,8 @@ internal sealed partial class PainterWindow
         Register("disableMask","Disable or enable mask","",()=>Edit(Doc.ToggleMask));
         Register("removeMask","Delete mask","",()=>Edit(()=>Doc.RemoveMask()));
         Register("applyMask","Apply mask to paint","",()=>{
-            if(Doc.Current.Kind!=LayerKind.Paint)notice.Text="Only paint layers can absorb a mask.";
+            if(Doc.Current.Vector)notice.Text="Rasterize the layer before applying a mask.";
+            else if(Doc.Current.Kind!=LayerKind.Paint)notice.Text="Only paint layers can absorb a mask.";
             else Edit(()=>Doc.RemoveMask(true));
         });
         Register("merge","Merge Down","Ctrl+E",()=>Edit(()=>notice.Text=Doc.MergeDown()??""));
@@ -50,6 +54,9 @@ internal sealed partial class PainterWindow
     private static readonly string[] Actions=["group","outside","isolate","clip","mask","disableMask","removeMask","applyMask","merge"];
     partial void ExtendPopup(ContextMenu popup)
     {
+        #if STAGE5A
+        foreach(var id in vectorCommands)popup.Items.Add(CommandItem(id));
+#endif
         foreach(var id in Actions)popup.Items.Add(CommandItem(id));
     }
 
@@ -62,6 +69,7 @@ internal sealed partial class PainterWindow
     private void Target(bool mask)
     {
         Doc.PaintOnMask(mask);
+        UpdateStatus();
         RefreshComposition();
         board.Focus();
     }

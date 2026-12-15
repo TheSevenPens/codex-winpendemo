@@ -8,7 +8,7 @@ namespace Pen.Core;
 
 public sealed partial class Document
 {
-    public static Document ReadOra(Stream input,long budget,ICollection<string> warnings)
+    public static Document ReadOra(Stream input,long budget,ICollection<string> warnings,bool vectors=true)
     {
         using var zip=new ZipArchive(input,ZipArchiveMode.Read,true);
         var files=new Dictionary<string,ZipArchiveEntry>(StringComparer.Ordinal);
@@ -60,7 +60,7 @@ public sealed partial class Document
                 }
                 int x=checked(left+((int?)n.Attribute("x")??0)),y=checked(top+((int?)n.Attribute("y")??0));
                 var l=new Layer(Attr("name")??"Layer",0){Parent=parent,Opacity=(double?)n.Attribute("opacity")??1,
-                    Visible=Attr("visibility")!="hidden",Locked=Attr(Pw+"locked")=="true",AlphaLock=Attr(Pw+"alpha-lock")=="true",Clipped=Attr(Pw+"clip")=="true"};
+                    Reference=Attr(Pw+"reference")=="true",Visible=Attr("visibility")!="hidden",Locked=Attr(Pw+"locked")=="true",AlphaLock=Attr(Pw+"alpha-lock")=="true",Clipped=Attr(Pw+"clip")=="true"};
                 if(!double.IsFinite(l.Opacity) || l.Opacity is <0 or >1)throw new InvalidDataException("Invalid opacity.");
                 string op=Attr("composite-op")??"svg:src-over";
                 int mode=Array.IndexOf(Modes,op.Split(':').Last());
@@ -98,7 +98,7 @@ public sealed partial class Document
                             external=new(l.Name+" (external edit)",0){Pixels=l.Pixels.ToArray(),Visible=false,Parent=parent};
                         }
                         bool known=false;
-                        ReadExtension(l,n,w,h,key=>Read(key,64<<20),ref known);
+                        if(vectors)ReadExtension(l,n,w,h,key=>Read(key,64<<20),ref known);
                         if(!known)
                         {
                             l.Unknown=new(n);l.Locked=true;l.Payload=new();

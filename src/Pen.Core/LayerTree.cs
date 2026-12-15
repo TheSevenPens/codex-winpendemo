@@ -59,7 +59,7 @@ public sealed partial class Document
         {
             copies[l]=new(l.Name+(l==original?" copy":""),0){
                 Pixels=l.Pixels.ToArray(),Parent=l==original?l.Parent:copies[l.Parent!],
-                Kind=l.Kind,Locked=l.Locked,Visible=l.Visible,AlphaLock=l.AlphaLock,
+                Kind=l.Kind,Strokes=l.Strokes,Reference=l.Reference,Locked=l.Locked,Visible=l.Visible,AlphaLock=l.AlphaLock,
                 Mask=l.Mask?.ToArray(),MaskDisabled=l.MaskDisabled,PassThrough=l.PassThrough,
                 Mode=l.Mode,Settings=l.Settings,Opacity=l.Opacity,Clipped=l.Clipped };
         }

@@ -148,6 +148,12 @@ public sealed partial class Painter
             else
             {
                 bool spray=strokeTool==Tool.Airbrush;
+                if(document.Current.Vector && !document.PaintingMask)
+                {
+                    var centre=Copy(Symmetry,i,n,p.X,p.Y,angle,cx,cy);
+                    document.Remember(i,new(centre.Item1,centre.Item2,size,opacity*flow*(spray?active.Flow:1),spray || flow<1,
+                        spray?.05:active.Hardness,aspect,a,texture,active.Tip,flip,active.Scale,x-centre.Item1,y-centre.Item2,p.Pressure));
+                }
                 document.Dab(x,y,size,opacity*flow*(spray?active.Flow:1),spray || flow<1,
                     spray?.05:active.Hardness,aspect,a,texture,active.Tip,flip,active.Scale);
             }

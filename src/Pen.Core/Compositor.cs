@@ -273,19 +273,23 @@ public sealed partial class Document
         #if FAULTS
         if(Faults.Has("blank-merge"))Array.Clear(merged);
 #endif
+        var lowerLines=lower.Strokes;
+        InkStroke[]? combined=lowerLines!=null && upper.Strokes!=null && upper.Mode==BlendMode.Normal && upper.Opacity==1 &&
+            !upper.Clipped && upper.Mask==null && lower.Mode==BlendMode.Normal && lower.Opacity==1 && lower.Mask==null && !lower.Clipped
+            ?[..lowerLines,..upper.Strokes]:null;
         var old=lower.Pixels;
         var mask=lower.Mask;
         var mode=lower.Mode;
         var strength=lower.Opacity;
         bool disabled=lower.MaskDisabled, clipped=lower.Clipped;
         Change(()=>{
-            layers.Insert(index,upper);Current=upper;lower.Pixels=old;lower.Mask=mask;
+            layers.Insert(index,upper);Current=upper;lower.Strokes=lowerLines;lower.Pixels=old;lower.Mask=mask;
             lower.Clipped=clipped;lower.Mode=mode;lower.Opacity=strength;lower.MaskDisabled=disabled;lower.Version++;
         },()=>{
-            layers.Remove(upper);Current=lower;maskTarget=null;lower.Pixels=merged;lower.Mask=null;
+            layers.Remove(upper);Current=lower;maskTarget=null;lower.Strokes=combined;lower.Pixels=merged;lower.Mask=null;
             if(dependent)lower.Clipped=false;
             lower.Mode=BlendMode.Normal;lower.Opacity=1;lower.MaskDisabled=false;lower.Version++;
         },upper.Cost+lower.Cost);
-        return null;
+        return (lowerLines!=null || upper.Vector) && combined==null?"Merged as pixels. Undo to restore vector data.":null;
     }
 }

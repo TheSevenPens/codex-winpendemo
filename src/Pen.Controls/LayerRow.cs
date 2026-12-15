@@ -115,7 +115,7 @@ public sealed class LayerRow : Border
     public void Refresh(bool selected)
     {
         IsSelected = selected;
-        title.Text = Layer.Name;
+        title.Text = (Layer.Vector?"◇ ":"")+(Layer.Reference?"Ref · ":"")+Layer.Name;
         title.FontWeight = selected ? FontWeight.SemiBold : FontWeight.Normal;
         percent.Text = Layer.Opacity.ToString("P0");
         ToolTip.SetTip(details, Layer.Name);

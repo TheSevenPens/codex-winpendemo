@@ -113,7 +113,7 @@ public sealed partial class Document
 
     public bool Fill(int x,int y,uint rgb,int tolerance=0,bool visible=false,int gaps=4,int expand=0,bool smooth=true)
     {
-        if(!CanEditPixels || (uint)x>=Width || (uint)y>=Height)return false;
+        if(Current.Vector && !PaintingMask || !CanEditPixels || (uint)x>=Width || (uint)y>=Height)return false;
         Cancel();
         return ApplyColor(Flood(x,y,tolerance,true,visible,gaps,expand,smooth),rgb,false);
     }

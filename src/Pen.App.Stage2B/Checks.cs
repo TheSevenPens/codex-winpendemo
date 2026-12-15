@@ -245,6 +245,9 @@ internal sealed partial class PainterWindow
         await CheckPages(test);
 #if STAGE4B
         await CheckStorage(test);
+#if STAGE5A
+        await CheckVectors(test);
+#endif
 #endif
 #endif
 #endif
