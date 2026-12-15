@@ -11,7 +11,17 @@ namespace Pen.App.Stage2B;
 
 internal sealed partial class Board : Control, IDisposable
 {
-    public View View { get; }=new();
+    public View View { get; private set; }=new();
+    public int PaperWidth {get;private set;}=4000;
+    public int PaperHeight {get;private set;}=3000;
+    public void ShowPage(Document d,View view,bool fit)
+    {
+        Dispose();View=view;CursorPoint=null;
+        full.Width=half.Width=PaperWidth=d.Width;
+        full.Height=half.Height=PaperHeight=d.Height;
+        if(fit)View.Fit(W,H,d.Width,d.Height);
+        d.RefreshAll();Refresh();
+    }
     public double Scale => TopLevel.GetTopLevel(this)?.RenderScaling??1;
     public double W => Bounds.Width*Scale;
     public double H => Bounds.Height*Scale;
@@ -20,7 +30,7 @@ internal sealed partial class Board : Control, IDisposable
     private readonly TileSet full = new(256, 1);
     private readonly TileSet half = new(1024, 2);
     private readonly int[] reduced = new int[Document.Tile * Document.Tile / 4];
-    private TileSet Display => View.Zoom <= .5 ? half : full;
+    private TileSet Display => View.Zoom <= .5 && (PaperWidth%2+PaperHeight%2)==0 ? half : full;
     internal int DisplayTileCount => Display.Tiles.Count;
     public event Action? Changed;
     public IBrush Workspace { get; set; } = Brushes.Gray;
@@ -31,7 +41,7 @@ internal sealed partial class Board : Control, IDisposable
     public void LayoutChanged()
     {
         if(W<1 || H<1) return;
-        if(lastW==0) View.Fit(W,H);
+        if(lastW==0) View.Fit(W,H,PaperWidth,PaperHeight);
         else View.Pan((W-lastW)/2,(H-lastH)/2);
         lastW=W;lastH=H;
         Refresh();
@@ -61,7 +71,7 @@ internal sealed partial class Board : Control, IDisposable
         // Document updates are 64-pixel aligned. The right and bottom partial
         // regions are also even, so no 2x2 block crosses an update boundary.
         full.UpdateRegion(x,y,w,h,bgra,ink);
-        if (!ink && half.Tiles.Count == 0) return;
+        if ((w%2+h%2)!=0 || !ink && half.Tiles.Count == 0) return;
         Reduce(bgra,w,h,reduced);
         half.UpdateRegion(x,y,w/2,h/2,reduced,ink);
     }
@@ -86,6 +96,7 @@ internal sealed partial class Board : Control, IDisposable
     // destination offsets are scaled. Lock each touched bitmap once per batch.
     private sealed class TileSet(int span, int factor) : IDisposable
     {
+        public int Width=4000,Height=3000;
         public int Factor => factor;
         public readonly Dictionary<(int,int),WriteableBitmap> Tiles = [];
         private readonly Dictionary<(int,int),ILockedFramebuffer> locks = [];
@@ -103,8 +114,8 @@ internal sealed partial class Board : Control, IDisposable
             if (!Tiles.TryGetValue(key, out var tile))
             {
                 if (!ink) return;
-                int width = Math.Min(span,4000-left)/factor;
-                int height = Math.Min(span,3000-top)/factor;
+                int width = Math.Min(span,Width-left)/factor;
+                int height = Math.Min(span,Height-top)/factor;
                 Tiles[key] = tile = new(new(width,height),new(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
             }
             if (!locks.TryGetValue(key, out var fb)) locks[key] = fb = tile.Lock();
@@ -130,7 +141,7 @@ internal sealed partial class Board : Control, IDisposable
         using(var clip=dc.PushClip(new Rect(Bounds.Size)))
         using(var tr=dc.PushTransform(new Matrix(v.A/Scale,v.B/Scale,v.C/Scale,v.D/Scale,v.X/Scale,v.Y/Scale)))
         {
-            dc.FillRectangle(Brushes.White,new Rect(0,0,4000,3000));
+            dc.FillRectangle(Brushes.White,new Rect(0,0,PaperWidth,PaperHeight));
             // Tile borders are internal. Blending both edges against the paper
             // leaves a pale seam. Keep filtering the image within each tile.
             using var edges=dc.PushRenderOptions(new RenderOptions { EdgeMode=EdgeMode.Aliased });

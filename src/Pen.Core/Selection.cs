@@ -9,7 +9,8 @@ public sealed partial class Document
 {
     public byte[]? Selection {get;private set;}
     private byte[]? previousSelection;
-    private uint[]? clipboard;
+    public sealed record Clip(int Width,int Height,uint[] Data);
+    public Clip? Clipboard {get;set;}
 
     public void SelectNone()
     {
@@ -177,7 +178,8 @@ public sealed partial class Document
     {
         if(!PaintingMask && Current.Kind!=LayerKind.Paint)return false;
         if(cut && (!CanEditPixels || !PaintingMask && Current.AlphaLock))return false;
-        clipboard=new uint[Width*Height];
+        var clipboard=new uint[Width*Height];
+        Clipboard=new(Width,Height,clipboard);
         for(int i=0;i<clipboard.Length;i++)
         {
             uint pixel=ReadTarget(i);
@@ -188,8 +190,11 @@ public sealed partial class Document
     }
     public bool Paste()
     {
-        if(clipboard==null)return false;
-        Add(new Layer("Pasted",0){Pixels=clipboard.ToArray()});
+        if(Clipboard is not {} c)return false;
+        var layer=new Layer("Pasted",Width*Height);
+        for(int y=0;y<Math.Min(Height,c.Height);y++)
+            Array.Copy(c.Data,y*c.Width,layer.Pixels,y*Width,Math.Min(Width,c.Width));
+        SelectNone();Add(layer);
         return true;
     }
 

@@ -169,7 +169,7 @@ public sealed partial class Document
     private uint CompositeTree(int x,int y,bool paper)
     {
         masks.TryGetValue(y/Tile*Columns+x/Tile,out var values);
-        return Blending.Write(Stack(Plan,new(paper?Vector4.One:default,0),y*Width+x,
+        return Blending.Write(Stack(Plan,new(paper?Blending.Read(Paper):default,0),y*Width+x,
             values?[y%Tile*Tile+x%Tile]??0,1,false).Pixel);
     }
 
@@ -201,7 +201,7 @@ public sealed partial class Document
         var screen=committed?root.Screen[id]:null;
         bool remember=committed && live==null && root.Prefix>0;
         if(remember && screen==null)root.Screen[id]=screen=new int[w*h];
-        bool ink=false;
+        bool ink=Paper!=uint.MaxValue;
         for(int j=0;j<h;j++)
         for(int i=0;i<w;i++)
         {
@@ -214,7 +214,8 @@ public sealed partial class Document
                 continue;
             }
             int pos=(y+j)*Width+x+i;
-            var initial=new State(Vector4.One,0);
+            var initial=new State(Paper==uint.MaxValue?Vector4.One:Paper==0?
+                new Vector4(((x+i)/12+(y+j)/12)%2==0?.88f:.76f,((x+i)/12+(y+j)/12)%2==0?.88f:.76f,((x+i)/12+(y+j)/12)%2==0?.88f:.76f,1):Blending.Read(Paper),0);
             if(build)saved![j*w+i]=Stack(nodes,initial,pos,0,1,false,limit:root.Prefix);
             if(saved!=null)initial=saved[j*w+i];
             uint p=Blending.Write(Stack(nodes,initial,pos,live?[k]??0,1,true,
@@ -249,7 +250,7 @@ public sealed partial class Document
         bool dependent=!upper.IsAdjustment;
         var siblings=dependent?Compile(lower.Parent):[];
         int below=Array.FindIndex(siblings,n=>n.Layer==lower);
-        var paper=lower.Parent==null?new State(Vector4.One,0):default;
+        var paper=lower.Parent==null?new State(Blending.Read(Paper),0):default;
         var merged=new uint[Width*Height];
         Parallel.For(0,Height,y=>{
             for(int i=y*Width;i<(y+1)*Width;i++)

@@ -241,6 +241,9 @@ internal sealed partial class PainterWindow
         CheckBrushControls(test);
 #if STAGE3C
         await CheckRegions(test,args.Contains("--speed"));
+#if STAGE4A
+        await CheckPages(test);
+#endif
 #endif
 #endif
         if(args.Contains("--inject") && !await Inject(test,handle))
@@ -256,6 +259,9 @@ internal sealed partial class PainterWindow
         await CheckSprayFrames(test);
 #if STAGE3A
         await CheckDepth(test);
+#if STAGE4A
+        if(args.Contains("--speed"))CheckSwitchTime(test);
+#endif
 #endif
         int code=test.AllPassed?0:1;
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"selftest.json"),JsonSerializer.Serialize(new { code,results=test.Format() }));

@@ -52,10 +52,10 @@ internal sealed partial class PainterWindow
             Register(id,label,key,()=>{if(floating!=null)LeaveRegion();action();UpdateOutline();});
             select.Items.Add(CommandItem(id));
         }
-        ActionItem("all","All","Ctrl+A",Doc.SelectAll);
-        ActionItem("none","None","Ctrl+D",Doc.SelectNone);
-        ActionItem("reselect","Reselect","Ctrl+Shift+D",Doc.Reselect);
-        ActionItem("invertSelection","Invert selection","Ctrl+Shift+I",Doc.InvertSelection);
+        ActionItem("all","All","Ctrl+A",()=>Doc.SelectAll());
+        ActionItem("none","None","Ctrl+D",()=>Doc.SelectNone());
+        ActionItem("reselect","Reselect","Ctrl+Shift+D",()=>Doc.Reselect());
+        ActionItem("invertSelection","Invert selection","Ctrl+Shift+I",()=>Doc.InvertSelection());
         ActionItem("grow","Grow by radius","",()=>Doc.GrowSelection(radius));
         ActionItem("shrink","Shrink by radius","",()=>Doc.GrowSelection(-radius));
         ActionItem("feather","Feather by radius","",()=>Doc.FeatherSelection(radius));
@@ -68,7 +68,12 @@ internal sealed partial class PainterWindow
         }
         Clip("cut","Cut","Ctrl+X",()=>Doc.CopySelection(true));
         Clip("copyPixels","Copy","Ctrl+C",()=>Doc.CopySelection());
+        #if STAGE4A
+        Register("paste","Paste","Ctrl+V",()=>{if(Doc.Clipboard!=null && Fits(Doc.Width,Doc.Height,1)){Edit(()=>Doc.Paste());Region("transform");}});
+        edit.Items.Add(CommandItem("paste"));
+#else
         Clip("paste","Paste","Ctrl+V",Doc.Paste);
+#endif
     }
 
     private void UpdateOutline()

@@ -76,7 +76,7 @@ internal sealed class SelectionOverlay(Board board):Control
             {
                 for(int x=0;x<w;x++)
                 {
-                    uint p=value.Pixels[(b.Top+y)*4000+b.Left+x];
+                    uint p=value.Pixels[(b.Top+y)*board.PaperWidth+b.Left+x];
                     row[x]=(int)(mask?p|0xff000000:(p&0xff00ff00)|((p&255)<<16)|((p>>16)&255));
                 }
                 Marshal.Copy(row,0,fb.Address+y*fb.RowBytes,w);

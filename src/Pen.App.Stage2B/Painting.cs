@@ -14,7 +14,13 @@ internal sealed partial class PainterWindow
     private bool mouseDown;
     private readonly Queue<Sample> mouseQueue=[];
     private long lastPen;
-    private string Info()=>$"{(picker||alt?"Pick":painter.Effective==Tool.Eraser||painter.Current.Erase?"Erase":"Paint")} {palette.Hex} · {painter.Effective} {painter.Options[painter.Effective].Size:0} px · {Doc.Current.Name} · undo {Doc.Bytes/1048576d:F1} MB";
+    private string Info()=>$"{(picker||alt?"Pick":painter.Effective==Tool.Eraser||painter.Current.Erase?"Erase":"Paint")} {palette.Hex} · {painter.Effective} {painter.Options[painter.Effective].Size:0} px · {Doc.Current.Name} · "+MemoryInfo();
+    private string MemoryInfo()=>
+#if STAGE4A
+        $"Memory {Used/1048576} / {Limit/1048576} MB";
+#else
+        $"undo {Doc.Bytes/1048576d:F1} MB";
+#endif
 
     private void BuildTools(MenuItem edit)
     {
@@ -103,6 +109,9 @@ internal sealed partial class PainterWindow
     private readonly List<int[]> scratch=[];
     private void Flush()
     {
+        #if STAGE4A
+        RefreshTabs();
+#endif
         while(mouseQueue.TryDequeue(out var p)) Process(p);
         Spray();
         if(Doc.Dirty.Count==0)

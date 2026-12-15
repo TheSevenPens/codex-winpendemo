@@ -94,7 +94,7 @@ internal sealed partial class PainterWindow
             }
         };
         layerList.MoveRequested+=(layer,index)=>Edit(()=>Doc.Move(layer,index));
-        layerOpacity=LayerOpacity.Create(Doc,Wake,()=>{layerList.Refresh(Doc);RefreshComposition();});
+        layerOpacity=LayerOpacity.Create(()=>Doc,Wake,()=>{layerList.Refresh(Doc);RefreshComposition();});
         BuildCompositionControls();
         layers.Children.Add(layerOpacity);
         layers.Children.Add(layerList);

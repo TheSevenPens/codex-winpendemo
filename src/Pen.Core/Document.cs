@@ -38,11 +38,12 @@ public sealed partial class Document
     public bool Active => target!=null;
     private int serial=3;
 
-    public Document(int width=4000,int height=3000,long budget=512L*1024*1024)
+    public Document(int width=4000,int height=3000,long budget=512L*1024*1024,int initialLayers=3,uint paper=uint.MaxValue)
     {
-        Width=width;Height=height;Budget=budget;
-        for(int i=1;i<=3;i++) layers.Add(new($"Layer {i}",checked(width*height)));
-        Current=layers[1];
+        if(width is <1 or >16384 || height is <1 or >16384 || initialLayers<1)throw new ArgumentOutOfRangeException();
+        Width=width;Height=height;Budget=budget;Paper=paper;advanced=paper!=uint.MaxValue;
+        for(int i=1;i<=initialLayers;i++) layers.Add(new($"Layer {i}",checked(width*height)));
+        Current=layers[Math.Min(1,initialLayers-1)];
 
     }
 
@@ -62,13 +63,27 @@ public sealed partial class Document
         for(int i=0;i<Columns*((Height+Tile-1)/Tile);i++) Dirty.Add(i);
     }
 
-    private sealed record Edit(Action Undo,Action Redo,long Cost);
+    public uint Paper {get;}
+    public long StateId {get;private set;}
+    private static long sequence;
+    private sealed record Edit(Action Undo,Action Redo,long Cost,long Before=0,long After=0);
+    public long Memory=>Bytes+layers.Sum(l=>4L*l.Pixels.Length+(l.Mask?.Length??0));
+    public void RefreshAll()=>Invalidate();
+    public void ReleaseDisplay(){cache=null;backdrop=null;spare.Clear();}
+    public long Oldest=>past.First?.Value.After??long.MaxValue;
+    public void Trim()
+    {
+        if(past.First is not {} first)return;
+        Bytes-=first.Value.Cost;past.RemoveFirst();Dropped++;
+    }
     private readonly LinkedList<Edit> past=[];
     private readonly Stack<Edit> future=[];
 
     private void Record(Edit edit)
     {
         while(future.TryPop(out var discarded)) Bytes-=discarded.Cost;
+        edit=edit with {Before=StateId,After=Interlocked.Increment(ref sequence)};
+        StateId=edit.After;
         past.AddLast(edit);
         Bytes+=edit.Cost;
         Revision++;
@@ -89,6 +104,10 @@ public sealed partial class Document
 #endif
         backdrop=null;
         last.Value.Undo();
+        StateId=last.Value.Before;
+#if FAULTS
+        if(Faults.Has("wrong-branch"))StateId=last.Value.After;
+#endif
         future.Push(last.Value);
         past.RemoveLast();
         Revision++;
@@ -100,6 +119,7 @@ public sealed partial class Document
         if(!future.TryPeek(out var edit)) return;
         backdrop=null;
         edit.Redo();
+        StateId=edit.After;
         past.AddLast(future.Pop());
         Revision++;
     }

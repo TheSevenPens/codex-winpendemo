@@ -44,9 +44,15 @@ public sealed partial class Settings
     }
 }
 
-public sealed partial class Painter(Document document)
+public sealed partial class Painter(Document initial)
 {
+    private Document document=initial;
     public Document Document => document;
+    public void Switch(Document next)
+    {
+        if(document.Active)throw new InvalidOperationException("Finish the stroke before switching.");
+        document=next;
+    }
     public Tool Tool { get; set; }
     public Dictionary<Tool,Settings> Options { get; }=Enum.GetValues<Tool>().ToDictionary(k=>k,k=>k switch
     {

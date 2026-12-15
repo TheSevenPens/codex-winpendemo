@@ -36,10 +36,19 @@ internal sealed partial class PainterWindow
     private void ToggleCanvas()
     {
         settingsPanel.Dismiss();
+        #if STAGE4A
+        if(front==null)return;
+#endif
         canvasOnly=!canvasOnly;
         foreach(var c in root.Children) if(c!=board && c!=settingsPanel) c.IsVisible=!canvasOnly;
         root.ColumnDefinitions[0].Width=root.ColumnDefinitions[2].Width=new(canvasOnly?0:240);
         root.RowDefinitions[1].Height=new(canvasOnly?0:28);
+#if STAGE4A
+        empty.IsVisible=false;
+#endif
+#if STAGE3C
+        overlay.IsVisible=true;
+#endif
     }
 
     private void Shortcuts()

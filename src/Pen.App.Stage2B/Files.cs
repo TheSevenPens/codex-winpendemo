@@ -10,13 +10,20 @@ internal sealed partial class PainterWindow
 {
     private void RegisterFiles()
     {
+        #if STAGE4A
+        Register("import","Import layer…","Ctrl+Shift+O",async ()=>await OpenPage(true));
+#else
         Register("import","Import layer…","Ctrl+O",async ()=>await Import());
+#endif
         Register("paper","PNG on paper…","",async ()=>await Export(true));
         Register("transparent","PNG with transparency…","",async ()=>await Export(false));
         var file=new MenuItem { Header="_File" };
         var export=new MenuItem { Header="Export flat PNG (layers lost)" };
         export.Items.Add(CommandItem("paper"));
         export.Items.Add(CommandItem("transparent"));
+        #if STAGE4A
+        PageCommands(file);
+#endif
         file.Items.Add(CommandItem("import"));
         file.Items.Add(export);
         menu.Items.Insert(0,file);

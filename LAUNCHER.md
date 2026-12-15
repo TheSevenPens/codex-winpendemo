@@ -145,3 +145,9 @@ Rechecked the evaluation rows, PF8, painter fault descriptions and Windows-speci
 [ build-a-pen-web-app/specs/brief-template.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-web-app/specs/brief-template.md) · [ build-a-pen-windows-app/stages.md ](https://github.com/TheSevenPens/devnotes/blob/076c19ad1b408687e4e5c6b36b75b0215450fd8c/docs/build-a-pen-windows-app/stages.md)
 
 Checked the review headings, test file locations, measurement and platform wording against the pinned tree. Later stages, browser implementation pages and other agents’ work were outside this run.
+
+## Stage 4A · Documents and tabs
+
+Run `dotnet run --project src/Pen.App.Stage4A -c Release`.
+
+Use Ctrl+N for a custom canvas, Ctrl+O to open a reference, Ctrl+Shift+O to import a layer, Ctrl+Tab or Ctrl+Shift+Tab to switch and Ctrl+W to close. Copy a selection across tabs and apply or cancel its transform. Check the dirty mark through undo, redo and branching. Test dropping an image on the canvas and on Layers. Shared memory counts pixels, masks and history, excluding display caches. This stage exports flat images only.

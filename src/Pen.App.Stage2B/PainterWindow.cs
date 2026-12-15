@@ -102,6 +102,9 @@ internal sealed partial class PainterWindow : Window
 #endif
 #if STAGE3C
         SetupOverlay();
+#if STAGE4A
+        SetupPages(view,help);
+#endif
 #endif
         board.Changed+=UpdateStatus;
         board.Focusable=true;
@@ -129,7 +132,11 @@ internal sealed partial class PainterWindow : Window
         Deactivated+=(_,_)=>{space=false;pan=null;Cancel();};
         ScalingChanged+=(_,_)=>{session.RefreshMapping();board.LayoutChanged();};
         Put(settingsPanel,1,2);
+        #if STAGE4A
+        Closing+=ClosePages;
+#else
         Closing+=ConfirmClose;
+#endif
     }
 
     private void Palette()
@@ -162,7 +169,10 @@ internal sealed partial class PainterWindow : Window
         UpdateSelection();
         var v=board.View;
         viewControls.Refresh(v.Zoom,v.Angle,v.Horizontal,v.Vertical);
-        status.Text=$"{v.Zoom:P0} · {v.Angle:0.#}° {(v.Horizontal?"H":"")}{(v.Vertical?"V":"")} · {Info()} · 4000 × 3000";
+        status.Text=$"{v.Zoom:P0} · {v.Angle:0.#}° {(v.Horizontal?"H":"")}{(v.Vertical?"V":"")} · {Info()} · {Doc.Width} × {Doc.Height}";
+#if STAGE4A
+        RefreshTabs();
+#endif
     }
 
     private void Keys(object? sender,KeyEventArgs e)
@@ -175,6 +185,9 @@ internal sealed partial class PainterWindow : Window
             child.FindAncestorOfType<Pen.Controls.SettingsPanel>()!=null &&
             e.Key is Key.Space or Key.Tab) return;
         if(e.Source is TextBox or NumericUpDown) return;
+#if STAGE4A
+        if(empty.IsVisible && !(e.KeyModifiers==KeyModifiers.Control && e.Key is Key.N or Key.O))return;
+#endif
 #if STAGE3C
         modifiers=e.KeyModifiers;
         if(RegionKey(e.Key)){e.Handled=true;return;}
@@ -238,6 +251,9 @@ internal sealed partial class PainterWindow : Window
 
     private void Receive(PenPoint p,int maximum)
     {
+        #if STAGE4A
+        if(empty.IsVisible)return;
+#endif
         var o=board.PointToScreen(default);
         var local=stream.Convert(p,maximum,p.DesktopX-o.X,p.DesktopY-o.Y);
         var pos=new Point(local.X/board.Scale,local.Y/board.Scale);

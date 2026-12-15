@@ -47,6 +47,9 @@ internal sealed partial class PainterWindow
         var centre=board.View.Inverse(board.W/2,board.H/2);
         ToggleCanvas();UpdateLayout();
         var now=board.View.Inverse(board.W/2,board.H/2);
+        #if STAGE4A
+        test.Check("DC.Canvas",!empty.IsVisible && overlay.IsVisible,"no empty state over canvas");
+#endif
         bool reclaimed=!status.IsVisible && Math.Abs(board.Bounds.Bottom-root.Bounds.Bottom)*RenderScaling<=1.001;
         test.Check("Tab",double.Hypot(now.X-centre.X,now.Y-centre.Y)<1,"preserve center");
         ToggleCanvas();UpdateLayout();

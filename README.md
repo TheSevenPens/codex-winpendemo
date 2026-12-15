@@ -14,6 +14,7 @@ dotnet run --project src/Pen.App.Stage2B -c Release
 dotnet run --project src/Pen.App.Stage3A -c Release
 dotnet run --project src/Pen.App.Stage3B -c Release
 dotnet run --project src/Pen.App.Stage3C -c Release
+dotnet run --project src/Pen.App.Stage4A -c Release
 ```
 
 Stages 1, 2A, 2B, 3A, 3B and 3C prefer Windows native OpenGL and fall back to ANGLE and software. Add `--renderer=angle` to the app arguments to compare with ANGLE on the same system. Keep the monitor, zoom, driver, scale and refresh rate fixed when comparing.

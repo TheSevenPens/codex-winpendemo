@@ -132,8 +132,8 @@ internal sealed partial class Board
         var p=View.Map(x,y);
         return new Point(p.X/Scale,p.Y/Scale);
     }
-    private double Cx=>Guides!=null && !double.IsNaN(Guides.CenterX)?Guides.CenterX:2000;
-    private double Cy=>Guides!=null && !double.IsNaN(Guides.CenterY)?Guides.CenterY:1500;
+    private double Cx=>Guides!=null && !double.IsNaN(Guides.CenterX)?Guides.CenterX:PaperWidth/2d;
+    private double Cy=>Guides!=null && !double.IsNaN(Guides.CenterY)?Guides.CenterY:PaperHeight/2d;
     public Point Handle=>Project(Cx,Cy);
     private void DrawGuides(DrawingContext dc)
     {
@@ -141,9 +141,9 @@ internal sealed partial class Board
         var pen=new Avalonia.Media.Pen(Brushes.DodgerBlue,1);
         using var clip=dc.PushClip(new Rect(Bounds.Size));
         if(Guides.Symmetry is Symmetry.LeftRight or Symmetry.Both)
-            dc.DrawLine(pen,Project(Cx,0),Project(Cx,3000));
+            dc.DrawLine(pen,Project(Cx,0),Project(Cx,PaperHeight));
         if(Guides.Symmetry is Symmetry.TopBottom or Symmetry.Both)
-            dc.DrawLine(pen,Project(0,Cy),Project(4000,Cy));
+            dc.DrawLine(pen,Project(0,Cy),Project(PaperWidth,Cy));
         if(Guides.Symmetry==Symmetry.Radial)
             for(int i=0;i<Guides.Copies;i++)
             {
