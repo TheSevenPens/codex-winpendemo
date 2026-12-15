@@ -275,6 +275,27 @@ public class CompositionTests
     }
 
     [Fact]
+    public void ConsecutiveStrokesRetainOnlyFlushedTiles()
+    {
+        var d=new Document(16,1);
+        for(int i=0;i<6;i++)d.Add();
+        d.SetBlend(BlendMode.Multiply);
+        Assert.Equal(White,Screen(d));d.Dirty.Clear();
+        Dab(d,Red);
+        Assert.Equal(Red,Screen(d));d.Dirty.Clear();d.Commit();
+        Assert.True(d.Begin(BlueInk,1,false));
+        d.Dab(10,.5,2);
+        Assert.Equal(Red,Screen(d));d.Dirty.Clear();
+        d.Dab(.5,.5,2); // New ink after the last displayed frame.
+        d.Commit();
+        Assert.True(d.Begin(Green,1,false));d.Dab(10,.5,2);
+        Assert.Equal(BlueInk,Screen(d));d.Cancel();
+        Assert.Equal(BlueInk,Screen(d));
+    }
+
+    private const uint BlueInk=0xffff0000;
+
+    [Fact]
     public void GM5_GM6()
     {
         var d=new Document(65,65);

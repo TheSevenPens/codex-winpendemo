@@ -1,5 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $cases = @(
+    'endless-carry|Interaction|SM1'
+    'no-tint|Interaction|SM3'
+    'local-pickup|Interaction|SM4'
+    'no-driver-curve|Interaction|DY1'
+    'speed-in-document|Interaction|DY2'
+    'slack-string|Interaction|ST1'
+    'unmirrored-tip|Interaction|SY1'
     'no-mask|Core|GM3'
     'no-clip|Core|GM2'
     'no-prefix|Core|GM5'

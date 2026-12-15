@@ -228,7 +228,7 @@ public sealed partial class Document
             shade=removing?0:(Math.Max(r,Math.Max(g,b))+Math.Min(r,Math.Min(g,b)))*.5f;
         }
         if(advanced) StartComposite();
-        RedrawnTiles=0;
+        RedrawnTiles=TouchedTiles=0;
         target=Current;
         color=rgb;
         opacity=(float)strength;
@@ -271,7 +271,7 @@ public sealed partial class Document
     private double cachedGrain=-1;
 
     public void Dab(double x,double y,double diameter,double amount=1,bool flow=false,
-        double hardness=1,double aspect=1,double angle=0,double grain=0)
+        double hardness=1,double aspect=1,double angle=0,double grain=0,Tip tip=Tip.Round,bool mirror=false,double scale=1)
     {
         if(target==null || diameter<=0) return;
 #if FAULTS
@@ -283,7 +283,7 @@ public sealed partial class Document
         double ey=outer*Math.Sqrt(aspect*aspect*sin*sin+cos*cos);
         double inverse=1/(aspect*aspect);
         // Solve the inner ellipse per scanline. Full coverage uses fixed paper grain.
-        bool fast=grain>0 && hardness==1 && !flow && amount==1 && r>8;
+        bool fast=tip==Tip.Round && scale==1 && grain>0 && hardness==1 && !flow && amount==1 && r>8;
         if(fast && grain!=cachedGrain)
         {
             cachedGrain=grain;
@@ -353,7 +353,9 @@ public sealed partial class Document
                         weight=aspect==1 ? outer-Math.Sqrt(d2) :
                             Math.Clamp(.5+(r*r-d2)/(2*Math.Sqrt(u*u*inverse*inverse+v*v)),0,1);
                     }
-                    if(grain>0) weight*=1-grain*grainMap[((j&255)<<8)|(i&255)];
+                    if(tip!=Tip.Round)
+                        weight*=Shape(tip,(cos*dx+sin*dy)/(r*aspect),(cos*dy-sin*dx)/r,mirror);
+                    if(grain>0) weight*=1-grain*grainMap[(((int)(j/scale)&255)<<8)|((int)(i/scale)&255)];
                     float f=(float)(amount*weight);
                     coverage[k]=flow ? f+coverage[k]*(1-f) : Math.Max(coverage[k],f);
                 }
@@ -437,6 +439,7 @@ public sealed partial class Document
     private void Release()
     {
         foreach(var tile in masks.Values) { Array.Clear(tile);spare.Push(tile); }
+        original=null;carried.Clear();checkpoints.Clear();
         masks.Clear();touched.Clear();target=null;
         strokeMask=false;
         cache=null;
@@ -448,6 +451,11 @@ public sealed partial class Document
         PreviewBlend(null);
         PreviewAdjustment(null);
         if(!Active) return;
+        if(original!=null)
+        {
+            SwapPaint(target!,strokeMask,original);
+            if(backdrop!=null)foreach(int id in touched)backdrop.Screen[id]=null;
+        }
         Dirty.UnionWith(touched);
         Release();
     }
@@ -462,7 +470,9 @@ public sealed partial class Document
 #endif
         var ids=touched.ToArray();
         if(backdrop!=null)
-            foreach(int id in ids)backdrop.Screen[id]=null;
+            foreach(int id in ids)
+                backdrop.Screen[id]=Dirty.Contains(id)?null:cache?.Presented[id];
+        if(original!=null) { CommitMoving(layer,original);return; }
         if(strokeMask) { CommitMask(layer,ids);return; }
         var old=new uint[ids.Length*Tile*Tile];
         void Swap()

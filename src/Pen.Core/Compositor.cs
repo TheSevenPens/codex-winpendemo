@@ -54,8 +54,11 @@ public sealed partial class Document
         public readonly State[] Entries=new State[Tile*Tile];
         public readonly bool[] Ready=new bool[Tile*Tile];
     }
-    private sealed class StrokeCache
+    private sealed class StrokeCache(int tileCount)
     {
+        // A lift can reuse the most recent rendered tile only if the stroke
+        // made no further edits to it after that frame.
+        public readonly int[]?[] Presented=new int[tileCount][];
         public readonly Dictionary<Node[],int> Prefix=[];
         public readonly System.Collections.Concurrent.ConcurrentDictionary<(Node[],int),CachedTile> Tiles=new();
     }
@@ -65,7 +68,7 @@ public sealed partial class Document
     private void StartComposite()
     {
         var nodes=Plan;
-        cache=new();
+        cache=new(Columns*((Height+Tile-1)/Tile));
 #if FAULTS
         if(Faults.Has("no-prefix"))return;
 #endif
@@ -219,6 +222,11 @@ public sealed partial class Document
             ink|=p!=uint.MaxValue;
             bgra[slot]=(int)((p&0xff00ff00)|((p&255)<<16)|((p>>16)&255));
             if(remember)screen![slot]=bgra[slot];
+        }
+        if(committed && live!=null && root.Prefix>0 && cache!=null)
+        {
+            var rendered=cache.Presented[id]??=new int[w*h];
+            Array.Copy(bgra,rendered,w*h);
         }
         return ink;
     }

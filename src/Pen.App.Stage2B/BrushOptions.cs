@@ -93,8 +93,25 @@ internal sealed partial class PainterWindow
             Number("Rate",180,s.Rate,x=>s.Rate=x,1);
             Number("Flow",100,s.Flow*100,x=>s.Flow=x/100,1);
         }
+#if STAGE3B
+        else if(painter.Tool!=Tool.Pencil) Number("Hardness",100,s.Hardness*100,x=>s.Hardness=x/100);
+        if(painter.Tool is Tool.Smudge or Tool.Blender)
+        {
+            Number("Strength",100,s.Strength*100,x=>s.Strength=x/100);
+            Number("Length",100,s.Carry*100,x=>s.Carry=x/100);
+            if(painter.Tool==Tool.Blender)Number("Tint",100,s.Tint*100,x=>s.Tint=x/100);
+            Toggle("All","Sample all visible layers",s.VisibleSample,x=>s.VisibleSample=x);
+        }
+        Number("Spacing",100,s.Spacing*100,x=>s.Spacing=x/100,1);
+        bool pencil=painter.Tool==Tool.Pencil;
+        Number("Texture",100,(pencil?s.Grain:s.Texture)*100,x=>{if(pencil)s.Grain=x/100;else s.Texture=x/100;});
+        Number("Scale",800,s.Scale*100,x=>s.Scale=x/100,10);
+        Number("Scatter",100,s.Scatter*100,x=>s.Scatter=x/100);
+        if(full)BrushDynamics(panel,s);
+#else
         else if(painter.Tool==Tool.Pencil) Number("Grain",100,s.Grain*100,x=>s.Grain=x/100);
         else Number("Hardness",100,s.Hardness*100,x=>s.Hardness=x/100);
+#endif
     }
 
     private void ChangedSetting(bool full)

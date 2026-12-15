@@ -78,10 +78,11 @@ internal sealed partial class PainterWindow
         fields.Last().Value=42;
         UpdateLayout();
         var all=settingsPanel.GetVisualDescendants().OfType<Slider>().ToArray();
-        bool synced=all.Last().Value==42;
-        all.Last().Value=85;
+        var hardness=editorNumbers["Hardness"].GetVisualDescendants().OfType<Slider>().Single();
+        bool synced=hardness.Value==42;
+        hardness.Value=85;
         test.Check("Numeric.Peer",fields.Last().Value==85 && painter.Current.Hardness==.85
-            && fields.Last().IsAttachedToVisualTree() && all.Last().IsAttachedToVisualTree() && Doc.Count==count,
+            && fields.Last().IsAttachedToVisualTree() && hardness.IsAttachedToVisualTree() && Doc.Count==count,
             "promoted edits preserve both control instances and history");
         var oldSize=painter.Current.Size;
         ResizeBrush(true);

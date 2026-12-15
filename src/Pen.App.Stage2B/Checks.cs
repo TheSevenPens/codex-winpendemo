@@ -237,6 +237,9 @@ internal sealed partial class PainterWindow
         }
         painter.Color=palette.RGB;
         await Workflow(test);
+#if STAGE3B
+        CheckBrushControls(test);
+#endif
         if(args.Contains("--inject") && !await Inject(test,handle))
         {
             test.Skip("inject","foreground or injection target unavailable");

@@ -2,8 +2,8 @@ using Pen.Core;
 
 namespace Pen.Interaction;
 
-public enum Tool { Round,Eraser,Airbrush,Pencil }
-public sealed class Settings
+public enum Tool { Round,Eraser,Airbrush,Pencil,Smudge,Blender }
+public sealed partial class Settings
 {
     public double Size=16,Opacity=1,Low,High=1,Bend,Position,Pressure,Taper,Minimum=1;
     public bool EndTaper,Spray,Erase;
@@ -44,7 +44,7 @@ public sealed class Settings
     }
 }
 
-public sealed class Painter(Document document)
+public sealed partial class Painter(Document document)
 {
     public Document Document => document;
     public Tool Tool { get; set; }
@@ -52,6 +52,7 @@ public sealed class Painter(Document document)
     {
         Tool.Airbrush=>new Settings { Size=60,Promoted=["Size","Opacity","Spray"] },
         Tool.Pencil=>new Settings { Size=10 },
+        Tool.Smudge or Tool.Blender=>new Settings { Size=48,Spacing=.16,Promoted=["Size","Strength","Length"] },
         _=>new Settings()
     });
     public Settings Current => Options[Tool];
@@ -95,7 +96,7 @@ public sealed class Painter(Document document)
 #endif
     }
     private double gap,length;
-    private readonly List<(Sample Point,double Distance)> path=[];
+    private readonly List<(Sample Point,double Distance,double Direction,double Speed,double Random)> path=[];
     public bool FullRedraw { get; set; }
     private readonly HashSet<string> erasers=[];
     public void HoldEraser(string source,bool on)
@@ -113,7 +114,13 @@ public sealed class Painter(Document document)
 #if FAULTS
         if(Faults.Has("no-catchup")) { active.Position=0; }
 #endif
-            if(active.Position>0) Move(previous with { X=last.X,Y=last.Y });
+            if(StringLength>0 && CatchUp)
+            {
+                var end=p.X==0 && p.Y==0?last:p;
+                Move(previous with { X=end.X,Y=end.Y });
+                if(gap>0) Stamp(previous,length);
+            }
+            else if(StringLength==0 && active.Position>0) Move(previous with { X=last.X,Y=last.Y });
             if(active.EndTaper && active.Taper>0 && length>0) Redraw();
             document.Commit();
             return;
@@ -137,15 +144,14 @@ public sealed class Painter(Document document)
                 return;
             }
             Message="";
-            length=0;
+            Speed=direction=length=0;measured=false;sequence=12345;
             path.Clear();
             Stamp(p,0);
             previous=last=p;
         }
         else if(p.Phase==Phase.Move && document.Active)
         {
-            last=p;
-            Move(active.Smooth(previous,p));
+            Track(p);
         }
     }
 
@@ -157,6 +163,7 @@ public sealed class Painter(Document document)
     private void Move(Sample p)
     {
         double segment=double.Hypot(p.X-previous.X,p.Y-previous.Y);
+        if(segment>0)direction=Math.Atan2(p.Y-previous.Y,p.X-previous.X);
         double distance=0;
         while(distance+gap<=segment)
         {
@@ -173,7 +180,7 @@ public sealed class Painter(Document document)
 #if FAULTS
         if(Faults.Has("no-minimum")) { active.Minimum=0; }
 #endif
-        double pressure=active.Curve(p.Pressure);
+        double pressure=active.Factor(Property.Size,p,Speed,random,Wet?1:active.Curve(p.Pressure));
 #if FAULTS
         if(Faults.Has("minimum-deadzone")) { if(pressure==0) return 3; }
 #endif
@@ -182,30 +189,20 @@ public sealed class Painter(Document document)
         return Math.Max(active.Minimum,active.Size*pressure*t*t*(3-2*t));
     }
 
-    private void Draw(Sample p,double size)
-    {
-        if(strokeTool==Tool.Airbrush) document.Dab(p.X,p.Y,size,active.Flow,true,.05);
-        else if(strokeTool==Tool.Pencil)
-        {
-            double lean=Math.Atan(double.Hypot(Math.Tan(p.TiltX*Math.PI/180),Math.Tan(p.TiltY*Math.PI/180)));
-#if FAULTS
-            if(Faults.Has("upright")) lean=0;
-#endif
-            document.Dab(p.X,p.Y,size,aspect:1+2*Math.Min(1,lean*180/Math.PI/65),
-                angle:p.ScreenAzimuth*Math.PI/180,grain:active.Grain);
-        }
-        else document.Dab(p.X,p.Y,size,hardness:active.Hardness);
-    }
+    private void Draw(Sample p,double size)=>Imprint(p,size);
 
     private void Stamp(Sample p,double distance)
     {
+        sequence=unchecked(sequence*1664525+1013904223);
+        random=sequence/4294967296d;
         double size=Diameter(p,distance,false);
-        gap=Math.Max(.5,size*.12);
+        gap=Math.Max(.5,size*active.Spacing);
+        if(Wet && active.EndTaper && active.Taper>0)document.SavePickup(path.Count,distance,active.Taper);
 #if FAULTS
         if(Faults.Has("start-spacing")) { gap=active.Size*.15; }
 #endif
         Draw(p,size);
-        if(active.EndTaper && active.Taper>0) path.Add((p,distance));
+        if(active.EndTaper && active.Taper>0) path.Add((p,distance,direction,Speed,random));
     }
 
     private void Redraw()
@@ -213,26 +210,34 @@ public sealed class Painter(Document document)
 #if FAULTS
         if(!Faults.Has("short-lift"))
 #endif
-        if(path[^1].Distance<length) path.Add((previous,length));
+        if(path[^1].Distance<length) path.Add((previous,length,direction,Speed,random));
         int start=Math.Max(0,path.FindIndex(d=>d.Distance>=length-active.Taper)-1);
-        for(int i=FullRedraw?0:start;i<path.Count;i++)
+        int replay=Wet?document.RestorePickup(start):0;
+        for(int i=Wet?path.Count:FullRedraw?0:start;i<path.Count;i++)
         {
-            var (p,d)=path[i];
-            document.StartRedraw(p.X,p.Y,Diameter(p,d,false)*(strokeTool==Tool.Pencil?3:1)+2);
+            var (p,d,heading,speed,seed)=path[i];
+            direction=heading;Speed=speed;random=seed;
+            int copies=Symmetry switch {Symmetry.Off=>1,Symmetry.Both=>4,Symmetry.Radial=>Copies,_=>2};
+            for(int copy=0;copy<copies;copy++)
+            {
+                var mark=Copy(Symmetry,copy,copies,p.X,p.Y,0,double.IsNaN(CenterX)?document.Width/2d:CenterX,double.IsNaN(CenterY)?document.Height/2d:CenterY);
+                document.StartRedraw(mark.X,mark.Y,Diameter(p,d,false)*((strokeTool==Tool.Pencil?3:1)+2*active.Scatter)+2);
+            }
         }
 #if FAULTS
         if(Faults.Has("lost-crossing")) { if(!FullRedraw) path.RemoveRange(0,start); }
 #endif
-        for(int i=0;i<path.Count;i++)
+        for(int i=replay;i<path.Count;i++)
         {
-            var (p,d)=path[i];
+            var (p,d,heading,speed,seed)=path[i];
+            direction=heading;Speed=speed;random=seed;
             double size=Diameter(p,d,true);
             Draw(p,size);
             if(i<start || i==path.Count-1) continue;
             var next=path[i+1];
             double delta=next.Distance-d;
             double smaller=Math.Min(size,Diameter(next.Point,next.Distance,true));
-            int parts=(int)Math.Ceiling(delta/Math.Max(.5,.12*smaller));
+            int parts=(int)Math.Ceiling(delta/Math.Max(.5,active.Spacing*smaller));
 #if FAULTS
         if(Faults.Has("end-spacing")) { parts=1; }
 #endif
@@ -243,6 +248,6 @@ public sealed class Painter(Document document)
                 Draw(q,Diameter(q,d+t*delta,true));
             }
         }
-        document.FinishRedraw();
+        if(!Wet)document.FinishRedraw();
     }
 }

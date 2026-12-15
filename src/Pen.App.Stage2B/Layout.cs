@@ -42,6 +42,7 @@ internal sealed partial class PainterWindow
         modes.SelectedId=painter.Current.Erase ? "erase" : "paint";
         brushTypes.SelectedId=painter.Tool switch
         {
+            Tool.Smudge=>"smudge",Tool.Blender=>"blender",
             Tool.Round=>"round", Tool.Airbrush=>"air",
             Tool.Pencil=>"pencil", Tool.Eraser=>"eraser",
             _=>throw new InvalidOperationException("Unknown brush type.")

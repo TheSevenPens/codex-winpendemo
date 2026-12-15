@@ -102,6 +102,11 @@ internal sealed partial class PainterWindow
         if(Environment.GetCommandLineArgs().Contains("--depth-only")) modes=["Depth"];
         else if(modes.Length>1) modes=[..modes,"Depth"];
 #endif
+#if STAGE3B
+        string[] extra=["Moving","Textured","Radial24","Radial64"];
+        if(Environment.GetCommandLineArgs().Contains("--brush-only"))modes=extra;
+        else if(modes.Length>1)modes=[..extra,..modes];
+#endif
         foreach(string mode in modes)
         {
         showThumbs=mode!="Off";
@@ -114,6 +119,16 @@ internal sealed partial class PainterWindow
             await NextFrame();
         }
 #endif
+#if STAGE3B
+        if(mode=="Moving")
+        {
+            Doc.Add();
+            for(int y=0;y<Doc.Height;y++)
+            for(int x=0;x<Doc.Width;x++)
+                Doc.Current.Pixels[y*Doc.Width+x]=(x/64+y/64)%2==0?0xff5030e0u:0xffdf8040u;
+            RebuildLayers();Flush();await NextFrame();
+        }
+#endif
         if(mode=="Import")
         {
             var file=Path.Combine(AppContext.BaseDirectory,"large.png");
@@ -124,10 +139,16 @@ internal sealed partial class PainterWindow
             Doc.Add(background);Doc.Move(background,0);Doc.Select(old);
             RebuildLayers();Flush();await NextFrame();
         }
-        foreach(var tool in Enum.GetValues<Tool>())
+        Tool[] brushes=mode switch {
+            "Moving"=>[Tool.Smudge,Tool.Blender],
+            "Textured" or "Radial24" or "Radial64"=>[Tool.Round],
+            _=>[Tool.Round,Tool.Eraser,Tool.Airbrush,Tool.Pencil]};
+        bool radial=mode.StartsWith("Radial");
+        bool extraMode=radial || mode is "Moving" or "Textured";
+        foreach(var tool in brushes)
         {
             painter.Tool=tool;
-            foreach(int percent in mode!="Stress"?new[]{0,200}:tool==Tool.Pencil?new[]{300,301}:tool==Tool.Airbrush?new[]{300,302}:new[]{300})
+            foreach(int percent in extraMode?new[]{300}:mode!="Stress"?new[]{0,200}:tool==Tool.Pencil?new[]{300,301}:tool==Tool.Airbrush?new[]{300,302}:new[]{300})
             {
                 Navigate("fit");
                 bool stress=percent>=300,still=percent==302;
@@ -138,6 +159,17 @@ internal sealed partial class PainterWindow
                 s.Position=stress ? .85 : 0;
                 s.EndTaper=stress && !still;s.Spray=still;
                 s.Taper=stress && !still?450:0;
+                if(extraMode)
+                {
+                    if(mode=="Textured"){s.Tip=Tip.TexturedRound;s.Texture=.45;}
+                    if(radial)
+                    {
+                        painter.Symmetry=Symmetry.Radial;painter.Copies=12;
+                        s.Size=mode=="Radial24"?24:64;
+                        s.EndTaper=false;s.Taper=0;
+                    }
+                }
+                int peakDirty=0;
                 int frames=stress?240:100;
                 var work=new double[frames];
                 var trace=Pen.Replay.CallbackTrace.Create();
@@ -146,7 +178,8 @@ internal sealed partial class PainterWindow
                 TimeSpan priorTick=default;
                 int priorGC=GC.CollectionCount(0);
                 var finished=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                int i=0,sample=0;
+                int i=0,sample=0,revision=Doc.Revision;
+                bool continuous=true;
                 var elapsed=new double[frames];
                 long first=0;
                 void Frame(TimeSpan time)
@@ -171,11 +204,14 @@ internal sealed partial class PainterWindow
                         double t=sample/(frames*3d-1);
                         double x=stress?2000+1600*Math.Sin(4*Math.PI*t):400+3200*t;
                         double y=stress?1500+1100*Math.Sin(8*Math.PI*t):350+2300*t+200*Math.Sin(10*t);
+                        if(radial){x=2000+1350*Math.Cos(2*Math.PI*t);y=1500+1350*Math.Sin(2*Math.PI*t);}
                         var pt=board.View.Map(x,y);
                         if(still && sample!=0) {sample++;continue;}
                         Feed(board.View.Transform(new Sample { X=pt.X,Y=pt.Y,Pressure=1,TiltX=percent==301?0:65,
                             Phase=sample==0?Phase.Down:Phase.Move,Microseconds=sample++*5556L }),true);
                     }
+                    continuous&=Doc.Active;
+                    peakDirty=Math.Max(peakDirty,Doc.Dirty.Count);
                     Flush();
                     work[i]=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
                     i++;
@@ -197,9 +233,18 @@ internal sealed partial class PainterWindow
                 Array.Sort(work,0,i);
                 double p95=work[(int)Math.Ceiling(i*.95)-1];
                 string id=stress?(still?"PF8.Held":percent==301?"PF8.Upright":"PF8"):mode+(percent==200?"200":"Fit");
+                if(extraMode)
+                {
+                    id=radial?"PF9."+mode:"PF8."+mode;
+                    painter.Symmetry=Symmetry.Off;
+                    painter.Options[tool]=new Painter(small).Options[tool];
+                }
+                if(radial)test.Check(id+".Tiles",peakDirty>0 && peakDirty<400,$"peak {peakDirty} dirty tiles of 2961");
                 trace?.Save(id+"."+tool);
-                test.Check(id+"."+tool,stress ? averages.All(x=>x<16.7) && lift<150 && (still || Doc.RedrawnTiles<Doc.TouchedTiles) : p95<5,
-                    $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {intervals.Drops}, max gap {intervals.MaximumMs:F2} ms, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}, gaps [{intervals.Details()}]");
+                // A canceled stroke otherwise looks like exceptionally cheap painting.
+                bool committed=continuous && !Doc.Active && Doc.Revision==revision+1 && Doc.TouchedTiles>0;
+                test.Check(id+"."+tool,committed && (stress ? averages.All(x=>x<16.7) && lift<150 && (still || radial || Doc.RedrawnTiles<Doc.TouchedTiles) : p95<5),
+                    $"{i} frames in {elapsed[i-1]:F2}s, avg {string.Join("/",averages.Select(x=>x.ToString("F2")))}, p95 {p95:F2}, up {lift:F2}, drops {intervals.Drops}, max gap {intervals.MaximumMs:F2} ms, redraw {Doc.RedrawnTiles}/{Doc.TouchedTiles}, committed {committed}, gaps [{intervals.Details()}]");
             }
         }
         }

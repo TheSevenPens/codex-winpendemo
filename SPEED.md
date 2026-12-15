@@ -272,3 +272,23 @@ Stage 3A alone repeated five complete speed trials with 113/113 checks in each. 
 The final five speed runs logged six long intervals overall. One occurred in the 40 depth workloads, Round at Fit in trial three, 38.36 ms after 1.50 ms work and a render ending at 1.62 ms. The others were in PF8, thumbnail and import tests. Those checks gate work and record callback gaps separately. A callback interval does not establish the cause or the exact physical display time.
 
 The separate 60-second hover/draw test passed 69/69 with no long intervals and maxima of 19.19/19.34 ms. Replay passed 9/9. Both dotnet run and a temporary working directory passed 64/64. Final Release tests passed 206/206. The full run caught 65 intentional faults and passed 104 gallery layouts. All six new faults were rechecked after optimization. The four-stage gate remains open. Physical pen and guarded injection were not exercised in this run.
+
+## Stage 3B brushes
+
+December 14, 2026 · Release · Windows x64 · RTX 3060 · 225% · 59 Hz reported
+
+Reproduce with `pwsh -NoProfile -File tools/run-checks.ps1 -Performance -Faults` on an idle desktop. See the [test and pen walkthrough](src/Pen.App.Stage3B/CHECKS.md). Earlier windows were left available by using a separate verification build folder. All times below are milliseconds. Each column reports its worst value across five consecutive Stage 3B speed trials except the last, which totals long callback intervals.
+
+| Workload | Highest one-second mean | Highest p95 | Slowest lift | Long intervals |
+| --- | ---: | ---: | ---: | ---: |
+| 300 px Smudge | 7.73 | 10.29 | 33.43 | 18 |
+| 300 px Blender | 4.87 | 6.59 | 27.13 | 3 |
+| 300 px textured round | 5.81 | 6.44 | 94.21 | 6 |
+| 12 radial copies at 24 px | 2.37 | 3.11 | 4.72 | 1 |
+| 12 radial copies at 64 px | 2.78 | 3.08 | 6.99 | 0 |
+
+The first three workloads use a four-second figure eight at Fit with smoothing and a 450 px taper. Moving brushes start on a two-color checkerboard. The work limit is 16.7 ms for each second's mean, with a 150 ms lift limit. Radial painting dirtied at most 37 and 72 of the 2,961 tiles per frame. Callback pacing is reported independently. Across all 215 timed strokes there were 32 long intervals, including a 38.97 ms Smudge interval. The separate 60-second Round test recorded zero long intervals, with 20.11 ms maximum during hover and 19.02 ms while drawing.
+
+An early Smudge trial reported 0.00 ms lift and almost no work after its first second. We discarded that result. The painter timing checks now require continuous active input, a completed lift, touched tiles and exactly one new document revision. Touched counts reset at stroke start. The next repeat exposed an inherited deep-document Airbrush miss at 5.02 and 5.60 ms p95. Reusing a rendered tile after lift when no later dab changed it brought the highest p95 across the final five runs to 1.25 ms at Fit and 0.96 ms at 200%. The limit stays at 5 ms.
+
+The earlier five-stage run caught 72 deliberate faults, passed 104 gallery layouts and exercised all five apps. After strengthening stroke verification and revising tile handling, the final Release suite passed 227 tests. Stage 3B passed 123/123 five times, 72/72 sustained and 9/9 replay. Physical pen checks and guarded injection remain separate.

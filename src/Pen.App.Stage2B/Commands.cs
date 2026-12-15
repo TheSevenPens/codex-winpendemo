@@ -40,8 +40,16 @@ internal sealed partial class PainterWindow
         Register("larger","Larger brush","OemCloseBrackets",()=>ResizeBrush(true));
         edit.Items.Add(CommandItem("undo"));edit.Items.Add(CommandItem("redo"));
         tools=new ToolGroup(Choice("brush","\uE790",52),Choice("pick","\uEF3C",52));
+#if STAGE3B
+        Register("smudge","Smudge","",()=>Choose(Tool.Smudge));
+        Register("blender","Blender","",()=>Choose(Tool.Blender));
+        brushTypes=new ToolGroup(Choice("round","●",34),Choice("air","⁙",34),
+            Choice("pencil","\uE70F",34),Choice("eraser","\uE75C",34),
+            Choice("smudge","\uE815",34),Choice("blender","◐",34));
+#else
         brushTypes=new ToolGroup(Choice("round","●",52),Choice("air","⁙",52),
             Choice("pencil","\uE70F",52),Choice("eraser","\uE75C",52));
+#endif
         modes=new ToolGroup(Choice("paint","Paint",108),Choice("erase","Erase",108));
         foreach(var group in new[]{tools,brushTypes,modes})
             group.Invoked+=id=>registry[id].Run();
@@ -80,6 +88,7 @@ internal sealed partial class PainterWindow
             else if(p.Phase is Phase.Up or Phase.Cancel) picking=false;
             return;
         }
+        painter.Zoom=board.View.Zoom;
         painter.Feed(p);
         if(p.Phase==Phase.Down && painter.Spraying) lastSpray=System.Diagnostics.Stopwatch.GetTimestamp();
     }

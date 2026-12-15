@@ -27,7 +27,12 @@ internal sealed partial class PainterWindow
             Phase=i==0?Phase.Down:Phase.Move,Microseconds=p.TimestampMicroseconds }).ToArray();
     });
 
-    private void Preview()=>strip.Update(painter.Tool,painter.Current,painter.Color,ramp.Value);
+    private void Preview()=>strip.Update(painter.Tool,painter.Current,painter.Color,
+#if STAGE3B
+        dynamicRamp.Value);
+#else
+        ramp.Value);
+#endif
 
     private void ShowSettings()
     {

@@ -99,7 +99,7 @@ internal sealed partial class PainterWindow
         if(Doc.Dirty.Count==0)
         {
             // Keep the compositor active across fractional gaps between spray deposits.
-            if(painter.Spraying) board.InvalidateVisual();
+            if(painter.Spraying || painter.MovingPaint) board.InvalidateVisual();
             return;
         }
         if(Doc.Dirty.Count>=24)
@@ -162,7 +162,9 @@ internal sealed partial class PainterWindow
 
     private void Notes() => new Window { Title="Notes",Width=450,Height=220,
         Content=new TextBlock {
-#if STAGE3A
+#if STAGE3B
+        Text="8-bit sRGB. Smudge samples before depositing. Black and eraser hide on masks. Drag the symmetry handle. String length is in screen pixels and catches up by default. PNG exports are flat. Closing loses edits. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
+#elif STAGE3A
         Text="8-bit sRGB compositing. Masks use color lightness. The eraser hides on a mask. Invert, Hue/Saturation and Levels only. PNG exports are flat. Closing loses edits. No selections, fill, smudge or touch. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",
 #else
         Text="8-bit normal layers. PNG exports are flat. No layered save, blend modes, groups, masks, selections, transforms, fill, smudge or touch. Closing discards the document. Preview from Stroke Corpus by TheSevenPens (CC BY 4.0).",

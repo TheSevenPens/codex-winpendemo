@@ -38,7 +38,8 @@ try {
             $result = $LASTEXITCODE
             $required = if ($mode -eq '--sustain') { 'Sustain.Ink' } elseif ($app -eq 'Pen.App.Stage1') { 'PF5.Rotation' } else { 'PF8.Round' }
             if (!(Test-Path $file) -or !(Select-String -Path $file -SimpleMatch $required -Quiet) -or
-                ($app -eq 'Pen.App.Stage3A' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'Depth200.Pencil' -Quiet))) {
+                ($app -eq 'Pen.App.Stage3B' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'PF9.Radial64.Round' -Quiet)) -or
+                ($app -in 'Pen.App.Stage3A','Pen.App.Stage3B' -and $mode -eq '--speed' -and !(Select-String -Path $file -SimpleMatch 'Depth200.Pencil' -Quiet))) {
                 $failures.Add("$id (exit $result, missing $required)")
             } elseif ($result -ne 0) {
                 $failedChecks = Select-String -Path $file -Pattern '^\[FAIL\]\s+(\S+)' |
@@ -63,7 +64,7 @@ try {
         Write-Host "Starting guarded synthetic pen input. Leave the tester in front."
         Invoke-CheckedProcess $exe @('--selftest','--inject')
     }
-    foreach ($stage in 'Stage2A','Stage2B','Stage3A') {
+    foreach ($stage in 'Stage2A','Stage2B','Stage3A','Stage3B') {
         $next = (Resolve-Path "src/Pen.App.$stage/bin/Release/net10.0-windows/Pen.App.$stage.exe").Path
         Invoke-StagePerformance $next
         Invoke-CheckedProcess $next @('--replay')

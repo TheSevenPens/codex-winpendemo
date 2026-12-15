@@ -45,6 +45,9 @@ public sealed class BrushPreview : Image, IDisposable
         var brush = new Painter(document) { Tool = tool, Color = color };
         brush.Options[tool] = settings;
         if (tool == Tool.Eraser || settings.Erase) Array.Fill(document.Current.Pixels, 0xff604020u);
+        if(tool is Tool.Smudge or Tool.Blender)
+            for(int i=0;i<document.Current.Pixels.Length;i++)
+                document.Current.Pixels[i]=i%PixelWidth<PixelWidth/2?0xff5060df:0xffd69320;
         foreach (var sample in samples) brush.Feed(sample);
         brush.Feed(new Sample { Phase = Phase.Up });
         for (int y = 0; y < PixelHeight; y++)

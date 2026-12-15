@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace Pen.App.Stage2B;
 
-internal sealed class Board : Control, IDisposable
+internal sealed partial class Board : Control, IDisposable
 {
     public View View { get; }=new();
     public double Scale => TopLevel.GetTopLevel(this)?.RenderScaling??1;
@@ -145,6 +145,9 @@ internal sealed class Board : Control, IDisposable
                 dc.DrawImage(tile,new Rect(x,y,width,height));
             }
         }
+#if STAGE3B
+        DrawGuides(dc);
+#endif
         if(CursorPoint is { } p)
         {
             double r=Math.Max(2,Radius*v.Zoom)/Scale;

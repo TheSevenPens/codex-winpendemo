@@ -96,6 +96,10 @@ internal sealed partial class PainterWindow : Window
         ApplyTheme(!testing && File.Exists(Preference) ? File.ReadAllText(Preference) : "System",false);
         BuildTools(edit);
         BuildLayout();
+#if STAGE3B
+        Title="Pen painter · Stage 3B · Untitled";
+        board.Guides=painter;
+#endif
         board.Changed+=UpdateStatus;
         board.Focusable=true;
         board.PointerWheelChanged+=(_,e)=>
@@ -187,6 +191,9 @@ internal sealed partial class PainterWindow : Window
     private void Pointer(Point p,bool down,bool start)
     {
         board.CursorPoint=p;
+#if STAGE3B
+        if(DragGuide(p,start?Phase.Down:down?Phase.Move:Phase.Up))return;
+#endif
         if(start && space) pan=p;
         if(pan is { } last)
         {
@@ -226,6 +233,9 @@ internal sealed partial class PainterWindow : Window
         var pos=new Point(local.X/board.Scale,local.Y/board.Scale);
         bool inside=new Rect(board.Bounds.Size).Contains(pos);
         if(GuardPanel(local.Phase,pos,inside)) return;
+#if STAGE3B
+        if(DragGuide(pos,local.Phase))return;
+#endif
         if(space || pan!=null) { Pointer(pos,local.Pressure>0,inside && local.Phase==Phase.Down);return; }
         board.CursorPoint=inside ? pos : null;
         var mapped=board.View.Transform(local);
